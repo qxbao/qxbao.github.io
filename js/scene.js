@@ -10,7 +10,7 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
   let dirty = true;
   const sky = createSky(skyCanvas, () => { dirty = true; wake(); });
   const petals = createPetals(petalCanvas, makeCanvas);
-  let m = null, y = 0, still = false, hidden = false, running = false;
+  let refit = false, m = null, y = 0, still = false, hidden = false, running = false;
   let last = 0, lastY = 0, clock = 6, skyAt = 0, rise = 0, quality = 1, beat = 99, late = 0, seen = 0;
   const ptr = { x: -999, y: -999, vx: 0, vy: 0, nx: .5, ny: .5 }, eased = { x: .5, y: .5 };
 
@@ -69,13 +69,14 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
       if (msg.y !== undefined) { y = msg.y; if (still) dirty = true; }
       if (msg.ptr) Object.assign(ptr, msg.ptr);
       if (msg.burst) petals.burst(msg.burst[0], msg.burst[1]);
-      if (msg.still !== undefined) { still = msg.still; dirty = true; }
+      if (msg.still !== undefined) { refit = true; still = msg.still; dirty = true; }
       if (msg.hidden !== undefined) hidden = msg.hidden;
       if (msg.size) {
         const old = m;
         m = msg.size;
         if (msg.y === undefined) lastY = y;
-        if (!old || old.vw !== m.vw || old.vh !== m.vh || msg.still !== undefined) {
+        if (refit || !old || old.vw !== m.vw || old.vh !== m.vh) {
+          refit = false;
           petals.resize(m.vw, m.vh, Math.min(m.dpr, 1.5), still ? 0 : m.vw < 760 ? 16 : 34);
           fitSky();
         }
