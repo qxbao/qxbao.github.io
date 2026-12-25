@@ -86,7 +86,7 @@ function startScene() {
 
 /* ---------- layout, measured once and only again when it changes ---------- */
 const art = $('.art'), beast = $('.beast'), dawn = $('.dawn'), clv = $('.clv'), reel = $('.reel'), year = $('#year'), bar = $('.bar'), orbit = $('.orbit');
-const rail = Object.assign(document.createElement('div'), { className: 'rail', innerHTML: '<i></i>' }), thumb = rail.firstChild;
+const rail = Object.assign(document.createElement('div'), { className: 'slider', innerHTML: '<i></i>' }), thumb = rail.firstChild;
 rail.setAttribute('aria-hidden', 'true');
 document.body.append(rail);
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -167,7 +167,7 @@ addEventListener('pointermove', (e) => {
   send({ ptr: { x: ptr.x, y: ptr.y, nx: ptr.nx, ny: ptr.ny, vx, vy } });
   kick();
 }, { passive: true });
-addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin,.rail')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
+addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin,.slider')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
 document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
 const letGo = glide(() => isStill() || bar.classList.contains('open'), ask(0));
 
