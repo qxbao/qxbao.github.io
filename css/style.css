@@ -64,7 +64,7 @@ html[lang=en] #lang span[lang=en],html[lang=vi] #lang span[lang=vi]{background:v
 /* hero */
 .hero{position:relative;height:100vh;height:100svh;min-height:600px;overflow:clip;display:flex;align-items:center;padding:72px var(--gut) 0}
 .art{position:absolute;right:-5vw;bottom:-1px;height:min(94%,58vw);aspect-ratio:1894/1770;will-change:transform}
-.art img{position:absolute;inset:0;width:100%;height:100%}
+.art img,.art canvas{position:absolute;inset:0;width:100%;height:100%}
 .tree{transform-origin:62% 100%;animation:sway 9s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-.35deg)}to{transform:rotate(.45deg) skewX(-.25deg)}}
 .intro{position:relative;z-index:2;max-width:min(540px,46vw)}
@@ -259,7 +259,7 @@ html.still .sheets rect:nth-child(2){transform:translateX(178px)}html.still .she
 /* dawn */
 .dawn{position:relative;z-index:2;min-height:112vh;margin-top:clamp(120px,24vh,260px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:0 var(--gut);overflow:clip}
 .beast{position:absolute;left:0;bottom:-1px;height:min(82vh,56vw);aspect-ratio:1539/1680;will-change:transform}
-.beast img{width:100%;height:100%}
+.beast img,.beast canvas{display:block;width:100%;height:100%}
 .eye{position:absolute;left:82.3%;top:27.1%;width:15%;aspect-ratio:1;margin:-7.5% 0 0 -7.5%;border-radius:50%;background:radial-gradient(circle,rgba(190,255,235,.95),rgba(60,240,197,.35) 25%,transparent 62%);animation:eye 5s ease-in-out infinite}
 @keyframes eye{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:.95;transform:scale(1.1)}92%{opacity:.6}94%{opacity:0}96%{opacity:.6}}
 .hello{grid-column:2;display:grid;gap:20px;padding:120px 0 200px;justify-self:end;max-width:560px}

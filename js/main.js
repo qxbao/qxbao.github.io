@@ -251,6 +251,22 @@ const start = () => { $('.hero').classList.add('up'); window.__up = true; };
 if (store.get('lang') === 'vi') setLang('vi').finally(start);
 // the name should never appear half in a fallback face
 else Promise.race([Promise.all([document.fonts?.load('80px Dela', 'Bao'), document.fonts?.load('80px Dela', 'ươảâ')]), new Promise((r) => setTimeout(r, 1200))]).then(start, start);
+// Chrome paints a moving picture again from its file every so often, and the whole page waits a quarter of a second for it.
+// As a ready-made texture the art is only ever moved, never painted again.
+async function toTexture(img) {
+  try {
+    if (!window.ImageBitmapRenderingContext) return;
+    img.loading = 'eager';
+    await img.decode();
+    const bmp = await createImageBitmap(img), c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.className = img.className;
+    c.getContext('bitmaprenderer').transferFromImageBitmap(bmp);
+    img.replaceWith(c);
+  } catch { /* the picture itself stays */ }
+}
+$$('.art img').forEach(toTexture);
+addEventListener('load', () => toTexture($('.beast img')));
 // bring pictures in and unpack them while nothing is happening, not in the middle of a scroll
 addEventListener('load', async () => {
   const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
