@@ -235,9 +235,12 @@ $$('.fade').forEach((e) => {
   near.observe(e);
   e.addEventListener('transitionend', (v) => { if (v.target === e && v.propertyName === 'transform') e.classList.remove('near'); });
 });
+// what leaves the screen, or the tab, stops there and starts over when it is seen again
+const onStage = new Set();
+document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
 const live = new IntersectionObserver((es) => es.forEach((e) => {
   const d = demos[e.target.id];
-  if (d) e.isIntersecting ? d.play() : d.stop();
+  if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); e.isIntersecting && !document.hidden ? d.play() : d.stop(); }
   if (e.target.id === 'hub') { seenHub = e.isIntersecting; kick(); }
   else if (!d) e.target.classList.toggle('live', e.isIntersecting);
 }), { threshold: .2 });
@@ -268,10 +271,6 @@ ring.draw(clock);
 new ResizeObserver(measure).observe(document.body);
 addEventListener('resize', measure);
 document.fonts?.ready.then(measure);
-const start = () => { $('.hero').classList.add('up'); window.__up = true; };
-if (store.get('lang') === 'vi') setLang('vi').finally(start);
-// the name should never appear half in a fallback face
-else Promise.race([Promise.all([document.fonts?.load('800 80px Shoulders', 'Bao'), document.fonts?.load('800 80px Shoulders', 'ươảâ')]), new Promise((r) => setTimeout(r, 1200))]).then(start, start);
 // Chrome paints a moving picture again from its file every so often, and the whole page waits a quarter of a second for it.
 // As a ready-made texture the art is only ever moved, never painted again.
 async function toTexture(img) {
@@ -286,7 +285,25 @@ async function toTexture(img) {
     img.replaceWith(c);
   } catch { /* the picture itself stays */ }
 }
-$$('.art img').forEach(toTexture);
+// The first screen is shown once it is whole: a moon waxes with each piece that has arrived.
+const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
+const face = (f, s) => document.fonts?.load(f, s);
+const pieces = [
+  ...$$('.art img').map(toTexture), wind.loaded,
+  face('800 80px Shoulders', 'Bao'), face('800 80px Shoulders', 'ươảâ'), face('700 80px Zen', '楊君寶'),
+  chosen === 'vi' ? setLang('vi') : null,
+];
+const veil = $('.load');
+let arrived = 0;
+pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => veil.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
+const start = () => {
+  root.classList.remove('loading');
+  $('.hero').classList.add('up');
+  setTimeout(() => veil.remove(), 900);
+};
+// never held up by one slow file, nor when the visitor lands further down the page
+Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, scrollY > innerHeight ? 600 : 5000))]).then(start);
+window.__up = true;
 addEventListener('load', () => $$('.beast img, .fig img').forEach(toTexture));
 // bring pictures in and unpack them while nothing is happening, not in the middle of a scroll
 addEventListener('load', async () => {

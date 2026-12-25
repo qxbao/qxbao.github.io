@@ -1,4 +1,7 @@
 // The three working pictures: bgraph's selection, bint's task loop, and the stack map.
+import { slash } from './slash.js';
+import { clones } from './clones.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,6 +14,7 @@ function wire(svg, from, to, hot, delay = 0, lead = `M${from[0].toFixed(1)} ${fr
   p.setAttribute('pathLength', '1');
   if (hot) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${delay}s`); }
   svg.append(p);
+  return p;
 }
 // layout position inside root, unaffected by transforms
 function box(node, root) {
@@ -40,11 +44,13 @@ export function graph(t, isStill) {
   SRC.forEach((s) => { const b = add('.src', s, 'button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { touched = true; pick(s); }; });
   Object.keys(USES).forEach((m) => add('.mod', m, 'span'));
   Object.keys(TESTS).forEach((k) => { add('.tst', k, 'span').textContent = k.replace('_test', ''); });
-  let current = 'mail.go', touched = false;
+  let current = 'mail.go', touched = false, gone = new Set(), strands = {}, armed = 0;
+  const blade = slash(root, $('.tst', root), isStill);
 
   function draw() {
     const res = select(current), depth = {}, hot = new Set([...res.mods, ...res.tests]);
     svg.replaceChildren();
+    strands = {};
     const P = Object.fromEntries(Object.entries(node).map(([k, n]) => [k, box(n, root)]));
     const link = (a, b, on, d) => {
       // two modules sit in one column, so that wire loops out to the left
@@ -54,7 +60,7 @@ export function graph(t, isStill) {
         p.setAttribute('pathLength', '1');
         if (on) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${d}s`); }
         svg.append(p);
-      } else wire(svg, [P[a].r, P[a].m], [P[b].l, P[b].m], on, d);
+      } else if (!gone.has(b)) { const p = wire(svg, [P[a].r, P[a].m], [P[b].l, P[b].m], on, d); if (TESTS[b]) strands[b] = p; }
     };
     const lit = (n) => n === current || (!res.full && hot.has(n));
     const edges = [];
@@ -69,21 +75,30 @@ export function graph(t, isStill) {
     }
     say.textContent = res.full ? t('graph.full') : t('graph.some').replace('{f}', current).replace('{n}', res.tests.length).replace('{all}', Object.keys(TESTS).length);
   }
-  function pick(s) { current = s; draw(); }
+  // first the wires show what the change reaches, then everything else is cut away
+  function arm() {
+    clearTimeout(armed);
+    armed = setTimeout(() => {
+      const keep = select(current).tests, lose = Object.keys(TESTS).filter((k) => !keep.includes(k));
+      blade.go(lose.map((k) => node[k]), () => { gone = new Set(lose); lose.forEach((k) => strands[k]?.classList.add('off')); });
+    }, isStill() ? 0 : 950);
+  }
+  function pick(s) { current = s; gone = new Set(); blade.reset(); draw(); arm(); }
   let timer = 0;
-  const loop = () => { timer = setTimeout(() => { if (!touched && !isStill()) pick(SRC[(SRC.indexOf(current) + 1) % SRC.length]); loop(); }, 3400); };
+  const loop = () => { timer = setTimeout(() => { if (!touched && !isStill()) pick(SRC[(SRC.indexOf(current) + 1) % SRC.length]); loop(); }, current === 'go.mod' ? 3800 : 5800); };
   draw();
-  return { draw, play() { if (!timer) loop(); }, stop() { clearTimeout(timer); timer = 0; } };
+  // coming back to it always starts the cut over
+  return { draw, play() { if (!timer) { pick(current); loop(); } }, stop() { clearTimeout(timer); clearTimeout(armed); timer = 0; } };
 }
 
 /* ---- bint ---- */
 const AGENTS = ['Claude Code', 'Codex', 'Antigravity', 'omp'];
 export const STEPS = [
   { at: 0, log: 'run.l1' }, { at: 1, log: 'run.l2' }, { at: 2, log: 'run.l3', bad: 1 },
-  { at: 1, log: 'run.l4' }, { at: 2, log: 'run.l5', ok: 1 }, { at: 2, log: 'run.l6', ok: 1, done: 1 },
+  { at: 1, log: 'run.l4', back: 1 }, { at: 2, log: 'run.l5', ok: 1 }, { at: 2, log: 'run.l6', ok: 1, done: 1 },
 ];
 export function run(t, isStill) {
-  const root = $('#run'), st = $$('.stations li', root), log = $('.log', root), picks = $$('.pick', root);
+  const root = $('#run'), st = $$('.stations li', root), log = $('.log', root), picks = $$('.pick', root), troupe = clones(root, isStill);
   let i = -1, timer = 0, on = false;
   const line = (s) => { const li = el('li', s.bad ? 'no' : s.ok ? 'ok' : '', t(s.log).replace('{a}', picks[s.at].textContent)); return li; };
   function show(n) {
@@ -95,19 +110,34 @@ export function run(t, isStill) {
     st.forEach((e, k) => { e.classList.toggle('at', k === s.at); e.classList.toggle('bad', k === s.at && !!s.bad); });
     if (n === 0) log.replaceChildren();
     log.append(line(s));
+    troupe.act(s);
   }
-  function all() { log.replaceChildren(); STEPS.forEach((_, n) => { if (n) show(n); else show(0); }); }
-  function next() {
+  function all() { troupe.clear(); log.replaceChildren(); STEPS.forEach((_, n) => { if (n) show(n); else show(0); }); }
+  const then = (ms, f) => { timer = setTimeout(f, ms); };
+  function begin() {
     clearTimeout(timer);
     if (!on) return;
     if (isStill()) { all(); return; }
-    show((i + 1) % STEPS.length);
-    timer = setTimeout(next, i === STEPS.length - 1 ? 4200 : 1500);
+    i = -1;
+    log.replaceChildren();
+    root.classList.remove('fail', 'done');
+    root.style.setProperty('--at', 0);
+    st.forEach((e) => e.classList.remove('at', 'bad'));
+    troupe.gather();
+    then(1100, () => { if (isStill()) return all(); troupe.split(); then(750, next); });
   }
-  picks.forEach((b) => { b.onclick = () => { b.textContent = AGENTS[(AGENTS.indexOf(b.textContent) + 1) % AGENTS.length]; retext(); }; });
+  function next() {
+    if (!on) return;
+    if (isStill()) { all(); return; }
+    if (i === STEPS.length - 1) { troupe.merge(); then(430, begin); return; }
+    show(i + 1);
+    then(i === STEPS.length - 1 ? 4000 : 1600, next);
+  }
+  picks.forEach((b, k) => troupe.paint(k, b.textContent));
+  picks.forEach((b, k) => { b.onclick = () => { b.textContent = AGENTS[(AGENTS.indexOf(b.textContent) + 1) % AGENTS.length]; troupe.swap(k, b.textContent); retext(); }; });
   function retext() { [...log.children].forEach((li, n) => { li.textContent = t(STEPS[n].log).replace('{a}', picks[STEPS[n].at].textContent); }); }
-  $('#replay').onclick = () => { i = -1; on = true; next(); };
-  return { play() { if (!on) { on = true; next(); } }, stop() { on = false; clearTimeout(timer); }, retext };
+  $('#replay').onclick = () => { on = true; begin(); };
+  return { play() { if (!on) { on = true; begin(); } }, stop() { on = false; clearTimeout(timer); }, retext };
 }
 
 /* ---- names from katakana ---- */

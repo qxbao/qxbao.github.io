@@ -18,10 +18,11 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/shoulders-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/shoulders-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zen-jp.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script>
   // Hide things for their entrance only when script can bring them back.
-  document.documentElement.classList.add('js');
+  document.documentElement.classList.add('js', 'loading');
   try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
   setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js'); }, 4000);
@@ -29,6 +30,7 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<div class="load" aria-hidden="true"><i></i></div>
 <a class="skip" href="#work" data-t="skip">Skip to the work</a>
 
 <div class="sky" aria-hidden="true"><canvas id="sky"></canvas></div>
@@ -61,7 +63,7 @@
     <div class="ronin"><canvas class="scarf"></canvas><img class="body" src="img/ronin.webp" width="625" height="960" alt="" fetchpriority="high"></div>
   </div>
   <div class="intro">
-    <h1 id="name" lang="vi"><span class="ln"><b>Dương</b></span> <span class="ln"><b>Quân</b></span> <span class="ln"><b>Bảo</b></span></h1>
+    <h1 id="name" lang="vi"><span class="ln"><b><i class="han" aria-hidden="true" lang="zh-Hant">楊</i>Dương</b></span> <span class="ln"><b>Quân<i class="han after" aria-hidden="true" lang="zh-Hant">君</i></b></span> <span class="ln"><b><i class="han" aria-hidden="true" lang="zh-Hant">寶</i>Bảo</b></span></h1>
     <p class="lede" data-t="hero.lede">Fullstack developer in Hanoi. I build IDaaS and ERP systems for enterprise clients, and open-source tools that hold AI agents accountable for their work.</p>
     <p class="cta">
       <a class="btn" href="#work" data-t="hero.work">See the work</a>

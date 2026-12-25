@@ -19,7 +19,8 @@ export async function draw(server, client, nonce) {
 /* a scarf in the wind: the picture is cut into thin columns, and each rides the same wave a little later */
 export function scarf(canvas, src, flip) {
   const img = new Image(), c = canvas.getContext('2d');
-  let ready = false;
+  let ready = false, done;
+  const loaded = new Promise((r) => { done = r; });
   const paint = (t) => {
     if (!ready) return;
     const w = img.width, h = img.height, pad = (canvas.height - h) / 2;
@@ -30,7 +31,9 @@ export function scarf(canvas, src, flip) {
       c.drawImage(img, x, 0, 2, h, x, pad + y, 2, h);
     }
   };
-  img.onload = () => { canvas.width = img.width; canvas.height = Math.round(img.height * 1.24); ready = true; paint(0); };
+  img.onload = () => { canvas.width = img.width; canvas.height = Math.round(img.height * 1.24); ready = true; paint(0); done(); };
+  img.onerror = done;
+  paint.loaded = loaded;
   img.src = src;
   return paint;
 }
@@ -133,5 +136,13 @@ export function toss(t, isStill, burst) {
   again.disabled = true;
   new ResizeObserver(() => { size(); if (mode === 'show' && isStill()) place(...END, 1, turn, 0); wake(); }).observe(scene);
   size();
-  return { play() { on = true; wake(); if (!begun) run(1); }, stop() { on = false; }, retext: tell };
+  // coming back to it tosses the same round again, and the same side comes up
+  function play() {
+    if (on) return;
+    on = true;
+    if (!isStill()) { mode = 'rest'; at = 0; pose(false); fig.style.transform = ''; ring.classList.remove('hit'); go.disabled = again.disabled = false; }
+    wake();
+    if (!begun || !isStill()) run(nonce || 1);
+  }
+  return { play, stop() { on = false; }, retext: tell };
 }
