@@ -2,7 +2,7 @@ export default {
   skip: 'Tới phần dự án',
   'nav.work': 'Mã nguồn mở', 'nav.job': 'Kinh nghiệm', 'nav.stack': 'Công nghệ', 'nav.contact': 'Liên hệ',
   'hero.lede': 'Lập trình viên fullstack tại Hà Nội. Tôi làm hệ thống IDaaS và ERP cho khách hàng doanh nghiệp, cùng các công cụ mã nguồn mở bắt AI agent phải đảm bảo công việc mình làm.',
-  'hero.work': 'Xem dự án', 'hero.contact': 'Liên hệ',
+  'hero.poke': 'Chọc samurai', 'hero.work': 'Xem dự án', 'hero.contact': 'Liên hệ',
   'work.h1': 'AI code rất nhanh.', 'work.h2': 'Nhưng nhiều khi như vậy thôi chưa đủ.',
   'link.gh': 'Xem trên GitHub',
   'bgraph.big': 'Chỉ chạy những test mà thay đổi có thể ảnh hưởng, và không bao giờ lặng lẽ bỏ sót.',

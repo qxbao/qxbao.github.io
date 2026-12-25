@@ -121,6 +121,15 @@ export function createPetals(canvas, makeCanvas) {
     // dt in seconds; scroll in px since the last frame; ptr {x, y, vx, vy} in CSS px
     step(dt, scroll, ptr) {
       t += dt;
+      // time runs backwards: each petal goes back the way it came
+      if (dt < 0) {
+        for (const p of list) {
+          p.x += p.vx * dt; p.y += p.vy * dt - scroll * (.25 + p.z * .6); p.a += p.va * dt; p.f += p.vf * dt;
+          if (p.x > W * 1.3) p.x = -30;
+          if (p.y < -120) p.y += H + 160;
+        }
+        return;
+      }
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
         const gust = Math.sin(t * .5 + p.y * .004) * 22 + Math.sin(t * 1.3 + p.x * .006) * 12;

@@ -82,6 +82,37 @@ html[lang=en] #lang span[lang=en],html[lang=vi] #lang span[lang=vi]{background:v
 .ronin{position:absolute;left:25.84%;top:40.54%;width:27.13%;height:38.86%}
 .ronin>.body{position:absolute;inset:0;width:100%;height:100%}
 .ronin>.scarf{position:absolute;left:60%;top:8.85%;width:40%;height:32.29%}
+.poke{position:absolute;inset:0 4% 0 0;cursor:pointer;border-radius:6px}
+.stare{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+.smoke{position:absolute;left:50%;top:52%;z-index:2;border-radius:50%;background:#e6dcff;pointer-events:none;will-change:transform}
+.smoke:nth-of-type(3n){background:#b9a4f2}
+
+/* the samurai's answer to a poke */
+.jump,.fx,.duel{position:fixed;inset:0;overflow:hidden}
+.jump{z-index:50}.duel{z-index:51;background:#000}.fx{z-index:52;pointer-events:none}
+.jump>*,.fx>i{position:absolute;pointer-events:none}
+.dim{inset:0;background:#05030f;opacity:0}
+.pose{left:50%;bottom:0;width:min(100vh,128vw);max-width:none;height:auto;margin-left:calc(min(100vh,128vw)/-2);transform-origin:50% 100%;opacity:0;will-change:transform,opacity}
+.spot-on{inset:0;opacity:0}
+.glint{position:absolute;left:34.5%;top:12.5%;width:44%;aspect-ratio:1;margin:-22% 0 0 -22%;pointer-events:none;background:#d9fff4;clip-path:polygon(50% 0,52% 48%,100% 50%,52% 52%,50% 100%,48% 52%,0 50%,48% 48%)}
+.letter{left:0;right:0;bottom:0;height:11vh;background:#000}.letter.top{top:0;bottom:auto}
+.edge{height:3px;margin-top:-1.5px;transform-origin:0 50%;opacity:0;background:linear-gradient(90deg,transparent,#fff 4% 96%,transparent);box-shadow:0 0 14px 2px var(--mint)}
+.flash{inset:0;background:#f2fffb;opacity:0}
+.ninja{position:absolute;bottom:0;left:4vw;height:min(86vh,60vw);width:auto;max-width:none}
+.say-so{position:absolute;left:calc(8vw + min(86vh,60vw));right:4vw;top:50%;translate:0 -50%;font:800 clamp(52px,8.6vw,150px)/.98 var(--head);color:#fff}
+.say-so b{display:inline-block;font-weight:inherit}.say-so b:last-child{color:var(--mint)}
+@media(max-aspect-ratio:1/1){.ninja{left:50%;height:auto;width:min(112vw,74vh);margin-left:calc(min(112vw,74vh)/-2)}.say-so{left:20px;right:20px;top:9vh;translate:none;text-align:center;font-size:clamp(52px,17vw,120px)}}
+.rewind{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 2px,transparent 2px 5px),linear-gradient(transparent 40%,rgba(190,255,240,.2) 47% 50%,transparent 58%) 0 0/100% 60vh}
+.fx.back .rewind{opacity:1;animation:tape .5s linear infinite}
+.rewind::after{content:"";position:absolute;left:max(24px,4vw);top:max(24px,4vw);width:64px;height:38px;background:#fff;clip-path:polygon(0 50%,50% 0,50% 50%,100% 0,100% 100%,50% 50%,50% 100%)}
+@keyframes tape{to{background-position:0 0,0 -60vh}}
+.cutting .duel{view-transition-name:duel}.cutting .fx{view-transition-name:fx}
+.cutting .crown{animation-play-state:paused}
+::view-transition{background:#000}
+::view-transition-group(root){z-index:2;animation:none}::view-transition-group(duel){z-index:1;animation:none}::view-transition-group(fx){z-index:3;animation:none}
+::view-transition-old(root),::view-transition-new(root),::view-transition-new(duel),::view-transition-new(fx){animation:none;mix-blend-mode:normal;opacity:1}
+::view-transition-image-pair(root){isolation:auto}
+::view-transition-old(fx){display:none}
 .intro{position:relative;z-index:2;max-width:min(540px,46vw)}
 h1{display:grid;justify-items:start;font-size:clamp(64px,min(11.4vw,18vh),172px);line-height:1.09;letter-spacing:-.005em}
 .ln{display:block;overflow-x:visible;overflow-y:clip;overflow-clip-margin:2px;padding-top:.16em;margin-top:-.16em;padding-bottom:.18em;margin-bottom:-.1em}

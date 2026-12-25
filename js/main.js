@@ -175,7 +175,8 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin,.slider')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
 document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
-const letGo = glide(() => isStill() || bar.classList.contains('open'), ask(0));
+let locked = false;
+const letGo = glide(() => locked || isStill() || bar.classList.contains('open'), ask(0));
 
 /* ---------- the page's own scrollbar ----------
    With a live canvas behind the page, Chrome on Windows can freeze everything for a quarter of a second
@@ -261,6 +262,15 @@ $('#copy').onclick = async (e) => {
   try { await navigator.clipboard.writeText('dquanbao@gmail.com'); } catch { return getSelection().selectAllChildren($('.mail a')); }
   e.target.textContent = t('end.copied');
   setTimeout(() => { e.target.textContent = t('end.copy'); }, 1800);
+};
+
+// the samurai does not like to be poked
+const poke = $('.poke');
+const stage = () => import('./duel.js');
+['pointerenter', 'focus', 'touchstart'].forEach((n) => poke.addEventListener(n, () => stage().then((d) => d.prepare()), { once: true, passive: true }));
+poke.onclick = async () => {
+  letGo();
+  (await stage()).duel($('.ronin'), { isStill, scene: send, onLock: (on) => { locked = on; if (!on) kick(); } });
 };
 
 /* ---------- start ---------- */

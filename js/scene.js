@@ -10,7 +10,7 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
   let dirty = true;
   const sky = createSky(skyCanvas, () => { dirty = true; wake(); });
   const petals = createPetals(petalCanvas, makeCanvas);
-  let refit = false, m = null, y = 0, still = false, hidden = false, running = false;
+  let refit = false, m = null, y = 0, still = false, hidden = false, running = false, flow = 1;
   let last = 0, lastY = 0, clock = 6, skyAt = 0, rise = 0, quality = 1, beat = 99, late = 0, seen = 0;
   const ptr = { x: -999, y: -999, vx: 0, vy: 0, nx: .5, ny: .5 }, eased = { x: .5, y: .5 };
 
@@ -36,7 +36,7 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
     next(frame);
     const gap = now - last, dt = clamp(gap / 1000, .001, .05), dy = y - lastY;
     last = now; lastY = y;
-    if (!still) { clock += dt; pace(gap); }
+    if (!still) { clock += dt * flow; if (flow > 0) pace(gap); }
     const k = 1 - Math.exp(-dt * 3.4);
     eased.x = still ? .5 : eased.x + (ptr.nx - eased.x) * k;
     eased.y = still ? .5 : eased.y + (ptr.ny - eased.y) * k;
@@ -53,7 +53,7 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
       skyAt = now;
       sky.draw({ t: clock, mx: eased.x, my: eased.y, p: y / m.pageH, hero, dawn, moonX: m.moon.x, moonY: m.moon.y - (1 - rise) ** 3 * .42 + s * .55, moonR: m.moon.r });
     }
-    if (!still) petals.step(dt, dy, ptr);
+    if (!still) petals.step(dt * flow, dy, ptr);
     if (!still || dirty) petals.draw();
     const drag = Math.exp(-dt * 9);
     ptr.vx *= drag; ptr.vy *= drag;
@@ -71,6 +71,7 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
       if (msg.ptr) Object.assign(ptr, msg.ptr);
       if (msg.burst) petals.burst(msg.burst[0], msg.burst[1]);
       if (msg.still !== undefined) { refit = true; still = msg.still; dirty = true; }
+      if (msg.flow) flow = msg.flow;
       if (msg.hidden !== undefined) hidden = msg.hidden;
       if (msg.size) {
         const old = m;

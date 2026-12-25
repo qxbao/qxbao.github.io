@@ -21,6 +21,7 @@ npx serve .
 | `js/toss.js` | qxprob's coin toss and the scarves in the wind |
 | `js/slash.js` | bgraph's sword stroke through the tests a change cannot reach |
 | `js/clones.js` | bint's shadow clones, from hand seal to stamp |
+| `js/duel.js` | What happens when you poke the samurai |
 | `js/main.js` | Loading screen, scroll, language, motion switch |
 
 Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The tree, samurai and phoenix were generated with Gemini. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
