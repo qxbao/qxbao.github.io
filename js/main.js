@@ -1,5 +1,5 @@
-import { createSky } from './sky.js';
-import { createPetals } from './petals.js';
+import { createScene } from './scene.js';
+import { glide } from './glide.js';
 import { graph, run, kana, hub, map } from './demos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -41,109 +41,114 @@ async function setLang(lang) {
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
-/* ---------- the scene ---------- */
-const skyCanvas = $('#sky');
-const sky = createSky(skyCanvas, () => { dirty = true; });
-const petals = createPetals($('#petals'));
-const art = $('.art'), beast = $('.beast'), dawn = $('.dawn'), clv = $('.clv'), reel = $('.reel'), year = $('#year'), bar = $('.bar');
-const fine = matchMedia('(hover: hover) and (pointer: fine)');
-let vw = 0, vh = 0, quality = 1, moon = { x: .66, y: .6, r: .25 }, dawnTop = 0, dawnH = 1, clvTop = 0, clvH = 1, reelMax = 0, pageH = 1;
-const ptr = { x: -999, y: -999, vx: 0, vy: 0, nx: .5, ny: .5 };
-const eased = { mx: .5, my: .5 };
-
-function sizeSky() {
-  const cap = (vw < 760 ? 420000 : 1100000) * quality;
-  const k = Math.min(Math.min(devicePixelRatio || 1, 1.5), Math.sqrt(cap / (vw * vh)));
-  skyCanvas.width = Math.round(vw * k);
-  skyCanvas.height = Math.round(vh * k);
+/* ---------- the scene: drawn off the page's own thread where the browser can ---------- */
+const skyCanvas = $('#sky'), petalCanvas = $('#petals');
+let scene = null;
+const send = (msg) => scene?.set(msg);
+function startScene() {
+  const ready = (s) => { scene = s; send({ still: isStill(), size: metrics, y: scrollY, hidden: document.hidden }); };
+  const here = () => ready(createScene(skyCanvas, petalCanvas, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })));
+  try {
+    const probe = new OffscreenCanvas(1, 1).getContext('webgl');
+    if (!probe || !skyCanvas.transferControlToOffscreen) return here();
+    probe.getExtension('WEBGL_lose_context')?.loseContext();
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    let settled = false;
+    const giveUp = () => { if (!settled) { settled = true; w.terminate(); here(); } };
+    const timer = setTimeout(giveUp, 4000);
+    w.onerror = giveUp;
+    w.onmessage = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const sky = skyCanvas.transferControlToOffscreen(), petals = petalCanvas.transferControlToOffscreen();
+      w.postMessage({ sky, petals }, [sky, petals]);
+      ready({ set: (msg) => w.postMessage(msg) });
+    };
+  } catch { here(); }
 }
+
+/* ---------- layout, measured once and only again when it changes ---------- */
+const art = $('.art'), beast = $('.beast'), dawn = $('.dawn'), clv = $('.clv'), reel = $('.reel'), year = $('#year'), bar = $('.bar'), orbit = $('.orbit');
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+// where CSS can tie movement to the scroll itself, the browser keeps both in step without any script
+const tied = CSS.supports('animation-timeline: view()');
+let vw = 0, vh = 0, metrics = null, dawnTop = 0, dawnH = 1, clvTop = 0, clvH = 1, reelMax = 0, pageH = 1;
+const ptr = { x: -999, y: -999, nx: .5, ny: .5 }, eased = { x: .5, y: .5 };
+
 function measure() {
   const w = root.clientWidth, h = innerHeight;
   // phone address bars change the height on every flick: ignore those small steps
-  const real = w !== vw || Math.abs(h - vh) > 140;
-  if (real) {
-    vw = w; vh = h;
-    petals.resize(vw, vh, Math.min(devicePixelRatio || 1, 2), isStill() ? 0 : vw < 760 ? 16 : 34);
-    sizeSky();
-  }
-  const y = scrollY, a = art.offsetParent ? { l: art.offsetLeft, t: art.offsetTop, w: art.offsetWidth, h: art.offsetHeight } : null;
-  if (a) {
-    // the moon hangs behind the branches, wherever the tree has landed
-    const small = vw < 760;
-    moon = { x: (a.l + a.w * .40) / vw, y: 1 - (a.t + a.h * (small ? .2 : .335)) / vh, r: a.h * (small ? .33 : .295) / vh };
-  }
+  if (w !== vw || Math.abs(h - vh) > 140) { vw = w; vh = h; }
+  // the moon hangs behind the branches, wherever the tree has landed
+  const small = vw < 760, ah = art.offsetHeight;
+  const moon = { x: (art.offsetLeft + art.offsetWidth * .40) / vw, y: 1 - (art.offsetTop + ah * (small ? .2 : .335)) / vh, r: ah * (small ? .33 : .295) / vh };
   const pin = vw >= 900 && vh >= 640 && !isStill();
   clv.classList.toggle('pinned', pin);
   if (!pin) { reel.style.transform = ''; year.textContent = '1850'; }
-  const top = (e) => e.getBoundingClientRect().top + y;
+  const y = scrollY, top = (e) => e.getBoundingClientRect().top + y;
   dawnTop = top(dawn); dawnH = dawn.offsetHeight;
   clvTop = top(clv); clvH = clv.offsetHeight;
   reelMax = pin ? Math.max(0, reel.scrollWidth - vw) : 0;
+  reel.style.setProperty('--pull', `${reelMax}px`);
   pageH = Math.max(1, root.scrollHeight - vh);
   demos.graph.draw();
   demos.map.draw();
-  dirty = true;
+  metrics = { vw, vh, dpr: devicePixelRatio || 1, moon, dawnTop, dawnH, clvTop, clvH, pinned: reelMax > 0, pageH };
+  send({ size: metrics });
+  kick();
 }
 
-/* one loop drives everything that moves with scroll, pointer or time */
-let last = 0, lastY = scrollY, clock = 6, dirty = true, skyAt = 0, seenHub = false, slow = 0, rise = isStill() ? 1 : 0, raf = 0;
+/* the page's own frames: only while something here has to move */
+let raf = 0, last = 0, clock = 6, seenHub = false;
+const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 function frame(now) {
-  raf = requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000 || .016);
+  raf = 0;
+  const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)), y = scrollY, still = isStill();
   last = now;
-  const y = scrollY, dy = y - lastY, still = isStill();
-  lastY = y;
-  const moving = dy !== 0;
-  if (still && !moving && !dirty) return;
-  if (!still) clock += dt;
+  let more = false;
 
-  eased.mx += (ptr.nx - eased.mx) * Math.min(1, dt * 3);
-  eased.my += (ptr.ny - eased.my) * Math.min(1, dt * 3);
-  if (still) eased.mx = eased.my = .5;
-  if (rise < 1) rise = Math.min(1, rise + dt / 2.6);
-
-  const s = y / vh, hero = ease(1 - clamp((s - .15) / .75));
-  const d = ease(clamp((y + vh - dawnTop - vh * .25) / Math.min(dawnH, vh * 1.05)));
-  root.style.setProperty('--p', (y / pageH).toFixed(4));
-
-  if (s < 1.1) art.style.transform = still ? '' : `translate3d(${((.5 - eased.mx) * 18).toFixed(1)}px,${(y * .14 + (.5 - eased.my) * 8).toFixed(1)}px,0)`;
-  if (d > 0 || moving) beast.style.transform = still ? '' : `translate3d(${((d - 1) * vw * .16 + (.5 - eased.mx) * 14).toFixed(1)}px,${((1 - d) * 60).toFixed(1)}px,0)`;
-
-  if (reelMax) {
-    const p = clamp((y - clvTop) / (clvH - vh)), q = clamp((p - .04) / .9);
-    reel.style.transform = `translate3d(${(-q * reelMax).toFixed(1)}px,0,0)`;
-    const yr = String(Math.round(1850 + q * 300));
+  if (reelMax && y > clvTop - vh && y < clvTop + clvH) {
+    const q = clamp((clamp((y - clvTop) / (clvH - vh)) - .04) / .9), yr = String(Math.round(1850 + q * 300));
     if (year.textContent !== yr) year.textContent = yr;
+    if (!tied) reel.style.transform = `translate3d(${(-q * reelMax).toFixed(1)}px,0,0)`;
+  }
+  if (!tied) {
+    const d = ease(clamp((y + vh - dawnTop - vh * .25) / (vh * .83)));
+    orbit.style.transform = `scaleX(${(y / pageH).toFixed(4)})`;
+    art.style.transform = still ? '' : `translate3d(0,${(Math.min(y, vh * 1.1) * .14).toFixed(1)}px,0)`;
+    beast.style.transform = still ? '' : `translate3d(${((d - 1) * vw * .16).toFixed(1)}px,${((1 - d) * 60).toFixed(1)}px,0)`;
   }
 
-  // in the quiet middle of the page the sky only needs a few frames a second
-  const calm = hero < .01 && d < .01, covered = reelMax > 0 && y > clvTop && y < clvTop + clvH - vh;
-  const need = dirty || moving || now - skyAt > (calm ? 90 : 30);
-  if (sky && need && !covered) {
-    skyAt = now;
-    const up = 1 - (1 - rise) ** 3;
-    sky.draw({ t: clock, mx: eased.mx, my: eased.my, p: y / pageH, hero, dawn: d, moonX: moon.x, moonY: moon.y - (1 - up) * .42 + s * .55, moonR: moon.r });
+  // tree and dragon lean with the pointer, on whichever screen shows them
+  const lean = y < vh * 1.1 ? art : y + vh > dawnTop ? beast : null;
+  if (still) {
+    eased.x = eased.y = ptr.nx = ptr.ny = .5;
+    art.style.translate = beast.style.translate = '';
+  } else if (lean) {
+    const k = 1 - Math.exp(-dt * 3.4);
+    eased.x += (ptr.nx - eased.x) * k;
+    eased.y += (ptr.ny - eased.y) * k;
+    lean.style.translate = `${((.5 - eased.x) * 18).toFixed(2)}px ${lean === art ? ((.5 - eased.y) * 8).toFixed(2) : 0}px`;
+    more = Math.abs(ptr.nx - eased.x) + Math.abs(ptr.ny - eased.y) > .002;
   }
-  dirty = false;
-  if (!still) {
-    petals.step(dt, dy, ptr);
-    petals.draw();
-    if (seenHub) ring.draw(clock);
-    ptr.vx *= .86; ptr.vy *= .86;
-    // slow graphics: give up sharpness of the sky before smoothness of the page
-    slow = slow * .95 + (dt > .024 ? 1 : 0) * .05;
-    if (slow > .6 && quality > .5) { quality *= .7; slow = 0; sizeSky(); dirty = true; }
-  }
+
+  if (seenHub && !still) { clock += dt; ring.draw(clock); more = true; }
+  if (more) kick();
 }
 
+addEventListener('scroll', () => { send({ y: scrollY }); kick(); }, { passive: true });
 addEventListener('pointermove', (e) => {
-  if (!fine.matches || e.pointerType === 'touch') return;
-  ptr.vx = clamp(e.clientX - ptr.x, -60, 60) * 9; ptr.vy = clamp(e.clientY - ptr.y, -60, 60) * 9;
-  if (ptr.x < -900) ptr.vx = ptr.vy = 0;
+  if (!fine.matches || e.pointerType === 'touch' || isStill()) return;
+  const far = ptr.x < -900;
+  const vx = far ? 0 : clamp(e.clientX - ptr.x, -60, 60) * 9, vy = far ? 0 : clamp(e.clientY - ptr.y, -60, 60) * 9;
   ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / vw; ptr.ny = e.clientY / vh;
+  send({ ptr: { x: ptr.x, y: ptr.y, nx: ptr.nx, ny: ptr.ny, vx, vy } });
+  kick();
 }, { passive: true });
-addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin')) petals.burst(e.clientX, e.clientY); }, { passive: true });
-document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } });
+addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
+document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
+const letGo = glide(() => isStill() || bar.classList.contains('open'));
 
 /* ---------- header ---------- */
 let mark = scrollY;
@@ -165,9 +170,9 @@ function setStill(on, save) {
   root.classList.toggle('still', on);
   motion.setAttribute('aria-pressed', String(on));
   if (save) store.set('still', on ? '1' : '0');
-  vw = 0;
+  letGo();
+  send({ still: on });
   measure();
-  petals.draw();
   ring.draw(clock);
 }
 motion.onclick = () => setStill(!isStill(), true);
@@ -183,9 +188,11 @@ $$('.fade,.rise,.feat,.bars').forEach((e) => seen.observe(e));
 const live = new IntersectionObserver((es) => es.forEach((e) => {
   const d = demos[e.target.id];
   if (d) e.isIntersecting ? d.play() : d.stop();
-  if (e.target.id === 'hub') seenHub = e.isIntersecting;
+  if (e.target.id === 'hub') { seenHub = e.isIntersecting; kick(); }
+  else if (!d) e.target.classList.toggle('live', e.isIntersecting);
 }), { threshold: .2 });
 ['graph', 'run', 'kana', 'hub'].forEach((id) => live.observe($(`#${id}`)));
+$$('.pair article').forEach((e) => live.observe(e));
 
 /* ---------- small touches ---------- */
 $$('.btn').forEach((b) => b.addEventListener('pointerenter', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--bx', `${e.clientX - r.left}px`); b.style.setProperty('--by', `${e.clientY - r.top}px`); }));
@@ -214,6 +221,7 @@ $('#copy').onclick = async (e) => {
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
 measure();
+startScene();
 ring.draw(clock);
 new ResizeObserver(measure).observe(document.body);
 addEventListener('resize', measure);
@@ -222,5 +230,8 @@ const start = () => { $('.hero').classList.add('up'); window.__up = true; };
 if (store.get('lang') === 'vi') setLang('vi').finally(start);
 // the name should never appear half in a fallback face
 else Promise.race([Promise.all([document.fonts?.load('80px Dela', 'Bao'), document.fonts?.load('80px Dela', 'ươảâ')]), new Promise((r) => setTimeout(r, 1200))]).then(start, start);
-last = performance.now();
-raf = requestAnimationFrame(frame);
+// bring pictures in and unpack them while nothing is happening, not in the middle of a scroll
+addEventListener('load', async () => {
+  const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
+  for (const img of $$('img[loading=lazy]')) { await idle(); img.loading = 'eager'; await img.decode().catch(() => {}); }
+});

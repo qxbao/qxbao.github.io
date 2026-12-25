@@ -1,27 +1,102 @@
 // Petals carried by one shared wind. Scrolling lifts them, the pointer stirs them, a click throws a handful.
+// All of them go to the GPU in a single draw call; a plain 2D canvas is the fallback.
 const SHADES = [['#ff5fb8', '#d92f92'], ['#a14bff', '#7426d1'], ['#ff8fd0', '#ff3cac'], ['#c79bff', '#8b35e6']];
+const S = 64, U = 48;   // sprite size in the sheet, and the size petals are measured in
 
-export function createPetals(canvas, makeCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })) {
+function sheet(makeCanvas) {
+  const s = makeCanvas(S * 4, S), x = s.getContext('2d');
+  SHADES.forEach((pair, n) => pair.forEach((fill, k) => {
+    const side = k ? 1 : -1;
+    x.setTransform(S / U, 0, 0, S / U, S * (n + .5), S / 2);
+    x.beginPath();
+    x.moveTo(0, -20);
+    x.bezierCurveTo(side * 15, -14, side * 15, 8, side * 2, 20);
+    x.lineTo(0, 15);
+    x.closePath();
+    x.fillStyle = fill;
+    x.fill();
+  }));
+  return s;
+}
+
+const MAX = 90, VERT = `attribute vec4 a;attribute float o;varying vec2 v;varying float w;void main(){v=a.zw;w=o;gl_Position=vec4(a.xy,0.,1.);}`;
+const FRAG = `precision mediump float;uniform sampler2D t;varying vec2 v;varying float w;void main(){gl_FragColor=texture2D(t,v)*w;}`;
+
+function gpu(canvas, sprites) {
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false });
+  if (!gl) return null;
+  const data = new Float32Array(MAX * 6 * 5);
+  let lost = false;
+  const build = () => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+    gl.bindAttribLocation(p, 0, 'a');
+    gl.bindAttribLocation(p, 1, 'o');
+    gl.linkProgram(p);
+    gl.useProgram(p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprites);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  };
+  build();
+  canvas.addEventListener?.('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  canvas.addEventListener?.('webglcontextrestored', () => { build(); lost = false; });
+  const CORNERS = [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]];
+  return (list, W, H, pose) => {
+    if (lost) return;
+    let n = 0;
+    for (const p of list) {
+      const [a, b, c, d, alpha] = pose(p);
+      for (const [x, y] of CORNERS) {
+        data[n++] = (p.x + (a * x + c * y) * U / 2) / W * 2 - 1;
+        data[n++] = 1 - (p.y + (b * x + d * y) * U / 2) / H * 2;
+        data[n++] = (p.k + (x + 1) / 2) / 4;
+        data[n++] = (y + 1) / 2;
+        data[n++] = alpha;
+      }
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n));
+    gl.drawArrays(gl.TRIANGLES, 0, n / 5);
+  };
+}
+
+function plain(canvas, sprites) {
   const c = canvas.getContext('2d');
-  const S = 48;
-  const sprites = SHADES.map(([light, dark]) => {
-    const s = makeCanvas(S, S), x = s.getContext('2d');
-    x.translate(S / 2, S / 2);
-    const half = (side, fill) => {
-      x.beginPath();
-      x.moveTo(0, -20);
-      x.bezierCurveTo(side * 15, -14, side * 15, 8, side * 2, 20);
-      x.lineTo(0, 15);
-      x.closePath();
-      x.fillStyle = fill;
-      x.fill();
-    };
-    half(-1, light);
-    half(1, dark);
-    return s;
-  });
+  return (list, W, H, pose) => {
+    const k = canvas.width / W;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of list) {
+      const [a, b, cc, d, alpha] = pose(p);
+      c.setTransform(a * k, b * k, cc * k, d * k, p.x * k, p.y * k);
+      c.globalAlpha = alpha;
+      c.drawImage(sprites, p.k * S, 0, S, S, -U / 2, -U / 2, U, U);
+    }
+    c.globalAlpha = 1;
+  };
+}
 
-  let W = 0, H = 0, dpr = 1, list = [], t = 0;
+// how a petal lies right now: a 2x2 turn-and-flip, and its opacity
+function pose(p) {
+  const s = p.z * .62, flip = Math.cos(p.f), ca = Math.cos(p.a), sa = Math.sin(p.a);
+  const fx = Math.sign(flip || 1) * Math.max(.18, Math.abs(flip));
+  return [ca * s * fx, sa * s * fx, -sa * s, ca * s, Math.min(1, p.life) * (.45 + p.z * .5)];
+}
+
+export function createPetals(canvas, makeCanvas) {
+  const sprites = sheet(makeCanvas), paint = gpu(canvas, sprites) || plain(canvas, sprites);
+
+  let W = 0, H = 0, list = [], t = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const born = (anywhere) => ({
     x: anywhere ? rnd(-.1, 1.2) * W : W * rnd(.35, 1.25), y: anywhere ? rnd(-.1, 1) * H : rnd(-90, -20),
@@ -30,14 +105,14 @@ export function createPetals(canvas, makeCanvas = (w, h) => Object.assign(docume
 
   return {
     resize(w, h, ratio, count) {
-      W = w; H = h; dpr = ratio;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      W = w; H = h;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
       while (list.length < count) list.push(born(true));
       list.length = count;
     },
     burst(x, y, n = 16) {
-      for (let i = 0; i < n && list.length < 90; i++) {
+      for (let i = 0; i < n && list.length < MAX; i++) {
         const p = born(true), a = rnd(0, 6.28), v = rnd(80, 420);
         Object.assign(p, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: rnd(2.5, 4.5) });
         list.push(p);
@@ -56,9 +131,9 @@ export function createPetals(canvas, makeCanvas = (w, h) => Object.assign(docume
           const dx = p.x - ptr.x, dy = p.y - ptr.y, d2 = dx * dx + dy * dy, r = 150;
           if (d2 < r * r) {
             const k = 1 - Math.sqrt(d2) / r;
-            p.vx += ptr.vx * k * .16;
-            p.vy += ptr.vy * k * .16;
-            p.va += (ptr.vx - ptr.vy) * k * .0015;
+            p.vx += ptr.vx * k * dt * 9.6;
+            p.vy += ptr.vy * k * dt * 9.6;
+            p.va += (ptr.vx - ptr.vy) * k * dt * .09;
           }
         }
         p.va += (Math.sign(p.va || 1) * .8 - p.va) * dt;
@@ -74,17 +149,6 @@ export function createPetals(canvas, makeCanvas = (w, h) => Object.assign(docume
         if (p.y < -120) { p.y += H + 160; p.x = rnd(0, 1.2) * W; }
       }
     },
-    draw() {
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, canvas.width, canvas.height);
-      for (const p of list) {
-        const s = p.z * .62 * dpr, flip = Math.cos(p.f), ca = Math.cos(p.a), sa = Math.sin(p.a);
-        const fx = Math.sign(flip || 1) * Math.max(.18, Math.abs(flip));
-        c.setTransform(ca * s * fx, sa * s * fx, -sa * s, ca * s, p.x * dpr, p.y * dpr);
-        c.globalAlpha = Math.min(1, (p.life === Infinity ? 1 : p.life)) * (.45 + p.z * .5);
-        c.drawImage(sprites[p.k], -S / 2, -S / 2);
-      }
-      c.globalAlpha = 1;
-    },
+    draw() { paint(list, W, H, pose); },
   };
 }
