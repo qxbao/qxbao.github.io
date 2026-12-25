@@ -69,7 +69,7 @@ html[lang=en] #lang span[lang=en],html[lang=vi] #lang span[lang=vi]{background:v
 @keyframes sway{from{transform:rotate(-.35deg)}to{transform:rotate(.45deg) skewX(-.25deg)}}
 .intro{position:relative;z-index:2;max-width:min(540px,46vw)}
 h1{font-size:clamp(58px,min(9.4vw,16.5vh),150px);line-height:1.13;letter-spacing:-.01em}
-.ln{display:block;overflow:clip;overflow-clip-margin:2px;padding-top:.16em;margin-top:-.16em;padding-bottom:.18em;margin-bottom:-.1em}
+.ln{display:block;overflow-x:visible;overflow-y:clip;overflow-clip-margin:2px;padding-top:.16em;margin-top:-.16em;padding-bottom:.18em;margin-bottom:-.1em}
 .ln b{display:inline-block;font-weight:400}
 h1 .ln:nth-child(2){padding-left:.42em}
 .lede{text-shadow:0 1px 14px rgba(8,6,32,.85);font-size:clamp(17px,1.35vw,20px);margin-top:18px;max-width:46ch}
@@ -157,7 +157,7 @@ figcaption{color:var(--soft);font-size:15px;margin-top:14px}
 .clv-head{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:0 var(--gut)}
 .clv h2{color:#f0c765}
 .clv .big{max-width:34ch;margin-top:8px}
-.year{font:400 clamp(64px,13vw,190px)/.9 var(--head);color:#c8412f;font-variant-numeric:tabular-nums}
+.year{font:400 clamp(64px,13vw,190px)/.9 var(--head);color:#c8412f;text-align:right}
 .reel{display:flex;gap:clamp(16px,2.4vw,36px);margin:clamp(20px,3.4vh,40px) 0;padding:4px var(--gut);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--gut);scrollbar-width:none}
 .reel::-webkit-scrollbar{display:none}
 .reel figure{flex:none;width:min(84vw,calc((100svh - 480px)*1.6),800px);min-width:min(84vw,460px);scroll-snap-align:start}
@@ -244,6 +244,7 @@ html.still .sheets rect:nth-child(2){transform:translateX(178px)}html.still .she
 /* stack map */
 .map{position:relative;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,9vw,150px);margin-top:clamp(36px,4vw,60px);--c:var(--mint)}
 .map .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.techs,.uses{position:relative;z-index:1}
 .techs{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
 .techs button{min-height:48px;padding:8px 18px;border-radius:4px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--edge);font-weight:600;transition:background .3s,color .3s,transform .45s var(--spring)}
 .techs button:hover{background:#2a2166}
@@ -323,7 +324,7 @@ html.still .eye{opacity:.5}
   .col>p{font-size:14px}
   .run{padding:14px 12px}.stations li{padding:10px 8px}.pick{font-size:clamp(11px,3.1vw,14px)}
   .log{font-size:13px;min-height:196px}
-  .clv-head{display:block}.year{margin-top:12px}
+  .clv-head{display:block}.year{margin-top:12px;text-align:left}
   .clv-foot{grid-template-columns:1fr}
   .list a{grid-template-columns:minmax(0,1fr);padding:18px 4px}
   .idaas,.pair{grid-template-columns:minmax(0,1fr)}

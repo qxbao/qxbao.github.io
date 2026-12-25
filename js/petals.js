@@ -69,8 +69,9 @@ export function createPetals(canvas, makeCanvas = (w, h) => Object.assign(docume
         p.life -= dt;
         if (p.life <= 0) { list.splice(i, 1); continue; }
         if (p.x < -40) { p.x = W + 30; p.y = rnd(-.1, .9) * H; }
-        if (p.y > H + 40) { p.y = -30; p.x = rnd(.1, 1.25) * W; }
-        if (p.y < -120) { p.y = H + 20; p.x = rnd(0, 1.2) * W; }
+        // wrap by a full height, so a long scroll never lines them up in a row
+        if (p.y > H + 40) { p.y -= H + 160; p.x = rnd(.1, 1.25) * W; }
+        if (p.y < -120) { p.y += H + 160; p.x = rnd(0, 1.2) * W; }
       }
     },
     draw() {
