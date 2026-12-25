@@ -312,7 +312,7 @@ html.still .eye{opacity:.5}
   .open .mark,.open .tools{position:relative;z-index:2}
   .open.bar{background:none;transform:none}
   .hero{align-items:flex-start;padding-top:84px;min-height:640px}
-  .art{height:auto;width:min(118vw,62svh);right:-15vw}
+  .art{height:auto;width:min(108vw,54svh);right:-10vw}
   .intro{max-width:none}
   h1{font-size:clamp(46px,min(15.6vw,8.6svh),84px)}
   h1 .ln{display:inline-block;margin-right:.18em}h1 .ln:nth-child(2){padding-left:0}
