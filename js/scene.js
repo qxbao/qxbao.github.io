@@ -24,7 +24,8 @@ export function createScene(skyCanvas, petalCanvas, makeCanvas, next = (f) => re
 
   // Learn the screen's own rhythm, then give up sharpness of the sky before smoothness of the page.
   function pace(gap) {
-    if (gap > 60) return;
+    // the first seconds, while the page itself is still loading, say nothing about the screen
+    if (gap > 60 || clock < 9.5) return;
     if (seen < 40) { seen++; beat = Math.min(beat, Math.max(gap, 5)); return; }
     late = late * .97 + (gap > Math.max(beat * 1.6, 12) ? .03 : 0);
     if (late > .35 && quality > .3) { quality *= .65; late = 0; fitSky(); }
