@@ -41,13 +41,29 @@ async function setLang(lang) {
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
-/* ---------- the scene: drawn off the page's own thread where the browser can ---------- */
+/* ---------- one clock for everything that moves: the glide, then the page, then the scene behind it ---------- */
+const slots = [null, null, null];
+let beat = 0;
+const ask = (i) => (f) => { slots[i] = f; if (!beat) beat = requestAnimationFrame(tick); };
+function tick(now) {
+  beat = 0;
+  for (let i = 0; i < 3; i++) {
+    const f = slots[i];
+    slots[i] = null;
+    // the scene is drawn for where the page is in this very frame, never the one before
+    if (f && i === 2) scene?.set({ y: scrollY });
+    f?.(now);
+  }
+}
+
+/* ---------- the scene: in step with the page beside a mouse, off the page's thread on touch screens ---------- */
 const skyCanvas = $('#sky'), petalCanvas = $('#petals');
 let scene = null;
 const send = (msg) => scene?.set(msg);
 function startScene() {
   const ready = (s) => { scene = s; send({ still: isStill(), size: metrics, y: scrollY, hidden: document.hidden }); };
-  const here = () => ready(createScene(skyCanvas, petalCanvas, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })));
+  const here = () => ready(createScene(skyCanvas, petalCanvas, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), ask(2)));
+  if (!matchMedia('(pointer: coarse)').matches) return here();
   try {
     const probe = new OffscreenCanvas(1, 1).getContext('webgl');
     if (!probe || !skyCanvas.transferControlToOffscreen) return here();
@@ -100,10 +116,9 @@ function measure() {
 }
 
 /* the page's own frames: only while something here has to move */
-let raf = 0, last = 0, clock = 6, seenHub = false;
-const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+let last = 0, clock = 6, seenHub = false;
+const kick = () => ask(1)(frame);
 function frame(now) {
-  raf = 0;
   const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)), y = scrollY, still = isStill();
   last = now;
   let more = false;
@@ -148,7 +163,7 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
 document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
-const letGo = glide(() => isStill() || bar.classList.contains('open'));
+const letGo = glide(() => isStill() || bar.classList.contains('open'), ask(0));
 
 /* ---------- header ---------- */
 let mark = scrollY;
@@ -181,10 +196,16 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- entrances and demos start when they come into view ---------- */
 $$('.copy>*,.stage,.list li,.gigs article,.role>*,.pair article,.hello>*:not(h2),.also,.edu,.techs,.uses').forEach((e) => {
   e.classList.add('fade');
-  e.style.setProperty('--w8', `${Math.min(5, [...e.parentElement.children].indexOf(e)) * .07}s`);
+  e.style.setProperty('--w8', `${Math.min(5, [...e.parentElement.children].indexOf(e)) * .045}s`);
 });
-const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -2% 0px' });
 $$('.fade,.rise,.feat,.bars').forEach((e) => seen.observe(e));
+// each block gets its own layer a screen ahead, so nothing has to be painted in the middle of a scroll
+const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { near.unobserve(e.target); if (!e.target.classList.contains('in')) e.target.classList.add('near'); } }), { rootMargin: '80% 0px' });
+$$('.fade').forEach((e) => {
+  near.observe(e);
+  e.addEventListener('transitionend', (v) => { if (v.target === e && v.propertyName === 'transform') e.classList.remove('near'); });
+});
 const live = new IntersectionObserver((es) => es.forEach((e) => {
   const d = demos[e.target.id];
   if (d) e.isIntersecting ? d.play() : d.stop();

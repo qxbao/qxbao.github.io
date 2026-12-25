@@ -13,7 +13,7 @@ npx serve .
 | `index.html` | The page and its English text |
 | `js/vi.js` | Vietnamese text |
 | `js/scene.js` | Clock for sky and petals; lowers the sky's sharpness if a screen can't keep up |
-| `js/worker.js` | Runs that scene off the page's own thread |
+| `js/worker.js` | Runs that scene off the page's own thread on touch screens |
 | `js/sky.js` | The night sky, moon, mountains and dawn (WebGL, two passes) |
 | `js/petals.js` | Petals and wind (WebGL, one draw call; 2D canvas as fallback) |
 | `js/glide.js` | Turns mouse-wheel jumps into one continuous glide |

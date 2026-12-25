@@ -1,5 +1,5 @@
-// Sky and petals together, with their own clock. Runs in a worker where the browser allows it,
-// so nothing the page is busy with can hold up a frame; otherwise the page runs it itself.
+// Sky and petals together, with their own clock. The page runs it as the last
+// step of its own frame; on touch screens a worker runs it instead.
 import { createSky } from './sky.js';
 import { createPetals } from './petals.js';
 
