@@ -18,6 +18,7 @@ npx serve .
 | `js/petals.js` | Petals and wind (WebGL, one draw call; 2D canvas as fallback) |
 | `js/glide.js` | Turns mouse-wheel jumps into one continuous glide |
 | `js/demos.js` | The interactive demos and the stack map |
+| `js/toss.js` | qxprob's coin toss and the scarves in the wind |
 | `js/main.js` | Scroll, language, motion switch |
 
-Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
+Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The tree, samurai and phoenix were generated with Gemini. Screenshots of C'est la vie are CC BY-NC-SA 4.0.

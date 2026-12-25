@@ -1,8 +1,9 @@
-Fonts in this folder: Dela Gothic One, Be Vietnam Pro, JetBrains Mono. Each is under the SIL Open Font License 1.1 below.
-Be Vietnam Pro: https://github.com/bettergui/BeVietnamPro
-JetBrains Mono: https://github.com/JetBrains/JetBrainsMono
+Fonts in this folder: Big Shoulders, Archivo, Zen Kaku Gothic New (only the characters used), JetBrains Mono. Each is under the SIL Open Font License 1.1 below.
 
-Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

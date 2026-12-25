@@ -83,7 +83,7 @@ void main(){
   col=mix(col,moonC,disc*moonOn);
   }
 
-  // sun, low and wide, behind the dragon
+  // sun, low and wide, behind the phoenix
   if(uDawn>.001){
   vec2 sp=vec2(mix(.5,.30,step(1.,asp))*asp,mix(.02,mix(.35,.50,step(1.,asp)),uDawn))+par*.5;
   float sd=length(u-sp), SR=mix(.17,.25,step(1.,asp));

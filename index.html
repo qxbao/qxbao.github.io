@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Dương Quân Bảo</title>
-<meta name="claude:search" content="Personal portfolio of a fullstack developer in Hanoi. One long night scene that scrolls from moonrise to dawn, with a samurai, a dragon and drifting petals, and small working demos of open-source developer tools. English and Vietnamese.">
+<meta name="claude:search" content="Personal portfolio of a fullstack developer in Hanoi. One long night scene that scrolls from moonrise to dawn, with a samurai, a phoenix and drifting petals, and small working demos of open-source developer tools. English and Vietnamese.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Fullstack developer in Hanoi. Enterprise identity and ERP systems by day, open-source tools for coding agents by night.">
+<meta name="description" content="Fullstack developer in Hanoi. Enterprise IDaaS and ERP systems by day, open-source tools for coding agents by night.">
 <meta name="theme-color" content="#07061a">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://qxbao.github.io/">
@@ -16,8 +16,8 @@
 <meta property="og:image" content="https://qxbao.github.io/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/dela-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/dela-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/shoulders-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/shoulders-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script>
   // Hide things for their entrance only when script can bring them back.
@@ -56,12 +56,13 @@
 
 <section class="hero" aria-labelledby="name">
   <div class="art" aria-hidden="true">
-    <img class="tree" src="img/tree.webp" srcset="img/tree-s.webp 947w, img/tree-m.webp 1300w, img/tree.webp 1894w" sizes="(max-width: 760px) 130vw, 100vh" width="1894" height="1770" alt="" fetchpriority="high">
-    <img class="samurai" src="img/samurai.webp" srcset="img/samurai-s.webp 947w, img/samurai-m.webp 1300w, img/samurai.webp 1894w" sizes="(max-width: 760px) 130vw, 100vh" width="1894" height="1770" alt="" fetchpriority="high">
+    <img class="crown" src="img/crown.webp" srcset="img/crown-s.webp 960w, img/crown.webp 1548w" sizes="(max-width: 760px) 100vw, 92vh" width="1548" height="1188" alt="" fetchpriority="high">
+    <img class="cliff" src="img/cliff.webp" srcset="img/cliff-s.webp 960w, img/cliff.webp 1548w" sizes="(max-width: 760px) 100vw, 92vh" width="1548" height="474" alt="" fetchpriority="high">
+    <div class="ronin"><canvas class="scarf"></canvas><img class="body" src="img/ronin.webp" width="625" height="960" alt="" fetchpriority="high"></div>
   </div>
   <div class="intro">
     <h1 id="name" lang="vi"><span class="ln"><b>Dương</b></span> <span class="ln"><b>Quân</b></span> <span class="ln"><b>Bảo</b></span></h1>
-    <p class="lede" data-t="hero.lede">Fullstack developer in Hanoi. I build identity and ERP systems for enterprise clients, and open-source tools that make coding agents prove their work.</p>
+    <p class="lede" data-t="hero.lede">Fullstack developer in Hanoi. I build IDaaS and ERP systems for enterprise clients, and open-source tools that hold AI agents accountable for their work.</p>
     <p class="cta">
       <a class="btn" href="#work" data-t="hero.work">See the work</a>
       <a class="btn ghost" href="#contact" data-t="hero.contact">Get in touch</a>
@@ -70,7 +71,7 @@
 </section>
 
 <section class="wrap" id="work" aria-labelledby="h-work">
-  <h2 id="h-work" class="rise"><span class="ln"><b data-t="work.h1">Agents write code fast.</b></span> <span class="ln"><b data-t="work.h2">These tools check it.</b></span></h2>
+  <h2 id="h-work" class="rise"><span class="ln"><b data-t="work.h1">AI writes code fast.</b></span> <span class="ln"><b data-t="work.h2">Often, fast isn’t enough.</b></span></h2>
 
   <article class="feat" style="--c:var(--mint)">
     <p class="slip"><span>Go</span><span>Apache-2.0</span></p>
@@ -119,18 +120,29 @@
     </div>
   </article>
 
-  <article class="feat wide" style="--c:var(--cyan)">
-    <p class="slip"><span>TypeScript</span><span>AGPL-3.0</span></p>
+  <article class="feat" style="--c:var(--gold)">
+    <p class="slip"><span>Go</span><span>MIT</span></p>
     <div class="copy">
-      <h3>Bflow</h3>
-      <p class="big" data-t="bflow.big">An office where you can watch the agents work.</p>
-      <p data-t="bflow.p">You describe the job in one conversation. Bflow turns it into a spec, a plan and parallel work, then waits for your approval before handing over. Built with collaborators.</p>
-      <p class="links"><a href="https://github.com/qxbao/bflow" data-t="link.gh">View on GitHub</a></p>
+      <h3>qxprob</h3>
+      <p class="big" data-t="prob.big">Random results that anyone can replay and check.</p>
+      <p data-t="prob.p">Two seeds and a round number go in, and the same three always give the same result. The coin here is not staged: your browser works out each side with the library's own formula.</p>
+      <ul class="facts">
+        <li><b>12</b><span data-t="prob.f1">game engines, from roulette and blackjack to slots</span></li>
+        <li><b>0</b><span data-t="prob.f2">dependencies outside the Go standard library</span></li>
+      </ul>
+      <p class="links"><a href="https://github.com/qxbao/qxprob" data-t="link.gh">View on GitHub</a></p>
     </div>
-    <figure class="stage shot" id="office">
-      <img src="img/bflow.webp" srcset="img/bflow-s.webp 760w, img/bflow.webp 1400w" sizes="(max-width: 900px) 92vw, 720px" width="1400" height="771" loading="lazy" decoding="async" alt="Bflow's 3D office: small characters at desks labelled developer, reviewer and planner, with a task board on the wall" data-ta="bflow.alt">
-      <figcaption data-t="bflow.cap">The real 3D view, in Vietnamese. Runs in the browser, on your machine.</figcaption>
-    </figure>
+    <div class="stage toss" id="toss" role="group" aria-label="Demo: a samurai tosses a coin whose side can be checked" data-ta="toss.aria">
+      <div class="scene" aria-hidden="true">
+        <div class="ground"><div class="fig"><canvas class="scarf"></canvas><img class="one" src="img/flick-1.webp" width="1240" height="1060" loading="lazy" decoding="async" alt=""><img class="two" src="img/flick-2.webp" width="1240" height="1060" loading="lazy" decoding="async" alt=""></div></div>
+        <i class="ring"></i>
+        <div class="coin"></div>
+      </div>
+      <div class="desk">
+        <output aria-live="polite"></output>
+        <p class="ctl"><label><span data-t="toss.seed">Your seed</span><input type="text" value="samurai" maxlength="24" autocomplete="off" spellcheck="false"></label><button type="button" class="go" data-t="toss.go">Toss</button><button type="button" class="again" data-t="toss.first">Replay</button></p>
+      </div>
+    </div>
   </article>
 </section>
 
@@ -154,9 +166,9 @@
       <ul class="facts row">
         <li><b data-t="clv.n1">12,213</b><span data-t="clv.f1">hand-curated event cards</span></li>
         <li><b>1850–2150</b><span data-t="clv.f2">built on sourced history tables</span></li>
-        <li><b>100%</b><span data-t="clv.f3">replayable: same seed and choices, same life</span></li>
+        <li><b>100%</b><span data-t="clv.f3">replayable</span></li>
       </ul>
-      <p class="links"><a class="btn" href="https://clv.qxbao.dev/" data-t="clv.play">Play it (18+, in Vietnamese)</a> <a href="https://github.com/qxbao/cestlavie" data-t="link.gh">View on GitHub</a></p>
+      <p class="links"><a class="btn" href="https://clv.qxbao.dev/" data-t="clv.play">Play now</a> <a href="https://github.com/qxbao/cestlavie" data-t="link.gh">View on GitHub</a></p>
       <p class="reel-nav"><button type="button" data-d="-1" aria-label="Previous screen" data-ta="clv.prev">←</button><button type="button" data-d="1" aria-label="Next screen" data-ta="clv.next">→</button></p>
     </div>
   </div>
@@ -180,7 +192,7 @@
     </div>
   </article>
 
-  <h2 class="rise mid"><span class="ln"><b data-t="dev2.h">In development</b></span></h2>
+  <h2 class="rise mid"><span class="ln"><b data-t="dev2.h">Enterprise-grade AI Platform</b></span></h2>
   <div class="pair">
     <article style="--c:var(--cyan)">
       <svg class="flow" viewBox="0 0 400 96" aria-hidden="true">
@@ -204,32 +216,31 @@
     </article>
   </div>
 
-  <h2 id="h-more" class="rise mid"><span class="ln"><b data-t="more.h">Smaller things, also public</b></span></h2>
+  <h2 id="h-more" class="rise mid"><span class="ln"><b data-t="more.h">Smaller things, all open source</b></span></h2>
   <ul class="list">
     <li><a href="https://github.com/qxbao/insta-snap"><b>InstaSnap</b><span data-t="more.insta">Browser extension that tracks follower changes and stores only the differences. On the Chrome and Firefox stores.</span><i>TypeScript, Vue</i></a></li>
     <li><a href="https://github.com/qxbao/babayaga"><b>babayaga</b><span data-t="more.baba">Inference engine and server for small decision models, on CPU, CUDA and WebGPU, checked against the Python original.</span><i>Rust</i></a></li>
-    <li><a href="https://github.com/qxbao/qxprob"><b>qxprob</b><span data-t="more.prob">Library for random outcomes that anyone can replay and verify. No dependencies.</span><i>Go</i></a></li>
     <li><a href="https://github.com/qxbao/qldt-hanu-mcp"><b>qldt-hanu-mcp</b><span data-t="more.mcp">Lets an AI assistant talk to Hanoi University's student portal.</span><i>TypeScript, MCP</i></a></li>
     <li><a href="https://github.com/qxbao/mma_ai"><b>MMA AI</b><span data-t="more.mma">Trains a simulated elbow to move its own muscles, with 3D playback.</span><i>Python, MuJoCo</i></a></li>
     <li><a href="https://github.com/FitHanuSpecialSubject/GA-Webapp"><b>GA-Webapp</b><span data-t="more.ga">University team project: a web app for stable matching and game theory problems.</span><i>React</i></a></li>
-    <li><a href="https://github.com/qxbao/virtual-exchange"><b>VirtualX</b><span data-t="more.vx">Practice crypto trading with live prices and no real money.</span><i>Next.js, MySQL</i></a></li>
+    <li><a href="https://github.com/qxbao/virtual-exchange"><b>VirtualX</b><span data-t="more.vx">Practice crypto trading in real time.</span><i>Next.js, MySQL</i></a></li>
   </ul>
 </section>
 
 <section class="wrap" id="job" aria-labelledby="h-job">
-  <h2 id="h-job" class="rise"><span class="ln"><b data-t="job.h1">By day, enterprise systems</b></span> <span class="ln"><b data-t="job.h2">for Japan and APAC.</b></span></h2>
+  <h2 id="h-job" class="rise"><span class="ln"><b data-t="job.h1">Experienced in enterprise systems</b></span> <span class="ln"><b data-t="job.h2">for Japan and APAC.</b></span></h2>
   <div class="job">
     <div class="role">
       <p class="big">GMO-Z.com RUNSYSTEM</p>
-      <p data-t="job.role">Fullstack developer in Hanoi, since July 2025. I work directly with Japanese stakeholders, from design to delivery.</p>
+      <p data-t="job.role">Fullstack developer in Hanoi, since July 2025. I work directly with Japanese clients, from design to delivery.</p>
       <ul class="facts">
         <li><b>+150%</b><span data-t="job.f1">engineering throughput after we brought AI into planning, review and testing</span></li>
-        <li><b>−80%</b><span data-t="job.f2">turnaround time, from the same change</span></li>
+        <li><b>−80%</b><span data-t="job.f2">time to complete a task</span></li>
       </ul>
     </div>
     <div class="gigs">
       <article style="--c:var(--cyan)">
-        <header><h3 data-t="id.h">Japanese identity platform</h3><p data-t="id.when">Sept 2025 to now</p></header>
+        <header><h3 data-t="id.h">Japanese IDaaS platform</h3><p data-t="id.when">Sept 2025 to now</p></header>
         <div class="idaas">
           <div class="hub"><canvas id="hub" width="520" height="520" aria-hidden="true"></canvas><p><b>120+</b><span data-t="id.hub">services</span></p></div>
           <div>
@@ -242,8 +253,8 @@
         <p class="tags">Go, Angular, Kafka, PostgreSQL, Docker</p>
       </article>
       <article style="--c:var(--violet)">
-        <header><h3 data-t="erp.h">Four ERP systems on Odoo</h3><p data-t="erp.when">Apr 2026 to now</p></header>
-        <p data-t="erp.p">Public bidding, HR, staff training and attendance, each covered from end to end. Attendance stays in sync with a Flutter app on people's phones.</p>
+        <header><h3 data-t="erp.h">ERP systems on Odoo</h3><p data-t="erp.when">Apr 2026 to now</p></header>
+        <p data-t="erp.p">End-to-end business operations for enterprise clients, on the web and on mobile.</p>
         <p class="tags">Odoo, PostgreSQL, REST, Flutter</p>
       </article>
       <article style="--c:var(--pink)">
@@ -264,18 +275,18 @@
     <ul class="uses" aria-live="polite"></ul>
   </div>
   <p class="also"><span data-t="stack.also">Also in the toolbox:</span> Java, NestJS, Gin, Echo, Tailwind CSS, Redux Toolkit, MongoDB, TypeORM, Prisma, Jest.</p>
-  <p class="edu"><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026 (expected).</span></p>
+  <p class="edu"><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026.</span></p>
 </section>
 
 <section class="dawn" id="contact" aria-labelledby="h-contact">
-  <div class="beast" aria-hidden="true"><img src="img/dragon.webp" srcset="img/dragon-s.webp 770w, img/dragon-m.webp 1080w, img/dragon.webp 1539w" sizes="(max-width: 760px) 100vw, 80vh" width="1539" height="1680" loading="lazy" decoding="async" alt=""><i class="eye"></i></div>
+  <div class="beast" aria-hidden="true"><div class="soar"><img src="img/phoenix.webp" srcset="img/phoenix-s.webp 960w, img/phoenix.webp 1620w" sizes="(max-width: 760px) 100vw, 72vh" width="1620" height="2008" loading="lazy" decoding="async" alt=""><i class="eye"></i></div></div>
   <div class="hello">
     <h2 id="h-contact" class="rise"><span class="ln"><b data-t="end.h1">The sun is up.</b></span> <span class="ln"><b data-t="end.h2">Say hello.</b></span></h2>
-    <p class="big" data-t="end.p">Hiring, building something, or stuck on a test suite that takes an hour? Write to me.</p>
+    <p class="big" data-t="end.p">Hiring, building something, or stuck on a test suite that takes an hour? Get in touch.</p>
     <p class="mail"><a href="mailto:dquanbao@gmail.com">dquanbao@gmail.com</a><button type="button" id="copy" data-t="end.copy">Copy</button></p>
     <p class="links"><a href="https://github.com/qxbao">GitHub</a> <a href="https://www.qxbao.dev/">qxbao.dev</a></p>
   </div>
-  <footer><p>© 2026 Dương Quân Bảo</p><p><a href="#top" data-t="end.top">Back to nightfall</a></p></footer>
+  <footer><p class="sign"><span>© 2026</span><b lang="vi">Dương Quân Bảo</b></p><a class="rise-moon" href="#top"><i aria-hidden="true"></i><span data-t="end.top">Back to nightfall</span></a></footer>
 </section>
 
 </main>

@@ -160,10 +160,10 @@ export function hub(canvas) {
 /* ---- stack map ---- */
 export const USED = {
   Go: ['bgraph', 'bint', 'C’est la vie', 'qxprob', 'qxbao.dev', '@id', '@brand'],
-  TypeScript: ['Bflow', 'C’est la vie', 'InstaSnap', 'qldt-hanu-mcp', 'VirtualX', 'qxbao.dev'],
+  TypeScript: ['C’est la vie', 'InstaSnap', 'qldt-hanu-mcp', 'VirtualX', 'qxbao.dev'],
   Python: ['MMA AI', '@brand'],
   Rust: ['babayaga', '@engine', '@mkt'],
-  React: ['Bflow', 'C’est la vie', 'VirtualX', 'GA-Webapp', 'qxbao.dev', '@engine', '@mkt'],
+  React: ['C’est la vie', 'VirtualX', 'GA-Webapp', 'qxbao.dev', '@engine', '@mkt'],
   'Next.js': ['qxbao.dev', 'VirtualX', '@brand'],
   Angular: ['@id'],
   Vue: ['InstaSnap'],
@@ -172,17 +172,17 @@ export const USED = {
   Flutter: ['@erp'],
   PostgreSQL: ['C’est la vie', 'qxbao.dev', '@id', '@erp', '@engine'],
   MySQL: ['VirtualX'],
-  SQLite: ['bint', 'Bflow'],
+  SQLite: ['bint'],
   Redis: ['qxbao.dev'],
   Kafka: ['@id'],
   Docker: ['C’est la vie', 'qxbao.dev', '@id'],
   'GitHub Actions': ['bgraph', 'bint', 'C’est la vie', 'qxbao.dev'],
   Playwright: ['@id'],
-  MCP: ['bgraph', 'bint', 'Bflow', 'qldt-hanu-mcp'],
+  MCP: ['bgraph', 'bint', 'qldt-hanu-mcp'],
   LangChain: ['@brand'],
   'OAuth 2.0': ['@id', 'qxbao.dev'],
 };
-const PLACES = ['bgraph', 'bint', 'Bflow', 'C’est la vie', 'qxbao.dev', '@id', '@erp', '@brand', '@engine', '@mkt', 'babayaga', 'InstaSnap', 'qxprob', 'qldt-hanu-mcp', 'MMA AI', 'VirtualX', 'GA-Webapp'];
+const PLACES = ['bgraph', 'bint', 'C’est la vie', 'qxbao.dev', '@id', '@erp', '@brand', '@engine', '@mkt', 'babayaga', 'InstaSnap', 'qxprob', 'qldt-hanu-mcp', 'MMA AI', 'VirtualX', 'GA-Webapp'];
 export function map(t) {
   const root = $('#map'), svg = $('.wires', root), techs = $('.techs', root), uses = $('.uses', root);
   const B = {}, P = {};

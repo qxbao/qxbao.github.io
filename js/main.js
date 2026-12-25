@@ -1,6 +1,7 @@
 import { createScene } from './scene.js';
 import { glide } from './glide.js';
 import { graph, run, kana, hub, map } from './demos.js';
+import { toss, scarf } from './toss.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,7 +17,9 @@ const EN = {
   'run.l1': '{a}: scope is 2 folders, 3 checks', 'run.l2': '{a}: written in its own worktree', 'run.l3': '{a}: 4 affected tests, 1 failed',
   'run.l4': '{a}: fixed from the review', 'run.l5': '{a}: 4 tests pass, evidence saved', 'run.l6': 'Done and committed',
   'id.one': 'one common spelling', 'id.many': 'several spellings, so rules decide',
-  'map.id': 'Identity platform', 'map.erp': 'ERP on Odoo', 'map.brand': 'Brand protection', 'map.engine': 'AI workflow platform', 'map.mkt': 'AI marketing platform',
+  'toss.heads': 'Toss {n}: heads', 'toss.tails': 'Toss {n}: tails', 'toss.again': 'Replay toss {n}',
+  'toss.even': 'The HMAC gives {x}, an even number.', 'toss.odd': 'The HMAC gives {x}, an odd number.',
+  'map.id': 'IDaaS platform', 'map.erp': 'ERP on Odoo', 'map.brand': 'Brand protection', 'map.engine': 'AI workflow platform', 'map.mkt': 'AI marketing platform',
   'end.copied': 'Copied', 'ui.menu': 'Menu', 'ui.pause': 'Pause motion',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
@@ -24,7 +27,8 @@ $$('[data-ta]').forEach((e) => { EN[e.dataset.ta] = e.getAttribute(e.tagName ===
 let words = EN;
 const t = (k) => words[k] ?? EN[k] ?? k;
 
-const demos = { graph: graph(t, isStill), run: run(t, isStill), kana: kana(t, isStill), map: map(t) };
+const demos = { graph: graph(t, isStill), run: run(t, isStill), kana: kana(t, isStill), map: map(t), toss: toss(t, isStill, (x, y) => send({ burst: [x, y] })) };
+const wind = scarf($('.ronin .scarf'), 'img/ronin-scarf.webp');
 const ring = hub($('#hub'));
 
 async function setLang(lang) {
@@ -37,6 +41,7 @@ async function setLang(lang) {
   demos.map.label();
   demos.kana.show();
   demos.run.retext();
+  demos.toss.retext();
   measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
@@ -99,9 +104,9 @@ function measure() {
   const w = root.clientWidth, h = innerHeight;
   // phone address bars change the height on every flick: ignore those small steps
   if (w !== vw || Math.abs(h - vh) > 140) { vw = w; vh = h; }
-  // the moon hangs behind the branches, wherever the tree has landed
-  const small = vw < 760, ah = art.offsetHeight;
-  const moon = { x: (art.offsetLeft + art.offsetWidth * .40) / vw, y: 1 - (art.offsetTop + ah * (small ? .2 : .335)) / vh, r: ah * (small ? .33 : .295) / vh };
+  // the moon hangs behind the samurai, wherever the cliff has landed
+  const ah = art.offsetHeight;
+  const moon = { x: (art.offsetLeft + art.offsetWidth * .29) / vw, y: 1 - (art.offsetTop + ah * .488) / vh, r: ah * .253 / vh };
   const pin = vw >= 900 && vh >= 640 && !isStill();
   clv.classList.toggle('pinned', pin);
   if (!pin) { reel.style.transform = ''; year.textContent = '1850'; }
@@ -141,7 +146,7 @@ function frame(now) {
     beast.style.transform = still ? '' : `translate3d(${((d - 1) * vw * .16).toFixed(1)}px,${((1 - d) * 60).toFixed(1)}px,0)`;
   }
 
-  // tree and dragon lean with the pointer, on whichever screen shows them
+  // tree and phoenix lean with the pointer, on whichever screen shows them
   const lean = y < vh * 1.1 ? art : y + vh > dawnTop ? beast : null;
   if (still) {
     eased.x = eased.y = ptr.nx = ptr.ny = .5;
@@ -154,6 +159,7 @@ function frame(now) {
     more = Math.abs(ptr.nx - eased.x) + Math.abs(ptr.ny - eased.y) > .002;
   }
 
+  if (!still && y < vh) { wind(now / 1000); more = true; }
   if (seenHub && !still) { clock += dt; ring.draw(clock); more = true; }
   if (more) kick();
 }
@@ -192,7 +198,7 @@ rail.addEventListener('pointerdown', (e) => {
 let mark = scrollY;
 addEventListener('scroll', () => {
   const y = scrollY;
-  bar.classList.toggle('solid', y > vh * .6);
+  bar.style.setProperty('--dark', clamp(y / 220).toFixed(3));   // darkens from the very first scroll
   if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8 && !bar.classList.contains('open')); mark = y; }
 }, { passive: true });
 const menu = (open) => { bar.classList.toggle('open', open); $('#menu').setAttribute('aria-expanded', String(open)); document.body.style.overflow = open ? 'hidden' : ''; };
@@ -235,19 +241,11 @@ const live = new IntersectionObserver((es) => es.forEach((e) => {
   if (e.target.id === 'hub') { seenHub = e.isIntersecting; kick(); }
   else if (!d) e.target.classList.toggle('live', e.isIntersecting);
 }), { threshold: .2 });
-['graph', 'run', 'kana', 'hub'].forEach((id) => live.observe($(`#${id}`)));
+['graph', 'run', 'toss', 'kana', 'hub'].forEach((id) => live.observe($(`#${id}`)));
 $$('.pair article').forEach((e) => live.observe(e));
 
 /* ---------- small touches ---------- */
 $$('.btn').forEach((b) => b.addEventListener('pointerenter', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--bx', `${e.clientX - r.left}px`); b.style.setProperty('--by', `${e.clientY - r.top}px`); }));
-const office = $('#office');
-office.addEventListener('pointermove', (e) => {
-  if (!fine.matches || isStill()) return;
-  const r = office.getBoundingClientRect();
-  office.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - .5) * 7}deg`);
-  office.style.setProperty('--rx', `${(.5 - (e.clientY - r.top) / r.height) * 5}deg`);
-});
-office.addEventListener('pointerleave', () => { office.style.removeProperty('--rx'); office.style.removeProperty('--ry'); });
 const go = (d) => { const f = $('.reel figure').offsetWidth + 24; reel.scrollBy({ left: d * f, behavior: isStill() ? 'auto' : 'smooth' }); };
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
 reel.addEventListener('keydown', (e) => {
@@ -273,7 +271,7 @@ document.fonts?.ready.then(measure);
 const start = () => { $('.hero').classList.add('up'); window.__up = true; };
 if (store.get('lang') === 'vi') setLang('vi').finally(start);
 // the name should never appear half in a fallback face
-else Promise.race([Promise.all([document.fonts?.load('80px Dela', 'Bao'), document.fonts?.load('80px Dela', 'ươảâ')]), new Promise((r) => setTimeout(r, 1200))]).then(start, start);
+else Promise.race([Promise.all([document.fonts?.load('800 80px Shoulders', 'Bao'), document.fonts?.load('800 80px Shoulders', 'ươảâ')]), new Promise((r) => setTimeout(r, 1200))]).then(start, start);
 // Chrome paints a moving picture again from its file every so often, and the whole page waits a quarter of a second for it.
 // As a ready-made texture the art is only ever moved, never painted again.
 async function toTexture(img) {
@@ -289,7 +287,7 @@ async function toTexture(img) {
   } catch { /* the picture itself stays */ }
 }
 $$('.art img').forEach(toTexture);
-addEventListener('load', () => toTexture($('.beast img')));
+addEventListener('load', () => $$('.beast img, .fig img').forEach(toTexture));
 // bring pictures in and unpack them while nothing is happening, not in the middle of a scroll
 addEventListener('load', async () => {
   const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
