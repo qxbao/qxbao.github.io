@@ -4,10 +4,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-function wire(svg, from, to, hot, delay = 0) {
+function wire(svg, from, to, hot, delay = 0, lead = `M${from[0].toFixed(1)} ${from[1].toFixed(1)}`) {
   const p = document.createElementNS(NS, 'path');
   const mx = (from[0] + to[0]) / 2;
-  p.setAttribute('d', `M${from[0].toFixed(1)} ${from[1].toFixed(1)}C${mx.toFixed(1)} ${from[1].toFixed(1)} ${mx.toFixed(1)} ${to[1].toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`);
+  p.setAttribute('d', `${lead}C${mx.toFixed(1)} ${from[1].toFixed(1)} ${mx.toFixed(1)} ${to[1].toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`);
   p.setAttribute('pathLength', '1');
   if (hot) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${delay}s`); }
   svg.append(p);
@@ -16,7 +16,7 @@ function wire(svg, from, to, hot, delay = 0) {
 function box(node, root) {
   let x = 0, y = 0, n = node;
   while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-  return { l: x, r: x + node.offsetWidth, m: y + node.offsetHeight / 2 };
+  return { l: x, r: x + node.offsetWidth, m: y + node.offsetHeight / 2, b: y + node.offsetHeight };
 }
 
 /* ---- bgraph ---- */
@@ -196,8 +196,12 @@ export function map(t) {
     for (const [k, b] of Object.entries(B)) b.setAttribute('aria-pressed', String(k === on));
     for (const [p, li] of Object.entries(P)) li.classList.toggle('hot', USED[on].includes(p));
     if (getComputedStyle(svg).display === 'none') return;
-    const a = box(B[on], root);
-    USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [a.r + 4, a.m], [q.l + 4, q.m], true, n * .05); });
+    // never behind another button: along the gap under the row, past the last button, and only then out to the projects
+    const a = box(B[on], root), all = Object.values(B).map((b) => box(b, root));
+    const edge = Math.max(...all.map((b) => b.r)) + 10, last = !all.some((b) => b.m === a.m && b.l > a.l);
+    const y = last ? a.m : a.b + 5, x = (a.l + a.r) / 2;
+    const lead = last ? `M${a.r} ${y}H${edge}` : `M${x} ${a.b}q0 5 5 5H${edge}`;
+    USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [edge, y], [q.l + 4, q.m], true, n * .05, lead); });
   }
   label();
   return { draw, label };
