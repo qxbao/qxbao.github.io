@@ -86,10 +86,13 @@ function startScene() {
 
 /* ---------- layout, measured once and only again when it changes ---------- */
 const art = $('.art'), beast = $('.beast'), dawn = $('.dawn'), clv = $('.clv'), reel = $('.reel'), year = $('#year'), bar = $('.bar'), orbit = $('.orbit');
+const rail = Object.assign(document.createElement('div'), { className: 'rail', innerHTML: '<i></i>' }), thumb = rail.firstChild;
+rail.setAttribute('aria-hidden', 'true');
+document.body.append(rail);
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 // where CSS can tie movement to the scroll itself, the browser keeps both in step without any script
 const tied = CSS.supports('animation-timeline: view()');
-let vw = 0, vh = 0, metrics = null, dawnTop = 0, dawnH = 1, clvTop = 0, clvH = 1, reelMax = 0, pageH = 1;
+let grip = 0, vw = 0, vh = 0, metrics = null, dawnTop = 0, dawnH = 1, clvTop = 0, clvH = 1, reelMax = 0, pageH = 1;
 const ptr = { x: -999, y: -999, nx: .5, ny: .5 }, eased = { x: .5, y: .5 };
 
 function measure() {
@@ -108,6 +111,8 @@ function measure() {
   reelMax = pin ? Math.max(0, reel.scrollWidth - vw) : 0;
   reel.style.setProperty('--pull', `${reelMax}px`);
   pageH = Math.max(1, root.scrollHeight - vh);
+  grip = Math.max(48, innerHeight * innerHeight / root.scrollHeight);
+  thumb.style.height = `${grip}px`;
   demos.graph.draw();
   demos.map.draw();
   metrics = { vw, vh, dpr: devicePixelRatio || 1, moon, dawnTop, dawnH, clvTop, clvH, pinned: reelMax > 0, pageH };
@@ -122,6 +127,7 @@ function frame(now) {
   const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)), y = scrollY, still = isStill();
   last = now;
   let more = false;
+  thumb.style.transform = `translate3d(0,${(clamp(y / (root.scrollHeight - innerHeight)) * (innerHeight - grip)).toFixed(1)}px,0)`;
 
   if (reelMax && y > clvTop - vh && y < clvTop + clvH) {
     const q = clamp((clamp((y - clvTop) / (clvH - vh)) - .04) / .9), yr = String(Math.round(1850 + q * 300));
@@ -161,9 +167,26 @@ addEventListener('pointermove', (e) => {
   send({ ptr: { x: ptr.x, y: ptr.y, nx: ptr.nx, ny: ptr.ny, vx, vy } });
   kick();
 }, { passive: true });
-addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
+addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin,.rail')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
 document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
 const letGo = glide(() => isStill() || bar.classList.contains('open'), ask(0));
+
+/* ---------- the page's own scrollbar ----------
+   With a live canvas behind the page, Chrome on Windows can freeze everything for a quarter of a second
+   each time it has to repaint the native one. This one is only ever moved. */
+rail.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  e.preventDefault();
+  letGo();
+  const box = thumb.getBoundingClientRect(), far = root.scrollHeight - innerHeight;
+  if (e.clientY < box.top || e.clientY > box.bottom) { scrollBy({ top: (e.clientY < box.top ? -1 : 1) * innerHeight * .9, behavior: isStill() ? 'auto' : 'smooth' }); return; }
+  const hold = e.clientY - box.top;
+  const move = (v) => scrollTo({ top: (v.clientY - hold) / (innerHeight - grip) * far, behavior: 'instant' });
+  rail.setPointerCapture(e.pointerId);
+  rail.classList.add('held');
+  rail.addEventListener('pointermove', move);
+  rail.addEventListener('lostpointercapture', () => { rail.removeEventListener('pointermove', move); rail.classList.remove('held'); }, { once: true });
+});
 
 /* ---------- header ---------- */
 let mark = scrollY;
