@@ -24,7 +24,7 @@ npx serve .
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
 | `js/audio.js` | Generated sound, and a theme by Nietzsche |
 | `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
-| `js/talk.js`, `js/lines.js` | The eight arguments that branch: 34 roads, sixteen speakers, what they say, and the contradictions read back at the end |
+| `js/talk.js`, `js/lines.js` | The eight arguments that branch: 34 roads, sixteen speakers, what they say (written for this page from their ideas, not quoted), and the contradictions read back at the end |
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
 | `js/glass.js` | The speech panes, cut glass the renderer bends the world through, and the wrapper every button gets |
 | `js/acts.js`, `js/gl/idol.js` | The two acts: a god of sixteen faces that breaks under a held finger and becomes the visitor's own sun, and an eye that looks back for as long as nobody moves |

@@ -132,7 +132,7 @@ export default {
   'b.id': 'Nền tảng IDaaS: cấp phát tài khoản qua SCIM và REST cho hơn 120 dịch vụ. Go, Angular, Kafka, PostgreSQL.', 'b.erp': 'Hệ thống ERP trên Odoo, cả web lẫn di động. Odoo, Flutter.', 'b.brand': 'Bảo vệ thương hiệu: thu thập dữ liệu mạng xã hội suốt ngày đêm. Python, Go, Next.js.', 'b.ai': 'Đưa AI vào khâu lập kế hoạch, review và kiểm thử, tăng 150% năng suất kỹ thuật.',
 
   // tám cuộc tranh luận rẽ nhánh, xem js/lines.js
-  'talk.back': 'Quay lại chỗ rẽ', 'talk.top': 'Hỏi lại tôi từ đầu', 'talk.seen': 'Bạn đã nghe {n} trong {m} cái kết ở đây', 'talk.note': 'Ý là của họ, lời là của trang này.',
+  'talk.back': 'Quay lại chỗ rẽ', 'talk.top': 'Hỏi lại tôi từ đầu', 'talk.seen': 'Bạn đã nghe {n} trong {m} cái kết ở đây',
   'nil.q': 'Giá như chẳng có gì cả, mọi chuyện có đơn giản hơn không?', 'nil.a': 'Có, không có gì mới là bình thường', 'nil.b': 'Không, có cái gì đó mới là bình thường',
 
   'nil.aa': 'Vậy phải có một lý do sau cùng',

@@ -1,7 +1,7 @@
 // What is said in the eight arguments, in English; the Vietnamese is in vi.js. a, b: an answer. aa, ab: what the visitor says back.
 // .o is the objection. .e is where it ends, then | and what it costs. The ideas belong to those who say them here; the wording is this page's.
 export const EN = {
-  'talk.back': 'Back to the fork', 'talk.top': 'Ask me again', 'talk.seen': 'You have heard {n} of {m} endings here', 'talk.note': 'The ideas are theirs. The words are this page’s.',
+  'talk.back': 'Back to the fork', 'talk.top': 'Ask me again', 'talk.seen': 'You have heard {n} of {m} endings here',
   'nil.q': 'Would it have been simpler if there were nothing at all?', 'nil.a': 'Yes, nothing is the default', 'nil.b': 'No, something is normal',
 
   'nil.aa': 'So there is a last reason',

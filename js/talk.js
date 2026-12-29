@@ -54,7 +54,7 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
       b.push(btn(t('talk.top'), () => go(''), 'dim'));
     }
     log.replaceChildren(...out); opts.replaceChildren(...b); opts.classList.toggle('hold', !!line);
-    const n = ((mine.seen || {})[k] || '').split(' ').filter(Boolean).length; count.textContent = n ? t('talk.seen').replace('{n}', n).replace('{m}', sides.length * 2) : ''; if (at) count.append(el('span', '', t('talk.note')));
+    const n = ((mine.seen || {})[k] || '').split(' ').filter(Boolean).length; count.textContent = n ? t('talk.seen').replace('{n}', n).replace('{m}', sides.length * 2) : '';
   }
   function go(p) {
     at = p; if (p) mine[k] = p; else delete mine[k];

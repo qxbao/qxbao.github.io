@@ -437,6 +437,11 @@ $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
 reel.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
 $('#copy').onclick = async (e) => { const b = label(e.currentTarget); try { await navigator.clipboard.writeText('dquanbao@gmail.com'); } catch { return getSelection().selectAllChildren($('.mail a')); } b.textContent = t('end.copied'); setTimeout(() => { b.textContent = t('end.copy'); }, 1800); };
 
+/* selected words are never carried off by a drag, and playing lets go of whatever was selected */
+const HANDS = 'button,label,.act-stage,.talk,.ward,.para,.planks,.reel,.map,.run-demo,.graph,.gate,.keys,.lethe', over_ = (e) => (e.target.nodeType === 1 ? e.target : e.target.parentElement), typing = (n) => n?.closest('input:not([type=range]),textarea,[contenteditable]');
+addEventListener('dragstart', (e) => { if (!typing(over_(e))) e.preventDefault(); });
+addEventListener('pointerdown', (e) => { const n = over_(e); if (n?.closest(HANDS) && !typing(n)) getSelection()?.removeAllRanges(); }, true);
+
 /* ---------- start: the light in the keyhole rises as things arrive ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
 const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
