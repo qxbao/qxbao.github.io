@@ -1,6 +1,8 @@
-// The three working pictures: bgraph's selection, bint's task loop, and the stack map.
-import { slash } from './slash.js';
-import { clones } from './clones.js';
+// The working pictures: bgraph's selection, bint's task loop, names, services, five lives on a wheel, two gates, and the stack map.
+// Each one tells the world behind the page what it is doing.
+
+import { line, ring, glow, sheet } from './plays.js';
+import { words } from './thread.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,14 +40,14 @@ export function select(file) {
   return { full: false, mods: Object.keys(USES).filter((m) => hit.has(m)), tests: Object.keys(TESTS).filter((k) => hit.has(TESTS[k])) };
 }
 
-export function graph(t, isStill) {
+export function graph(t, isStill, world) {
   const root = $('#graph'), svg = $('.wires', root), say = $('.say', root), node = {};
   const add = (col, name, tag) => { const n = el(tag, 'node', name); $(col, root).append(n); node[name] = n; return n; };
   SRC.forEach((s) => { const b = add('.src', s, 'button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { touched = true; pick(s); }; });
   Object.keys(USES).forEach((m) => add('.mod', m, 'span'));
   Object.keys(TESTS).forEach((k) => { add('.tst', k, 'span').textContent = k.replace('_test', ''); });
   let current = 'mail.go', touched = false, gone = new Set(), strands = {}, armed = 0;
-  const blade = slash(root, $('.tst', root), isStill);
+  const cut = (list, on) => list.forEach((n) => n.classList.toggle('gone', on));
 
   function draw() {
     const res = select(current), depth = {}, hot = new Set([...res.mods, ...res.tests]);
@@ -80,10 +82,10 @@ export function graph(t, isStill) {
     clearTimeout(armed);
     armed = setTimeout(() => {
       const keep = select(current).tests, lose = Object.keys(TESTS).filter((k) => !keep.includes(k));
-      blade.go(lose.map((k) => node[k]), () => { gone = new Set(lose); lose.forEach((k) => strands[k]?.classList.add('off')); });
+      cut(lose.map((k) => node[k]), true); gone = new Set(lose); lose.forEach((k) => strands[k]?.classList.add('off'));
     }, isStill() ? 0 : 950);
   }
-  function pick(s) { current = s; gone = new Set(); blade.reset(); draw(); arm(); }
+  function pick(s) { current = s; world(); gone = new Set(); cut(Object.keys(TESTS).map((k) => node[k]), false); draw(); arm(); }
   let timer = 0;
   const loop = () => { timer = setTimeout(() => { if (!touched && !isStill()) pick(SRC[(SRC.indexOf(current) + 1) % SRC.length]); loop(); }, current === 'go.mod' ? 3800 : 5800); };
   draw();
@@ -97,94 +99,103 @@ export const STEPS = [
   { at: 0, log: 'run.l1' }, { at: 1, log: 'run.l2' }, { at: 2, log: 'run.l3', bad: 1 },
   { at: 1, log: 'run.l4', back: 1 }, { at: 2, log: 'run.l5', ok: 1 }, { at: 2, log: 'run.l6', ok: 1, done: 1 },
 ];
-export function run(t, isStill) {
-  const root = $('#run'), st = $$('.stations li', root), log = $('.log', root), picks = $$('.pick', root), troupe = clones(root, isStill);
-  let i = -1, timer = 0, on = false;
-  const line = (s) => { const li = el('li', s.bad ? 'no' : s.ok ? 'ok' : '', t(s.log).replace('{a}', picks[s.at].textContent)); return li; };
-  function show(n) {
-    i = n;
-    const s = STEPS[n];
-    root.style.setProperty('--at', s.at);
-    root.classList.toggle('fail', !!s.bad);
-    root.classList.toggle('done', !!s.done);
-    st.forEach((e, k) => { e.classList.toggle('at', k === s.at); e.classList.toggle('bad', k === s.at && !!s.bad); });
-    if (n === 0) log.replaceChildren();
-    log.append(line(s));
-    troupe.act(s);
+export function run(t, isStill, world) {
+  const root = $('#run'), st = $$('.stand', root), now = $('.now', root), picks = $$('.pick', root), begin_ = sheet($('.orbit', root), 600, 150);
+  let i = -1, timer = 0, on = false, u = 0, beat = 0, last = 0, clock = 0; const tail = [];
+  // three places to stand on one curve; work goes round the front, and what fails comes back by the other side
+  const at = (q, back) => [60 + q * 240, 62 + Math.sin(q / 2 * Math.PI) * (back ? -44 : 62)];
+  function paint() {
+    const c = begin_(), s = STEPS[Math.max(0, i)], col = s.bad ? '#ff7f7f' : s.done ? '#9fe8b8' : '#ff9a78';
+    line(c, Array.from({ length: 41 }, (_, k) => at(k / 20)), '#ff9a78', 1.2, .45); line(c, Array.from({ length: 41 }, (_, k) => at(k / 20, 1)), '#b06cff', 1, .22);
+    [0, 1, 2].forEach((k) => { const [x, y] = at(k), hot = Math.max(0, 1 - Math.abs(u - k) * 2.5); line(c, ring(x, y, 11 + hot * 5 + Math.sin(clock * 2 + k) * 1.2), hot ? col : '#ffd9c8', 1.4, .35 + hot * .65, true); });
+    tail.forEach((p, k) => glow(c, p[0], p[1], 4 + 16 * k / tail.length, col, (k / tail.length) ** 2 * .7)); const [x, y] = tail.at(-1) || at(0); glow(c, x, y, 9, '#fff', 1);
   }
-  function all() { troupe.clear(); log.replaceChildren(); STEPS.forEach((_, n) => { if (n) show(n); else show(0); }); }
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; const to = STEPS[Math.max(0, i)].at; u += (to - u) * (1 - Math.exp(-dt * 3)); tail.push(at(u, STEPS[Math.max(0, i)].back)); if (tail.length > 26) tail.shift(); paint(); if (on) beat = requestAnimationFrame(step); };
+  function show(n) { i = n; const s = STEPS[n]; world([0, 1, .5][s.at]); root.classList.toggle('fail', !!s.bad); root.classList.toggle('done', !!s.done); st.forEach((e, k) => e.classList.toggle('at', k === s.at)); retext(); }
   const then = (ms, f) => { timer = setTimeout(f, ms); };
-  function begin() {
-    clearTimeout(timer);
-    if (!on) return;
-    if (isStill()) { all(); return; }
-    i = -1;
-    log.replaceChildren();
-    root.classList.remove('fail', 'done');
-    root.style.setProperty('--at', 0);
-    st.forEach((e) => e.classList.remove('at', 'bad'));
-    troupe.gather();
-    then(1100, () => { if (isStill()) return all(); troupe.split(); then(750, next); });
-  }
-  function next() {
-    if (!on) return;
-    if (isStill()) { all(); return; }
-    if (i === STEPS.length - 1) { troupe.merge(); then(430, begin); return; }
-    show(i + 1);
-    then(i === STEPS.length - 1 ? 4000 : 1600, next);
-  }
-  picks.forEach((b, k) => troupe.paint(k, b.textContent));
-  picks.forEach((b, k) => { b.onclick = () => { b.textContent = AGENTS[(AGENTS.indexOf(b.textContent) + 1) % AGENTS.length]; troupe.swap(k, b.textContent); retext(); }; });
-  function retext() { [...log.children].forEach((li, n) => { li.textContent = t(STEPS[n].log).replace('{a}', picks[STEPS[n].at].textContent); }); }
+  function next() { if (!on) return; show((i + 1) % STEPS.length); then(i === STEPS.length - 1 ? 4600 : 2700, next); }
+  function begin() { clearTimeout(timer); if (!on) return; if (isStill()) { show(STEPS.length - 1); u = 2; tail.splice(0, 99, at(2)); paint(); return; } i = -1; next(); }
+  function retext() { if (i >= 0) now.textContent = t(STEPS[i].log).replace('{a}', words(picks[STEPS[i].at]).textContent); }
+  picks.forEach((b) => { b.onclick = () => { const w = words(b); w.textContent = AGENTS[(AGENTS.indexOf(w.textContent) + 1) % AGENTS.length]; retext(); }; });
   $('#replay').onclick = () => { on = true; begin(); };
-  return { play() { if (!on) { on = true; begin(); } }, stop() { on = false; clearTimeout(timer); }, retext };
+  return { play() { if (on) return; on = true; begin(); if (!isStill()) { last = performance.now(); beat = requestAnimationFrame(step); } }, stop() { on = false; clearTimeout(timer); cancelAnimationFrame(beat); world(null); }, retext };
 }
 
 /* ---- names from katakana ---- */
 const NAMES = [['タナカ', ['田中']], ['サトウ', ['佐藤']], ['ワタナベ', ['渡辺', '渡部', '渡邊']], ['スズキ', ['鈴木']]];
+/* the sounds of a name come apart into grains and settle as the way it is written */
 export function kana(t, isStill) {
-  const root = $('#kana'), from = $('.from', root), to = $('.to', root), note = $('small', root);
-  let i = 0, timer = 0;
-  from.lang = to.lang = 'ja';
-  function show() {
-    const [k, out] = NAMES[i];
-    from.textContent = k;
-    to.replaceChildren(...[...out.join('・')].map((ch, n) => { const s = el('span', '', ch); s.style.setProperty('--i', n); return s; }));
-    note.textContent = t(out.length > 1 ? 'id.many' : 'id.one');
-  }
-  const tick = () => { timer = setTimeout(() => { if (!isStill()) { i = (i + 1) % NAMES.length; show(); } tick(); }, 2600); };
-  show();
-  return { show, play() { if (!timer) tick(); }, stop() { clearTimeout(timer); timer = 0; } };
+  const root = $('#kana'), note = $('small', root), from = sheet($('canvas', root), 600, 120), N = 1500; let i = 0, timer = 0, beat = 0, t0 = 0, A = [], B = [];
+  const pad = Object.assign(document.createElement('canvas'), { width: 600, height: 120 }), pc = pad.getContext('2d', { willReadFrequently: true });
+  // where the ink of a word is, as N places
+  function ink(s) { pc.clearRect(0, 0, 600, 120); pc.font = '700 84px Zen,sans-serif'; pc.textBaseline = 'middle'; pc.fillStyle = '#fff'; const k = Math.min(1, 590 / pc.measureText(s).width); pc.save(); pc.scale(k, k); pc.fillText(s, 4, 62 / k); pc.restore(); const D = pc.getImageData(0, 0, 600, 120).data, P = []; for (let y = 0; y < 120; y += 2) for (let x = 0; x < 600; x += 2) if (D[(y * 600 + x) * 4 + 3] > 120) P.push([x, y]); return P.length ? Array.from({ length: N }, (_, k) => P[Math.floor((k * .618034 % 1) * P.length)]) : []; }
+  function draw(q) { const c = from(); for (let k = 0; k < Math.min(A.length, B.length); k++) { const d = (k * .7548 % 1) * .35, u = Math.min(1, Math.max(0, (q - d) / .65)), e = u * u * (3 - 2 * u), w = Math.sin(u * Math.PI) * 26, x = A[k][0] + (B[k][0] - A[k][0]) * e + Math.sin(k * 2.4 + u * 5) * w, y = A[k][1] + (B[k][1] - A[k][1]) * e + Math.cos(k * 1.7 + u * 4) * w; c.globalAlpha = .85; c.fillStyle = e > .5 ? '#8fe6d6' : '#fff3df'; c.fillRect(x, y, 2, 2); } }
+  function show() { const [k, out] = NAMES[i]; A = ink(k); B = ink(out.join('　')); note.textContent = `${k} → ${out.join(', ')}: ${t(out.length > 1 ? 'id.many' : 'id.one')}`; draw(isStill() ? 1 : 0); }
+  const step = (n) => { beat = 0; const s = (n - t0) / 1000; draw(Math.min(1, Math.max(0, (s - .9) / 1.5))); if (s > 4.6) { i = (i + 1) % NAMES.length; show(); t0 = n; } if (timer) beat = requestAnimationFrame(step); };
+  document.fonts.load('700 84px Zen', NAMES.map(([a, b]) => a + b.join('')).join('')).then(show, show);
+  return { show, play() { if (timer) return; if (isStill()) return show(); timer = 1; t0 = performance.now(); beat = requestAnimationFrame(step); }, stop() { timer = 0; cancelAnimationFrame(beat); } };
 }
 
-/* ---- 120 services around one directory ---- */
-export function hub(canvas) {
-  const c = canvas.getContext('2d'), N = 120, S = canvas.width, R = S / 2;
-  const cols = ['#3cf0c5', '#4cc9f0', '#c08bff', '#ff6cc0'];
-  return {
-    draw(time) {
-      c.clearRect(0, 0, S, S);
-      for (let i = 0; i < N; i++) {
-        const a = (i / N) * Math.PI * 2, ring = i % 3, r = R * (.70 + ring * .125);
-        const ph = (time * .32 + ((i * 37) % N) / N) % 1;           // each service gets its own pulse
-        const x = R + Math.cos(a) * r, y = R + Math.sin(a) * r, r0 = R * .40;
-        const hit = Math.max(0, 1 - Math.abs(ph - .62) * 9);
-        c.strokeStyle = cols[i % 4];
-        c.globalAlpha = .13;
-        c.lineWidth = 1.4;
-        c.beginPath(); c.moveTo(R + Math.cos(a) * r0, R + Math.sin(a) * r0); c.lineTo(x, y); c.stroke();
-        c.fillStyle = cols[i % 4];
-        if (ph < .6) {
-          const q = r0 + (r - r0) * (1 - (1 - ph / .6) ** 2);
-          c.globalAlpha = .9;
-          c.beginPath(); c.arc(R + Math.cos(a) * q, R + Math.sin(a) * q, 2.6, 0, 7); c.fill();
-        }
-        c.globalAlpha = .55 + hit * .45;
-        c.beginPath(); c.arc(x, y, 5 + hit * 5, 0, 7); c.fill();
-      }
-      c.globalAlpha = 1;
-    },
-  };
+/* ---- the walk left by left and right, and beside it the walk the page had already drawn ---- */
+export function trail(canvas) {
+  const from = sheet(canvas, 800, 190), L = [];
+  function draw() { const c = from(), n = L.length, K = Math.min(40, n), S = L.slice(-K); let y = 0; const Y = [0]; S.forEach((s) => Y.push(y += s.v ? 1 : -1)); const lo = Math.min(...Y), hi = Math.max(...Y), k = Math.min(26, 130 / Math.max(1, hi - lo)), P = Y.map((v, i) => [24 + i * Math.min(34, 740 / Math.max(1, K)), 95 - (v - (lo + hi) / 2) * k]);
+    S.forEach((s, i) => { const g = [P[i + 1][0], P[i][1] - (s.g ? 1 : -1) * k]; line(c, [P[i], g], '#ff8fb0', 1, s.right ? .15 : .55); if (!s.right) line(c, ring(g[0], g[1], 4), '#ff8fb0', 1, .6, true); });
+    line(c, P, '#86dcff', 1.8, .95); S.forEach((s, i) => { if (s.right) glow(c, P[i + 1][0], P[i + 1][1], 13, '#ff8fb0', .9); }); glow(c, ...P.at(-1), 20, '#fff', .9); }
+  draw(); return { add(s) { L.push(s); draw(); }, draw };
+}
+
+/* ---- five moments of one life, on a wheel that comes round again ---- */
+export function wheel(isStill) {
+  const root = $('#reel'), figs = $$('figure', root), N = figs.length; let at = 0, to = 0, timer = 0, beat = 0, last = 0;
+  function place() {
+    figs.forEach((f, i) => { let d = ((i - at) % N + N) % N; if (d > N / 2) d -= N; const a = d / N * Math.PI * 2, z = (Math.cos(a) + 1) / 2, front = Math.abs(d) < .5;
+      f.style.transform = `translate3d(${(Math.sin(a) * 62).toFixed(2)}%,${((1 - z) * -16).toFixed(2)}%,0) scale(${(.34 + .66 * z ** 1.4).toFixed(3)}) rotate(${(Math.sin(a) * 7).toFixed(2)}deg)`; f.style.opacity = Math.min(1, z * 1.9).toFixed(3); f.style.filter = `brightness(${(.22 + .78 * z ** 2.4).toFixed(3)})`; f.style.zIndex = Math.round(z * 100); f.classList.toggle('front', front); f.setAttribute('aria-hidden', String(!front)); });
+  }
+  const step = (now) => { beat = 0; const dt = Math.min(.05, (now - last) / 1000); last = now; at += (to - at) * (1 - Math.exp(-dt * 4.5)); if (Math.abs(to - at) < .001) at = to; place(); if (at !== to) beat = requestAnimationFrame(step); };
+  const go = (n) => { to = Math.round(to) + n; if (isStill()) { at = to; place(); } else if (!beat) { last = performance.now(); beat = requestAnimationFrame(step); } };
+  const loop = () => { clearTimeout(timer); timer = setTimeout(() => { if (!isStill()) go(1); loop(); }, 5200); };
+  figs.forEach((f, i) => { f.onclick = () => { let d = ((i - to) % N + N) % N; if (d > N / 2) d -= N; if (d) { go(d); if (timer) loop(); } }; });
+  let x0 = null; root.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) { go(e.clientX < x0 ? 1 : -1); if (timer) loop(); } x0 = null; }); addEventListener('pointercancel', () => { x0 = null; });
+  place();
+  return { go(n) { go(n); if (timer) loop(); }, play() { if (!timer) loop(); }, stop() { clearTimeout(timer); timer = 0; } };
+}
+
+/* ---- a person approves: nothing gets past the line until the visitor says so ---- */
+export function gate(root, t, isStill, world) {
+  const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 170), EYE = 366, Y = 88;
+  let on = false, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
+  const tell = () => { const s = say ? t(say).replace('{n}', posts.filter((q) => !q.ok).length).replace('{m}', passed) : ''; if (now.textContent !== s) now.textContent = s; };
+  // the lid: shut until someone says yes
+  function eye(c) { const o = 3 + open * 42, w = 46; for (const s of [-1, 1]) line(c, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 - 1; return [EYE + a * w, Y + s * (1 - a * a) * o]; }), '#ffc98a', 1.7, 1); for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1, y = Y - (1 - a * a) * o; line(c, [[EYE + a * w, y], [EYE + a * w * 1.22, y - 11 - 3 * Math.sin(clock * 1.5 + i)]], '#ffc98a', 1, .55); } if (open > .05) { line(c, ring(EYE, Y, 17 * open), '#ffc98a', 1.4, open, true); glow(c, EYE, Y, 44 * open, '#ffc98a', .5 * open); } }
+  function strand(c, a, b, col, al, fray = 0) { for (let k = 0; k < 3; k++) { const P = []; for (let q = a; q <= b + .1; q += 5) { const f = fray * Math.max(0, 1 - (b - q) / 60) ** 2; P.push([q, Y + Math.sin(q * .085 + k * 2.094 + clock * .6) * (7 + f * 16 * (k - 1)) + f * (k - 1) * 26]); } if (P.length > 1) line(c, P, col, 1.4, al); } }
+  function paint() {
+    const c = from();
+    if (job) { strand(c, 16, 504, '#5f7f99', .16); const dead = state === 'dead'; strand(c, 16, Math.max(17, x), dead ? '#ff8fb0' : '#86dcff', .95, dead ? 1 : 0); if (knot) line(c, ring(170, Y, 13, 13, 40), '#fff', 1.2, .7, true); if (dead) line(c, ring(x, Y, 8 + since * 40), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 26, '#e8f8ff', 1); }
+    else for (const q of posts) { // a post is a few lines of words; once out, it is everywhere
+      const g = Math.max(0, (q.x - EYE) / 150), al = Math.min(1, (q.x + 10) / 40); if (g < .12) for (let k = 0; k < 4; k++) line(c, [[q.x - 13, Y - 15 + k * 10 + Math.sin(clock * 1.6 + q.id + k) * 1.6], [q.x - 13 + [26, 19, 24, 12][k], Y - 15 + k * 10 + Math.sin(clock * 1.6 + q.id + k + 1) * 1.6]], q.ok ? '#ffc98a' : '#e4f5ff', 1.7, al * (1 - g * 6)); else for (let k = 0; k < 46; k++) { const a = k * 2.39996, r = Math.sqrt(k / 46) * 84 * g; glow(c, EYE + 40 + g * 70 + Math.cos(a) * r, Y + Math.sin(a) * r, 5, '#ffc98a', Math.max(0, 1 - g) * 1.4); } }
+    eye(c);
+  }
+  function stepJob(dt) {
+    since += dt;
+    if (state === 'dead' && since > 1.6) { state = 'back'; knot = true; say = 'gate.back'; }
+    if (state === 'go' || state === 'back' || (state === 'pass' && open > .6)) { x += dt * 78; if (state === 'go' && x >= 170) { x = 170; state = 'dead'; since = 0; say = 'gate.dead'; } if (state === 'back' && x >= EYE - 56) { x = EYE - 56; state = 'wait'; say = 'gate.wait'; } if (x >= 504) { x = 504; state = 'end'; since = 0; say = 'gate.done'; } }
+    if (state === 'end' && since > 4.5) { x = 16; state = 'go'; knot = false; say = ''; }
+    open += ((state === 'pass' || state === 'end' ? 1 : 0) - open) * (1 - Math.exp(-dt * 5));
+  }
+  let id = 0; const add = (px) => posts.push({ x: px, ok: false, id: id++ });
+  function stepPosts(dt) {
+    due -= dt; if (due <= 0 && posts.filter((q) => !q.ok).length < 5) { add(-8); due = 1.6; }
+    const going = posts.some((q) => q.ok && q.x < EYE + 60); open += ((going ? 1 : 0) - open) * (1 - Math.exp(-dt * 6));
+    let line_ = 0; for (const q of posts) { if (q.ok) { if (open > .5 || q.x > EYE - 40) q.x += dt * 130; } else q.x = Math.min(EYE - 72 - line_++ * 52, q.x + dt * 80); } while (posts[0]?.x > EYE + 152) posts.shift(); say = 'gate.q';
+  }
+  const ready = () => { btn.disabled = job ? state !== 'wait' : !posts.some((q) => !q.ok && q.x > EYE - 80); };
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); paint(); ready(); tell(); if (on) beat = requestAnimationFrame(step); };
+  btn.onclick = () => { if (job) { state = 'pass'; say = ''; } else { const q = posts.find((s) => !s.ok); if (!q) return; q.ok = true; passed++; } world(); if (isStill()) still(); else { ready(); tell(); } };
+  // with motion off the picture stands at the eye, and one press takes it to the end
+  function still() { knot = true; if (job) { const y = state === 'pass'; x = y ? 504 : EYE - 56; open = y ? 1 : 0; state = y ? 'end' : 'wait'; say = y ? 'gate.done' : 'gate.wait'; } else { posts.length = 0; [0, 1, 2].forEach((k) => add(EYE - 72 - k * 52)); say = 'gate.q'; } paint(); ready(); tell(); }
+  ready();
+  return { play() { if (on) return; if (isStill()) return still(); on = true; last = performance.now(); beat = requestAnimationFrame(step); }, stop() { on = false; cancelAnimationFrame(beat); }, retext: tell };
 }
 
 /* ---- stack map ---- */
@@ -213,26 +224,29 @@ export const USED = {
   'OAuth 2.0': ['@id', 'qxbao.dev'],
 };
 const PLACES = ['bgraph', 'bint', 'C’est la vie', 'qxbao.dev', '@id', '@erp', '@brand', '@engine', '@mkt', 'babayaga', 'InstaSnap', 'qxprob', 'qldt-hanu-mcp', 'MMA AI', 'VirtualX', 'GA-Webapp'];
-export function map(t) {
+export function map(t, world) {
   const root = $('#map'), svg = $('.wires', root), techs = $('.techs', root), uses = $('.uses', root);
   const B = {}, P = {};
   let on = 'Go';
   for (const k of Object.keys(USED)) { const b = el('button', '', k); b.type = 'button'; techs.append(b); B[k] = b; b.onclick = b.onfocus = b.onpointerenter = () => pick(k); }
   for (const p of PLACES) { const li = el('li'); uses.append(li); P[p] = li; }
+  // much used words stand larger; every word keeps its own place, a little off the line
+  Object.entries(USED).forEach(([k, v], i) => { B[k].style.cssText = `--s:${(.86 + Math.min(7, v.length) * .13).toFixed(2)};--y:${((i * 37) % 17) - 8}px`; });
+  let spots = [];
+  /* the lantern: words near the pointer burn, the rest are embers */
+  function lamp(x, y) { if (!spots.length) return; const r = root.getBoundingClientRect(); for (const s of spots) { const d = Math.hypot(x - r.left - s.x, y - r.top - s.y); const v = Math.max(0, 1 - d / 300).toFixed(2); if (v !== s.v) { s.v = v; s.e.style.setProperty('--n', v); } } }
   const label = () => { for (const p of PLACES) P[p].textContent = p[0] === '@' ? t(`map.${p.slice(1)}`) : p; };
-  function pick(k) { if (k !== on) { on = k; draw(); } }
+  function pick(k) { if (k !== on) { on = k; world(); draw(); } }
   function draw() {
     svg.replaceChildren();
+    spots = [...Object.values(B), ...Object.values(P)].map((e) => { const b = box(e, root); return { e, x: (b.l + b.r) / 2, y: b.m, v: '' }; });
     for (const [k, b] of Object.entries(B)) b.setAttribute('aria-pressed', String(k === on));
     for (const [p, li] of Object.entries(P)) li.classList.toggle('hot', USED[on].includes(p));
     if (getComputedStyle(svg).display === 'none') return;
-    // never behind another button: along the gap under the row, past the last button, and only then out to the projects
-    const a = box(B[on], root), all = Object.values(B).map((b) => box(b, root));
-    const edge = Math.max(...all.map((b) => b.r)) + 10, last = !all.some((b) => b.m === a.m && b.l > a.l);
-    const y = last ? a.m : a.b + 5, x = (a.l + a.r) / 2;
-    const lead = last ? `M${a.r} ${y}H${edge}` : `M${x} ${a.b}q0 5 5 5H${edge}`;
-    USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [edge, y], [q.l + 4, q.m], true, n * .05, lead); });
+    // threads start at the edge of the sky, level with the word, and never cross another word
+    const y = box(B[on], root).m, x = Math.max(...Object.values(B).map((b) => box(b, root).r)) + 14;
+    USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [x, y], [q.l - 6, q.m], true, n * .05); });
   }
   label();
-  return { draw, label };
+  return { draw, label, lamp };
 }
