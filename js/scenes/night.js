@@ -1,6 +1,8 @@
 // Five scenes that are games: a shadow that walks behind you, a snake in the throat, a court of sixteen, letters that will not keep still, and a demon at midnight.
 // js/games.js decides what happens in them and leaves it in s.game[id]: k, who, hand and more go straight into the shader.
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, NONE = new Float32Array(32);
+// how grown the tree of the last question is, and how much of it has turned to stone, from a day to for ever (0 to 4)
+export const WHY_AGE = (v) => (v < 1 ? .16 + .36 * v : Math.min(1, .52 + .48 * (v - 1))), WHY_STONE = (v) => (v < 2 ? 0 : S(0, 1, (v - 2) / 2));
 const act = (id, rest, look, pose, frag, more = {}) => ({
   id, quiet: true, cam: () => ({ ro: [0, 0, 0], ta: [0, 0, 8], f: 1, roll: 0 }),
   knobs: (p, s) => (s.game?.[id] || rest).k, more: (s) => { const g = s.game?.[id] || rest; return { uWho: g.who, uHand: g.hand || [0, 0], 'uMore[0]': g.more || NONE }; },
@@ -179,4 +181,61 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=
   cast(p, s) { const g = s.game?.demon, w = g?.who[0] ?? .1, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, e = g?.k[3] || 0; return [{ id: 'demon', x: .5 + (tall ? 0 : .29) * kx, y: .5 + (tall ? .30 : .02) * ky, h: (.20 + .62 * w) * ky, here: Math.max(0, .96 - e), say: g?.say || 0, blink: g?.blink || 0, turn: [s.mx * .3, -s.my * .1], gain: .55 + .45 * w, seed: 9 }]; },
 });
 
-export default { shadow, snake, trial, letters, demon };
+/* ---- 1900 and after. A tree, and under it the same tree again: every root is the trunk of another one, so digging never ends. uK: how deep, how old it is, how much of it is stone, a light let down from above. uWho: how it ended, how far that has gone, someone among the roots ---- */
+const why = act('why', { k: [0, .7, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ echo: .20 + .25 * w[1], trip: .22 + .10 * Math.min(1, k[0]) + .4 * w[1] * (w[0] === 3 ? .1 : 1) - .1 * k[2] }),
+  (q, t) => { const n = q < .6 ? 0 : 1 + Math.min(3, Math.floor((q - .6) / .1)), v = q > .35 && q < .6 ? (q - .35) / .25 * 4 : 2; return { k: [q < .35 ? S(0, .06, q) + q * 24 : 0, WHY_AGE(v), WHY_STONE(v), 0], who: [n, n ? S(0, .06, (q - .6) % .1) : 0, 0, 0] }; }, `
+#define SC .765
+vec2 cm(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+// one limb, cut like a print, then fold the plane and it is two smaller ones
+vec3 tree(vec2 w,float th,float k,float lev,float g,float leaf,float solo,float tint,float vr){
+  vec3 c=vec3(0);float path=1.,st=uK.z;
+  for(int i=0;i<24;i++){float f=float(i),gi=sat(g*17.-f);if(gi<=0.||k<.0022)break;
+    float y=-w.y,al=clamp(y,0.,gi),x=w.x-.13*sin(al*3.1416)*(1.-.3*st),r=.085*(1.-.30*al),dd=length(vec2(x,y-al)),L=f+lev;
+    float ta=th+vr*sin(f*2.3+.6),sn=sin(ta),cs=cos(ta);float fine=ss(.0030,.030,k),big=ss(.03,.16,k),pu=pow(.5+.5*cos(((L+al)/4.-uT*.16*(1.-st))*6.28318),18.);
+    vec3 h=mix(hue(tint+L*.060+.02*sin(uT*.2)),vec3(.50,.58,.70),st*.9);h=mix(h,vec3(1.,.76,.40),pu*.7*(1.-st));
+    float me=mix(1.,path>.5?2.0:.10,solo);if(solo>0.&&path>.5)h=mix(h,vec3(1.,.80,.42),solo);
+    float ed=(dd-r)*k;c+=h*thr(ed,.0009+.0009*big)*(.62+1.2*pu*ss(.01,.06,k))*fine*me;
+    if(big>0.){float in_=ss(.0,.003,-ed);c+=h*in_*big*me*(thr(abs(fract(x/r*3.4+.9*n2(vec2(y*3.,L*3.+x*9.)))-.5),.10)*.42*(.35+.65*ss(-1.,1.,x/r))+st*thr(abs(fract(y*11.+2.*n2(vec2(x*30.,y*3.)))-.5),.10)*.35);
+      // the bark throws rings of light off itself
+      for(int j=1;j<4;j++){float q=float(j);c+=h*thr(ed-.012*q*q*big-.004*sin(y*9.+uT+q),.0010)*(.20/q)*big*step(0.,ed)*me*(1.-st);}}
+    w.y+=1.;
+    // leaves are eyelids of light, a few to a limb
+    if(i>1&&leaf>0.&&gi>.9){vec2 z=rot(.9*sin(L*2.1)+.25*sin(uT*.5+L))*w;z.x=abs(z.x)-.34;float av=abs(z.y)-.17*sqrt(max(1.-pow(z.x/.26,2.),0.))*(1.-.4*z.x);float in2=step(abs(z.x),.26);vec3 lc=mix(hue(.05+L*.10+tint+uT*.012),vec3(1.,.70,.50),.30);
+      c+=lc*in2*(thr(av*k,.0010)*.75+thr(z.y*k,.0008)*.35+step(av,0.)*thr(abs(fract(z.x*17.+abs(z.y)*9.)-.5),.12)*.30)*leaf*(1.-st*.8)*ss(.010,.035,k)*mix(1.,path>.5?1.8:.06,solo);}
+    // the lit path goes right, left, right: down the middle
+    path*=step(0.,w.x);w.x=abs(w.x);w=vec2(w.x*cs+w.y*sn,-w.x*sn+w.y*cs)/SC;w.x=-w.x;k*=SC;}
+  return c;}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,-.02);float n=uWho.x,e=uWho.y,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);
+  float Z=uK.x,Zw=Z<8.?Z:7.+fract(Z),turn=Z-Zw,L=UP?.150:.190,st=uK.z,deep=ss(.0,2.6,Z),open=1.-ss(.4,2.4,Z);vec2 p=uv-V+uM*.012;float r=length(p)+1e-4;vec3 c=vec3(0);
+  // nothing alive is straight: the whole plane sways a little
+  vec2 pw=p+(1.-.8*st)*(vec2(n2(p*3.1+uT*.05),n2(p*3.1+vec2(7.,-uT*.04)))-.5)*mix(.24,.10,deep)+vec2(.016*sin(p.y*9.+uT*.35),0.);
+  float base=UP?-.06:-.13;vec2 pt=pw-vec2(0.,base*(1.-deep));
+  float th=mix(.60,1.22,ss(0.,1.8,Z))+.03*sin(uT*.31)*(1.-st)+.03*uM.x;
+  // the same turn taken again and again leads into the thick of it, and there the picture repeats: one screw thread down
+  vec2 mm=SC*vec2(cos(th),sin(th)),qq=vec2(1.,0.)-mm,F=vec2(-qq.y,-qq.x)/dot(qq,qq);float zl=pow(SC,Zw),za=th*Zw;vec2 w=cm(zl*vec2(cos(za),sin(za)),pt/L)+F*deep;
+  if(e2>0.){float a=atan(p.y,p.x)+uT*.03,N=7.,s=(fract(a/6.28318*N)-.5)/N*6.28318;vec2 k=(r+.02*sin(a*3.+uT*.3))*vec2(sin(s),cos(s));w=mix(w,(k-vec2(0.,.085))/(L*.60),ss(0.,1.,e2));}
+  // sky and soil, both cut in lines; the soil goes up past us as we go down
+  {float gy=p.y-base,so=mix(ss(.02,-.06,gy),1.,deep);vec2 g=vec2(uv.x*1.4+3.,p.y*2.6-Z*.55);float h=fbm2(g+.5*vec2(n2(g*1.7+uT*.02),0.));float li=abs(fract(h*13.+p.y*5.-Z)-.5),l2=abs(fract(h*52.)-.5);
+    vec3 sc=mix(hue(.60+h*.45+Z*.03),vec3(.5,.55,.65),st*.7);c+=sc*so*(thr(li,.050)*(.20+.12*deep)+thr(l2,.09)*.05)*(.25+.75*exp(-r*1.5))*(1.-e2)*(1.-.6*e3);
+    vec2 q=uv*vec2(1.1,1.5)+vec2(uT*.006,0.);float s=fbm2(q+.6*n2(q*1.6-uT*.015)),sl=abs(fract(s*10.-uT*.02)-.5);c+=mix(hue(.66+s*.4),vec3(.5,.55,.65),st*.7)*thr(sl,.045)*(1.-so)*.17*(.25+.75*exp(-r*1.3))*(1.-e2)*(1.-.7*e3);
+    c+=vec3(1.,.74,.42)*thr(gy-.012*sin(uv.x*7.+uT*.4)*n2(vec2(uv.x*3.,1.)),.0013)*exp(-abs(p.x)*2.6)*.6*open*(1.-e2);}
+  float k=L/zl;
+  c+=tree(w,th,k,turn,mix(.30+.70*uK.y,1.,deep),0.,e3,.58,.20*open)*mix(1.15,.70,open)*(1.-e2)*(1.-.85*e4);
+  if(open>0.){float lf=ss(.30,.9,uK.y)*(1.-ss(.0,.8,st))*(.75+.25*sin(uT*.25))+e1*.7+e2*.5;c+=tree(vec2(w.x,e2>0.?mix(-w.y,-w.y,e2):-w.y),.53+.04*sin(uT*.27+1.)*(1.-st),k*(1.-.4*e2),0.,uK.y,lf,e3,.99,.27*(1.-e2))*1.25*open*(1.-.85*e4)*(1.-.3*e2);}
+  // a light let down from above, with something in it
+  if(uK.w>0.){float up=p.y+.10,b=abs(p.x)-.045-.10*max(.5-p.y,0.);float ray=n2(vec2(p.x/(.2+max(.5-p.y,0.))*16.,uT*.25));c+=vec3(1.,.86,.58)*(ss(.06,-.05,b)*(ray*ray*.8+.06)+thr(b,.0013)*.45)*uK.w*ss(-.35,.45,p.y);
+    float fl=abs(fract(p.y*13.+uT*.22)-.5);c+=vec3(1.,.90,.70)*thr(fl,.03)*ss(.02,-.03,b)*uK.w*.22*ss(-.3,.4,p.y);}
+  // one: without an end there is no end to it either. The crown goes on where the crown stops
+  if(e1>0.){vec2 z=(pw-vec2(0.,.16))*2.3;c+=klu(z,.35+.25*sin(uT*.07))*e1*ss(.18,.55,length(pw-vec2(0.,.14))+.15*(1.-e1))*.95;}
+  if(e2>0.){c+=vec3(1.,.80,.46)*(thr(r-.072,.0016)+thr(r-.060,.0009)*.6+.0016/(r*r+.004))*e2+hue(.6+r)*pow(n2(p/r*9.+uT*.1),4.)*exp(-r*2.)*e2*.7;for(int j=0;j<5;j++){float f=float(j);c+=hue(.95+f*.07)*thr(r-.47-f*.030-.006*sin(atan(p.y,p.x)*7.+uT*.5+f),.0014)*e2*(.5-.08*f);}}
+  // four: no question left, only a morning, and its light on the water
+  if(e4>0.){float gy=p.y+.06,R=.185,rs=length(vec2(p.x,gy));if(gy>0.){float ang=n2(vec2(p.x,gy)/rs*7.+uT*.05);c+=e4*(vec3(1.,.74,.40)*(thr(rs-R,.0022)*1.1+step(rs,R)*(.10+.5*ss(.10,.34,abs(fract(gy*74.)-.5))*ss(R,.0,gy)))+mix(vec3(1.,.62,.34),hue(.75+rs*.4),.5)*thr(abs(fract((rs-R)*12.-uT*.06+.3*ang)-.5),.045)*step(R,rs)*exp(-(rs-R)*2.2)*.75+vec3(1.,.70,.38)*ang*ang*ang*exp(-rs*2.4)*step(R,rs)*.9);}
+    else{float z=.10/(-gy+.012),x=p.x*z*3.,wv=fbm2(vec2(x*.7,z*2.2-uT*.25)),lw=abs(fract(wv*7.+z*.9)-.5);float gl=exp(-pow(p.x/(.10+.25*-gy+.10*wv),2.));c+=e4*(vec3(1.,.72,.40)*thr(lw,.10)*gl*1.0+hue(.68+wv*.3)*thr(lw,.05)*.30*exp(-abs(p.x)*1.4));}
+    c+=vec3(1.,.84,.6)*thr(gy,.0014)*exp(-abs(p.x)*1.6)*e4;}
+  // whoever speaks stands in front of it
+  c*=1.-.92*uWho.z*ss(.34,.12,length((p-vec2(0.,.02))*vec2(1.2,1.)));
+  return vec4(c,60.);}`, {
+  cast(p, s) { const g = s.game?.why, k = g?.who[2] || 0; if (!g || g.up < 0 || k < .01) return []; const tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp; return [{ id: BENCH[g.up], x: .5 + (tall ? 0 : .30) * kx, y: .5 + (tall ? .32 : 0) * ky, h: .46 * ky * (.8 + .2 * k), here: .97, say: g.say || 0, blink: g.blink || 0, turn: [s.mx * .3 - (tall ? 0 : .15), -s.my * .1], gain: k, seed: g.up * 3 }]; },
+});
+
+export default { shadow, snake, trial, letters, why, demon };

@@ -14,4 +14,4 @@ import hammer from './hammer.js';
 import turin from './turin.js';
 import white from './white.js';
 import night from './night.js';
-export const SCENES = Object.fromEntries([rocken, clockwork, cave, tragedy, night.shadow, sils, god, vacuum, rope, ...absurd.slice(0, 3), night.snake, ...absurd.slice(3), abyss, hammer, night.trial, turin, night.letters, white, night.demon].map((s) => [s.id, s]));
+export const SCENES = Object.fromEntries([rocken, clockwork, cave, tragedy, night.shadow, sils, god, vacuum, rope, ...absurd.slice(0, 3), night.snake, ...absurd.slice(3), abyss, hammer, night.trial, turin, night.letters, white, night.why, night.demon].map((s) => [s.id, s]));

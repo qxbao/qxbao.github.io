@@ -88,6 +88,7 @@ function readBack() {
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
   for (const k of ['shadow', 'snake']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`));
   if (mine.trial) out.push(t('back.trial').replace('{n}', mine.trialN));
+  if (mine.why) out.push(t('back.why').replace('{x}', t(`why.n.${mine.whyX}`)).replace('{n}', mine.whyN));
   if (mine.letters) out.push(mine.letters.length === 2 ? t('back.letters').replace('{x}', t(`letters.e.${mine.letters}`).split('|')[0]) : t(`back.letters.${mine.letters}`));
   if (n) out.push(t(n === 1 ? 'back.hit' : 'back.hits').replace('{n}', n));
   if (mine.orN >= 8) out.push(t('back.or').replace('{p}', Math.round(mine.orH / mine.orN * 100)));
@@ -137,7 +138,7 @@ const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: (
 /* the two scenes that wait for the visitor */
 const acts = createActs({ t, mine, keep: () => { save(mine); paintChoices(); readBack(); }, isStill, sound, S, watch, wake: () => wake(), clashes });
 
-/* the five that are played; the demon at the end winds the whole page back */
+/* the six that are played; the demon at the end winds the whole page back */
 const games = createGames({ t, mine, keep: (all) => { save(mine); paintChoices(); readBack(); if (all) talks.forEach((d) => d.sync()); }, isStill, sound, S, wake: () => wake(), clashes, turn: (back) => (back ? rewind() : again()) });
 
 /* the display face draws capitals as blackletter; a run of them, as in IDaaS or AI, is set in the reading face instead */
@@ -163,7 +164,7 @@ $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.s
 
 /* ---------- where every scene begins and ends, measured only when the layout changes ---------- */
 const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, at: +el.dataset.at || 0, year: el.dataset.year, age: el.dataset.age, a: 0, b: 1, knee: 1 }));
-const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), stage: el.closest('.act-stage,.para-stage'), on: 0, x: 0, y: 0, w: 0, h: 0 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white],[data-scene=why]'), stage: el.closest('.act-stage,.para-stage'), on: 0, x: 0, y: 0, w: 0, h: 0 }));
 const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
 const lvh = $('#tall'); let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
@@ -183,7 +184,7 @@ function measure() {
 const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.at) return q; const k = clamp((s.knee - s.a) / (s.b - s.a), .1, .95); return q < k ? q / k * s.at : s.at + (q - k) / (1 - k) * (1 - s.at); };
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
-const canvasEl = $('#world'), BED = { shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', demon: 'void' };
+const canvasEl = $('#world'), BED = { shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void' };
 // where the film of an argument stands: not answered, or how long ago which answer was given
 const told = (id) => { const q = S.picks[id]; return !q ? null : !q.v ? .15 : q.v === 'a' ? .33 + Math.min(.26, q[2] * .045) : .65 + Math.min(.30, q[2] * .05); };
 const calm = new Float32Array(16), hush = new Float32Array(4);
