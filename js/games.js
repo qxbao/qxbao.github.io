@@ -200,6 +200,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
       this.put(G, () => { const p = document.createElement('div'); p.className = 'left'; p.append(Object.assign(document.createElement('p'), { className: 'whole', textContent: t(`why.left.${x}`) }), Object.assign(document.createElement('p'), { className: 'trace', textContent: t(`why.trace.${G.floor}`).replace('{x}', t(`why.n.${G.path[0][0]}`)).replace('{n}', G.path.length).replace('{a}', t(`why.age${G.kept}`)) })); return p; }); if (isStill()) G.g.who[1] = 1;
     },
     step(G, dt) {
+      if (isStill()) { G.g.k[0] = G.z; G.age = G.want; G.g.k[3] = G.beam; }
       const g = G.g, k = g.k, w = g.who; if (dt) { if (g.up !== G.next_) { w[2] -= dt * 2.2; if (w[2] <= 0) { w[2] = 0; g.up = G.next_; } } else if (g.up >= 0) w[2] = Math.min(1, w[2] + dt * 1.5); }
       k[0] = Math.max(0, near(k[0], G.z, G.z ? 1.5 : 2.2, dt)); if (!G.z && k[0] < .002) k[0] = 0; if (G.stage === 1 && G.near && k[0] > .5) { G.z += dt * .02; } G.age = near(G.age, G.want, 2.4, dt); const at = G.stage ? G.age : 1.5 + .4 * Math.sin((G.t = (G.t || 0) + dt) * .3); k[1] = WHY_AGE(at); k[2] = WHY_STONE(at); k[3] = near(k[3], G.beam, 2.4, dt);
       if (G.state === 'told') w[1] = Math.min(1, w[1] + dt / 3.2);
