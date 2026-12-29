@@ -1,0 +1,4 @@
+# writing skill for coding agents, not part of the site
+/.agents/
+/.claude/
+/skills-lock.json
