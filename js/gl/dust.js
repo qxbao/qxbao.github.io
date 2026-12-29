@@ -2,7 +2,7 @@
 import { HEAD, QUAD, NOISE } from './common.js';
 
 const PLACE = `
-uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK;uniform sampler2D uBust;
+uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK,uWho,uMore[8];uniform vec2 uHand;uniform float uTall;uniform sampler2D uBust;
 vec3 near(vec4 h,vec3 b,vec3 drift){vec3 c=uRo+uFw*b.z*.82;vec3 q=h.xyz*b*2.+drift;return c+mod(q-c,b*2.)-b;}
 // people: every grain lives on one spot of their skin and goes where that spot goes. gN is which way the skin faces there
 uniform sampler2D uFolk0,uTri0,uFolk1,uTri1;uniform vec2 uKeys;
@@ -62,6 +62,62 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     else p+=.007*vec3(sin(uT*1.3+h.x*40.+p.x*3.),cos(uT*1.1+h.z*40.),sin(uT+h.w*40.)*3.);
     float e=smoothstep(h.w*.32,h.w*.32+.42,(uP-.16)*1.7);if(e>0.){float R=.6+h.y*5.*(1.-e*.3);float th=a+uT*.5/R+e*7.+length(p.xy);vec3 q=vec3(cos(th)*R,sin(th)*R*.8+1.2,p.z+e*30.*h.z+uP*8.);p=mix(p,q,e);lum=mix(lum,.7,e);}
     return p;}
+  // the four played by js/games-more.js. They are laid out flat, eight steps away: at(x, y) is a place on the screen
+#if uShape>10
+#define AT(q) vec3((q)*8.,8.)
+  vec4 g=vec4(h33(h.xyz*83.3),fract(h.w*27.1));bool UP=uTall>.5;
+#if uShape==11
+  { // 1866: everybody who was here yesterday, walking away over the water, each with a reflection
+    vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float hz=C.y-.085,k=floor(h.w*9.),z=5.+mod(k*2.6+uT*.42,23.4),on=clamp(uMore[1].x,0.,1.);vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.62+k*.37,.3);lum=rim(vec3(1,0,0))*2.6*smoothstep(28.,19.,z)*smoothstep(5.,6.6,z);
+    float X=(h1(k+3.)-.5)*5.2+.4*sin(z*.4+k);vec3 q=vec3(m.z*1.1+X,m.y*1.15,z+m.x);if(g.w>.72){q.y=-q.y*.9;q.x+=.10*sin(q.y*9.+uT*1.7+k);lum*=.35;lum+=10.;}
+    float go=1.-on,l=clamp(go*1.7-h.y*.7,0.,1.);q+=vec3(sin(h.x*40.+l*5.)*2.4,2.6*h.z+1.4,cos(h.z*30.+l*4.)*2.)*l*l;lum*=1.-l;return vec3(C.x*q.z+q.x-.2,hz*q.z-1.05+q.y,q.z);}
+#elif uShape==12
+  { // 1882: you, as three people see you. Red pushes thorns through the skin, gold hangs a wheel of light behind it, blue lets it run down
+    vec2 C=UP?vec2(0.,-.06):vec2(.35,-.44);float sc=(UP?.42:.54)*8./1.8,sh=uWho.z,dr=uWho.w;vec3 W=uK.xyz;float A=W.x+W.y+W.z+1e-3,pick=h.z*A;float t=pick<W.x?1.:pick<W.x+W.y?2.:3.;
+    vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.10,0.);lum=(rim(vec3(0,0,1))*1.15+.05)*(UP?.5:1.);vec3 n0=gN;
+    float th=pow(n3(m*vec3(13.,11.,13.)+7.),3.)*2.6;m+=n0*th*W.x*(.22+.10*sin(uT*3.+m.y*9.))*(.3+h.y);lum+=th*W.x*.35*h.y;
+    if(h.y>.52){float l=fract(h.x*5.+uT*(.10+.12*g.z)),b=W.z*l;m.y-=b*l*1.5;m.x+=.05*sin(m.y*14.+uT)*b;if(m.y<0.){m.x*=1.-m.y*2.2;m.y*=.12;}lum*=1.-.75*b*l;}
+    if(h.x<.26*min(W.y*1.3,1.)){float r=.42+.10*floor(g.z*4.)+.012*g.x,a_=a*9.+uT*(.25-.12*floor(g.z*4.));m=vec3(cos(a_)*r,1.30+sin(a_)*r,.25);lum=.5+1.6*pow(.5+.5*cos(a_*12.),4.);t=2.;}
+    vec3 q=vec3(m.x*sc,m.y*sc,m.z*sc*.6);
+    // with nobody looking there is no outline to keep
+    float R=.3+g.x*3.6,a2=a+uT*.7/(.4+R*.5)+R*1.1,s2=smoothstep(h.y*.5,h.y*.5+.5,sh);vec3 w=vec3(cos(a2)*R,sc*.95+sin(a2)*R*.62+.10*sin(R*6.-uT*2.),sin(a2)*R*.4);q=mix(q,w,s2);if(s2>.3){t=4.+floor(fract(h.z*7.+R*.3)*5.);lum=mix(lum,.75,s2);}
+    float s3=smoothstep(h.z*.6,h.z*.6+.4,dr);float l=fract(h.w*9.+uT*.22);vec3 o_=vec3((g.x-.5)*.55*(1.+l*2.),sc*.62+(g.y-.5)*1.5*(1.+l*1.5),-l*3.4);q=mix(q,o_,s3);if(s3>.4){t=2.;lum=(1.-l)*l*4.;}
+    lum=min(lum,9.)+10.*t;return AT(C)+q;}
+#elif uShape==13
+  { // 1885: a butterfly made of its own scales, some of which are always coming off
+    float s=h.x<.5?-1.:1.,w=-1.52+2.74*fract(h.x*2.),e=max(smoothstep(1.22,.86,w)*(.5+.5*smoothstep(-.2,.8,w))*step(-.16,w)*smoothstep(-.22,-.08,w),smoothstep(-1.52,-1.12,w)*(.55+.05*sin(w*19.)+.3*exp(-pow((w+1.08)/.085,2.)))*smoothstep(.2,-.12,w));
+    float n=uWho.z,en=uK.z,e4=en*step(abs(n-4.),.5),e2=en*step(abs(n-2.),.5),u=sqrt(h.y),r=u*e,sz=(UP?1.30:1.95)*(1.+.25*uK.y),bt=uK.x;vec2 at=uHand;
+    // letting go of the question: there were always more of you
+    float id=floor(h.w*46.);bool more=e4>h.z*.8&&id>5.;if(more){float o=h1(id)*6.28+uT*(.12+.12*h1(id+4.)),R=.12+.72*h1(id+9.);at=vec2(UP?0.:.16,UP?.18:.02)+vec2(cos(o)*R*(UP?.6:1.15),sin(o*1.3+id)*R*.62);sz*=.16+.30*h1(id+2.);bt=uK.x*(.6+.5*h1(id+7.))+id;}
+    float fl=1.15*sin(bt)*.9-.15,cs=cos(fl),sn=sin(fl);vec3 q=vec3(s*cos(w)*r*cs,sin(w)*r,-cos(w)*r*sn);q.y+=.06*cos(bt);
+    float v=abs(fract(w*(w>-.1?6.:4.67)+.22*sin(r*5.))-.5),hem=smoothstep(.80,.97,u),dots=smoothstep(.26,.12,length(vec2(fract(w*6.)-.5,(u-.90)*4.2)));lum=.10+.30*u*u*(.6+.4*sin(r*40.+w*3.))+1.7*smoothstep(.07,.0,v)+1.1*hem*(1.-dots)+3.2*dots+1.3*smoothstep(.07,.03,abs(length(q.xy*vec2(1./max(cs,.2),1.)*vec2(s,1.)-vec2(.36,.24))-.10));
+    float tone=floor(fract(.50+r*.42+w*.10+.10*sin(fl)+(more?h1(id+3.):0.))*8.);
+    if(h.z>.93){float y=g.x;q=vec3((g.y-.5)*.055*sin(y*3.),-.42+y*.62,(g.z-.5)*.06);lum=.6+1.4*step(.6,fract(y*13.));tone=8.;if(g.w>.80){float k=g.x;q=vec3(s*(.02+.24*pow(k,1.6)),.20+k*.52,-.1*k);lum=1.6+2.*step(.93,k);}}
+    float ca=.91,sa=.41;q.xy=mat2(ca,-sa,sa,ca)*q.xy;float tl=uWho.w*.7;q.xy=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*q.xy;q.yz=mat2(.92,.39,-.39,.92)*q.yz;q*=sz;
+    if(h.z<.17){float l=fract(h.z*41.+uT*(.13+.10*g.x));q+=vec3(uWho.w*l*2.6+.5*sin(l*6.+g.y*9.)*l,-l*l*2.1+.25*l,.6*l*sin(l*5.+g.z*8.));lum*=(1.-l)*(1.-l)*.8;}
+    if(at.x>4.)lum=0.;lum=min(lum*.62*(1.-.85*e2)*(more?2.4:1.),9.)+10.*tone;return AT(at)+q;}
+#else
+  { // 1888: a stone with fire in it, whoever is behind it, and what falls off
+    float H=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),R=UP?.098:.140;
+    vec2 A=UP?vec2(-.17,.035):vec2(.07,-.30),B=UP?vec2(.13,.375):vec2(.55,.22);
+#define WAY(h) vec2(mix(A.x,B.x,h),mix(A.y,B.y,(h)*.72+.28*(h)*(h)))
+    vec2 tn=normalize(WAY(H+.02)-WAY(H-.02)),nr=vec2(-tn.y,tn.x),P=WAY(H)+nr*R*.96+uK.y*uK.y*.002*vec2(sin(uT*41.),cos(uT*37.)),O=UP?vec2(0.,.22):vec2(.30,0.),P0=P;
+    P=mix(P,O+.24*vec2(cos(-uT*.5),sin(-uT*.5)),e3);P+=e4*e4*vec2(-.10,-.85);P=mix(P,O,e1);float R1=R*(1.+e1*.9);
+    if(h.w<.46){vec3 b=normalize(h33(h.xyz*61.7)-.5+1e-4);float c=cos(uK.w),s=sin(uK.w);b.z=-abs(b.z);vec3 o_=b;o_.xy=mat2(c,s,-s,c)*o_.xy;
+      float f=n3(o_*2.1+3.)*.65+n3(o_*5.+9.)*.25,cr=abs(n3(o_*2.7+20.)-.5)+.5*abs(n3(o_*6.+40.)-.5),hot=smoothstep(.120,.03,cr);float r=.80+.42*f-.06*hot;vec3 nn=normalize(b+(n3(o_*7.)-.5)*.9);
+      lum=.14+1.6*pow(clamp(dot(nn,normalize(vec3(.75,.35,-.35))),0.,1.),1.6)+1.0*pow(1.-abs(b.z),4.);lum=min(lum,9.);if(hot>.35)lum=10.+hot*(1.8+1.6*uK.y+2.5*e1);else if(e1>.0)lum=mix(lum,1.6+2.2*f,e1)+20.*step(h.x,e1);
+      if(g.w<.10){float l=fract(g.w*83.+uT*(.12+.2*g.x));b+=vec3(-l*.5+.4*sin(l*5.+g.y*20.)*l,l*l*1.1*(e1>.1?1.:-.35)+l*.7*g.z,0.);lum=10.+(1.-l)*(1.-l)*1.6;}return AT(P)+b*r*R1*8.;}
+    if(h.w<.80){float fall=uWho.z,sz=(UP?.185:.285)*8./1.78*(1.-.25*e1);float bk=(UP?.205:.300)*(1.+.35*fall);vec2 F=WAY(H-bk/(B.x-A.x)*.92);if(H-bk/(B.x-A.x)*.92<0.){float o=H-bk/(B.x-A.x)*.92;F=A+vec2(o*(B.x-A.x),o*(B.y-A.y)*.30);}
+      float dir=mix(1.,-1.,e2);F.x-=e2*.55;F.y=mix(F.y,A.y-.02,e2);float ph=e2>.01||e3>.01?uT*.8:uK.w*.42;vec3 m=who(uFolk0,uTri0,uKeys.x,g,ph,.35*uK.y);lum=(rim(vec3(0,0,1))*2.6+.10);
+      m.x*=dir;float push=(1.-fall)*(1.-e)*(.35+.65*uK.y),ln=.18+.42*push;
+      // arms and shoulders go into it
+      if(m.y>.95&&m.y<1.5)m.x+=push*.34*smoothstep(.95,1.3,m.y)*smoothstep(1.55,1.35,m.y)*step(.0,m.x+.12);m.xy=mat2(cos(ln),-sin(ln),sin(ln),cos(ln))*m.xy;
+      vec2 q=F+m.xy*sz/8.+vec2(0.,.004);if(e3>0.){float an=-uT*.5+1.1;vec2 u=vec2(cos(an),sin(an));vec2 z=O+.24*u*1.0+vec2(u.y,-u.x)*m.x*sz/8.-u*(m.y*sz/8.-.05);q=mix(q,z,e3);}
+      lum*=(1.-e4*.0)*(1.-e2*.35);lum=min(lum,9.)+(g.w<.22*uK.y?10.:30.);return vec3(q*8.,8.+m.z*sz);}
+    if(h.w<.88){float l=fract(h.w*61.+uT*(.5+.5*g.x));vec2 F=P0-nr*R*.96;vec2 q=F+(-tn*l*(.25+.3*g.y)+nr*(l*.22*g.z-l*l*.20))*(.4+.6*uK.y)+(-tn*.1+vec2(0,-.05))*l*uWho.z;lum=10.+(1.-l)*(1.-l)*(uK.y*2.6+uWho.z*1.6)*(1.-e);return AT(q);}
+    vec3 q=near(h,vec3(9.,6.,8.),vec3(uT*.35,.2*sin(uT*.3+h.w*9.),0.));q.y+=.5*sin(q.x*.5+uT*.4);lum=.22+20.*step(.5,g.x);return q;}
+#endif
+#else
   // an old man at a window; then a child who has a hoop and no plan
   vec4 g=vec4(h33(h.xyz*83.3),fract(h.w*27.1));float ch=smoothstep(.40,.50,uP);
   if(ch<.5+.4*(h.x-.5)){
@@ -72,7 +128,9 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
   if(h.w<.44){vec3 m=who(uFolk1,uTri1,uKeys.y,g,uT*1.35,.9);m.y+=.09*abs(sin(uT*8.48));m*=1.75;lum=rim(vec3(0,0,1))*2.4+.12*(1.-gTrail);return b+vec3(m.x-1.25,m.y,m.z);}
   if(h.w<.62){float t=g.x*6.2832,r=.60+.012*(g.y-.5);float hop=.05*abs(sin(uT*3.1));lum=10.9+2.6*pow(.5+.5*cos(t+uT*7.),12.);return b+vec3(.55+cos(t)*r,r+hop+sin(t)*r,(g.z-.5)*.05);}
   if(h.w<.80){float l=g.x;lum=(1.-l)*(1.-l)*1.1+10.;return b+vec3(-.5-l*7.,.05+l*(g.y*1.1)*(.4+.3*sin(l*9.-uT*3.+g.z*6.)),(g.z-.5)*(.3+l*1.6));}
-  vec3 q=near(h,vec3(9.,4.,10.),vec3(-uT*.7,.3*sin(uT*.4+h.w*9.),0));lum=.35;return q;}
+  vec3 q=near(h,vec3(9.,4.,10.),vec3(-uT*.7,.3*sin(uT*.4+h.w*9.),0));lum=.35;return q;
+#endif
+}
 `;
 const SIM = (n) => `${HEAD}#define uShape ${n}
 ${NOISE}
@@ -108,6 +166,10 @@ void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos
   else if(uShape==7)c=tone>1.5?mix(vec3(.2,.9,.8),vec3(1.,.5,.2),h.x):tone>.5?vec3(1.,.34,.08)*2.4:mix(vec3(.45,.48,.62),vec3(1.,.94,.86),lm)*(.10+lm*lm);
   else if(uShape==8)c=tone>1.5?mix(vec3(.25,.75,1.),vec3(1.,.25,.5),step(.55,h.y)):tone>.5?vec3(.55,.78,1.):mix(vec3(1.,.45,.16),vec3(1.,.82,.55),h.y);
   else if(uShape==10){float q=P.x*.22+uT*.05+h.z*.10;c=.55+.5*cos(6.283*(vec3(.02,.42,.70)+q*.7));c=mix(vec3(1.25,1.05,.82),c,clamp(.10+sp*1.6+step(.80,h.y)*.6,0.,1.));c*=.6+big*5.;}
+  else if(uShape==11)c=tone>.5?mix(vec3(1.,.40,.62),vec3(.35,.60,1.),h.y):mix(vec3(1.,.90,.80),vec3(1.,.62,.42),step(.7,h.x));
+  else if(uShape==12)c=tone<.5?vec3(1.):tone<1.5?mix(vec3(1.,.16,.08),vec3(1.,.62,.42),h.y*h.y):tone<2.5?mix(vec3(1.,.66,.22),vec3(1.,.94,.80),h.y):tone<3.5?mix(vec3(.22,.36,1.),vec3(.72,.86,1.),h.y):.55+.5*cos(6.283*(vec3(.02,.36,.66)+tone*.19+uT*.03));
+  else if(uShape==13)c=tone>7.5?vec3(1.,.86,.62):mix(mix(mix(vec3(.10,.22,1.),vec3(.62,.20,1.),clamp(tone*.25,0.,1.)),mix(vec3(1.,.28,.62),vec3(1.,.70,.28),clamp(tone*.3-1.2,0.,1.)),smoothstep(2.,5.5,tone+.8*sin(uT*.5))),vec3(1.,.93,.84),clamp(lm*.30-.30,0.,.85));
+  else if(uShape==14)c=tone<.5?mix(vec3(.60,.70,1.),vec3(1.,.90,.80),h.x):tone<1.5?mix(vec3(1.,.28,.05),vec3(1.,.74,.32),h.y):tone<2.5?vec3(1.,.72,.34):mix(vec3(1.,.92,.84),vec3(1.,.70,.40),step(.72,h.x));
   else c=tone>.5?vec3(1.,.66,.22):mix(vec3(.72,.80,1.),vec3(1.,.88,.72),smoothstep(.42,.55,uP));
   float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;
   float nearf=smoothstep(.15,1.1,z);vC=c*lm*fade*uGain*tw*nearf*(firm?1.:.62);}`;
