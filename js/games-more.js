@@ -4,6 +4,19 @@ const S1 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); retur
 
 // the outline of half a butterfly, as in dream() in js/scenes/dusk.js
 const EDGE = (a) => Math.max(S1(1.22, .86, a) * (.5 + .5 * S1(-.2, .8, a)) * (a > -.16 ? 1 : 0) * S1(-.22, -.08, a), S1(-1.52, -1.12, a) * (.55 + .05 * Math.sin(a * 19) + .3 * Math.exp(-(((a + 1.08) / .085) ** 2))) * S1(.2, -.12, a));
+/* one wing and one flower, each made of grains once and then only turned and folded: for machines that show films instead of worlds */
+const sheets = {}, page = (k, n, f) => (sheets[k] ||= (() => { const v = document.createElement('canvas'); v.width = v.height = n; const c = v.getContext('2d'); c.globalCompositeOperation = 'lighter'; f(c, n); return v; })()), rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const half = () => page('wing', 420, (c, n) => {
+  for (let i = 0; i < 42000; i++) {
+    const w = -1.52 + 2.74 * rnd(i), u = Math.sqrt(rnd(i + .37)), r = u * EDGE(w), x = Math.cos(w) * r, y = Math.sin(w) * r, v = Math.abs((((w * (w > -.1 ? 6 : 4.67) + .22 * Math.sin(r * 5)) % 1) + 1) % 1 - .5), vein = v < .05 ? 1 : 0, hem = S1(.80, .97, u), eye = Math.abs(Math.hypot(x - .36, y - .24) - .10) < .02 ? 1 : 0, q = r * .8 + rnd(i + .7) * .12;
+    c.fillStyle = vein || eye ? '#fff0dc' : hem > .5 ? '#ffc98a' : q < .26 ? '#3f5cff' : q < .5 ? '#9a4dff' : '#ff6fae'; c.globalAlpha = .10 + .16 * u * u + .42 * vein + .38 * hem + .4 * eye; c.fillRect((x + .06) / 1.26 * n, (1 - y) / 2 * n, 1.5, 1.5);
+  }
+  for (let i = 0; i < 1600; i++) { const y = -.42 + .62 * rnd(i); c.globalAlpha = .5; c.fillStyle = '#ffe2b8'; c.fillRect((.028 * Math.abs(Math.sin(y * 5 + 2)) * rnd(i + .5) + .06) / 1.26 * n, (1 - y) / 2 * n, 1.6, 1.6); const k = rnd(i + .2); c.globalAlpha = .22; c.fillRect((.02 + .24 * k ** 1.6 + .06) / 1.26 * n, (1 - .2 - k * .52) / 2 * n, 1.4, 1.4); }
+});
+const bloom = (u) => page(`f${u.toFixed(2)}`, 220, (c, n) => {
+  const h = n / 2, N = 5 + Math.round(u * 10) % 2; for (let j = 0; j < 4; j++) for (let i = 0; i < 5200; i++) { const a = rnd(i + j) * 6.283, p = Math.abs((a / 6.283 * N) % 1 - .5) * 2, L = (.34 + .20 * j) * (.4 + .6 * (1 - p * p) ** .62), k = Math.sqrt(rnd(i + j + .4)), r = L * k * h, w = a + j * .63; c.fillStyle = `hsl(${(245 + u * 150 + j * 16) % 360} 92% ${58 + 22 * (1 - k)}%)`; c.globalAlpha = .05 + .10 * k ** 6 * 5 + .06 * (1 - k); c.fillRect(h + Math.cos(w) * r, h + Math.sin(w) * r, 1.3, 1.3); }
+  const q = c.createRadialGradient(h, h, 0, h, h, h * .34); q.addColorStop(0, 'rgba(255,236,200,.9)'); q.addColorStop(.25, 'rgba(255,205,140,.35)'); q.addColorStop(1, 'transparent'); c.globalAlpha = 1; c.fillStyle = q; c.fillRect(0, 0, n, n);
+});
 /* where, if what, and which mark it leaves on the picture: 0 bars, 1 an eye, 2 a shadow at your hand, 3 the light that is missing */
 export const ECHO = [
   ['cave', (m) => m.doubt === '3', 'cave.trust'], ['cave', (m) => m.doubt === '4', 'cave.nobody'],
@@ -104,10 +117,10 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
     film: (G) => .22 + .40 * clamp(G.g.k[1]),
     // with no graphics card the world is a film, and the butterfly is drawn over it
     paint(c, W, H, lit) {
-      const g = this.g, m = Math.min(W, H), X = (x) => W / 2 + x * m, Y = (y) => H / 2 - y * m, e = g.k[2]; c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.1;
-      for (let i = 0; i < 5; i++) { const [a, b, o] = g.more.slice(i * 4, i * 4 + 3); if (!a && !b) continue; c.strokeStyle = o > .5 ? '#ffcf8a' : '#8fb4ff'; c.globalAlpha = .45 + .5 * o; for (let j = 0; j < 3; j++) { c.beginPath(); for (let k = 0; k <= 40; k++) { const w = k / 40 * 2 * Math.PI, r = (.019 + .017 * o) * (1 + .55 * j) * (.62 + .38 * Math.cos(w * (5 + j) + j)) * m; c[k ? 'lineTo' : 'moveTo'](X(a) + Math.cos(w) * r, Y(b) + Math.sin(w) * r); } c.stroke(); } }
-      const wing = (x, y, z, al) => { c.save(); c.translate(X(x), Y(y)); c.rotate(-g.who[3]); c.globalAlpha = al; c.rotate(-.42); for (const s of [-1, 1]) for (let j = 0; j < 5; j++) { const fold = Math.max(.16, Math.abs(Math.cos(g.k[0] + s * .32))) * (1 - .16 * s); c.beginPath(); for (let k = 0; k <= 90; k++) { const w = -1.52 + 2.74 * k / 90, r = EDGE(w) * z * m * (1 - j * j * .035 - j * .05); c[k ? 'lineTo' : 'moveTo'](s * Math.cos(w) * r * fold, -Math.sin(w) * r); } c.strokeStyle = j ? ['#7fb2ff', '#a78cff', '#ff9ad0', '#ffd08a'][j - 1] : '#fff3dc'; c.stroke(); if (!j) { c.strokeStyle = '#8fa6ff'; c.beginPath(); for (let k = 1; k < 14; k++) { const w = -1.45 + 2.6 * k / 14, r = EDGE(w) * z * m; c.moveTo(0, 0); c.lineTo(s * Math.cos(w) * r * fold, -Math.sin(w) * r); } c.stroke(); } } c.restore(); };
-      const c2 = g.who[2] === 2 ? e * e : 0; wing(g.hand[0], g.hand[1], .108 + .03 * g.k[1] + c2 * 1.1, 1 - .5 * c2); if (g.who[2] === 4) for (let i = 0; i < 14; i++) wing(Math.sin(i * 2.4 + g.k[0] * .02) * .8, Math.cos(i * 1.7 + g.k[0] * .015) * .42, .03 + .02 * (i % 3), e * .7);
+      const g = this.g, m = Math.min(W, H), X = (x) => W / 2 + x * m, Y = (y) => H / 2 - y * m, e = g.k[2]; c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 5; i++) { const [a, b, o, u] = g.more.slice(i * 4, i * 4 + 4); if (!a && !b) continue; const z = (.075 + .085 * o) * m; for (let j = 0; j < 2; j++) { c.save(); c.translate(X(a), Y(b)); c.rotate((j ? -1 : 1) * (S.t || 0) * .06 + i + j * .5); c.globalAlpha = (.42 + .5 * o) * (j ? .5 : 1); c.drawImage(bloom(u), -z * (1 - j * .4), -z * (1 - j * .4), z * 2 * (1 - j * .4), z * 2 * (1 - j * .4)); c.restore(); } }
+      const wing = (x, y, z, al, o = 0) => { c.save(); c.translate(X(x), Y(y)); c.rotate(-g.who[3] * .7 - .42); c.globalAlpha = al; const k = z * m * 1.3; for (const s of [-1, 1]) { const fold = Math.max(.14, Math.abs(Math.cos(1.03 * Math.sin(g.k[0] + o) - .15 + s * .16))) * (1 - .10 * s); c.save(); c.scale(s * fold, 1); c.drawImage(half(), -k * .06, -k, k * 1.26, k * 2); c.restore(); } c.restore(); };
+      const c2 = g.who[2] === 2 ? e * e : 0; wing(g.hand[0], g.hand[1], .155 + .03 * g.k[1] + c2 * 1.1, 1 - .5 * c2); if (g.who[2] === 4) for (let i = 0; i < 18; i++) wing(Math.sin(i * 2.4 + g.k[0] * .02) * .8, Math.cos(i * 1.7 + g.k[0] * .015) * .42, .03 + .022 * (i % 3), e * .8, i);
       const [x, y] = g.who; c.strokeStyle = lit; c.globalAlpha = .7; c.beginPath(); c.arc(X(x), Y(y), .016 * m, 0, 7); c.stroke(); c.globalAlpha = .4; c.beginPath(); c.moveTo(X(x), Y(y)); c.quadraticCurveTo(X((x + g.hand[0]) / 2) + 14, Y((y + g.hand[1]) / 2), X(g.hand[0]), Y(g.hand[1])); c.stroke(); c.restore();
     },
   });
