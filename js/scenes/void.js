@@ -7,14 +7,14 @@ export default {
     return { ro: [0, 1.5 + S(.2, .4, p) * .3, p * 24], ta: [s.mx * .5, 1.7 + s.my * .3, p * 24 + 8], f: .95, roll: Math.sin(p * 9) * .05 };
   },
   // where the light stands: in front of the visitor, under the pointer
-  knobs: (p, s) => [s.px, s.py, S(.22, .36, p), 0],
+  knobs: (p, s) => [s.px, s.py, S(.28, .42, p), 0],
   look: (p) => ({ bloom: .95, echo: .1, expo: 1.05, warm: .05, trip: .12 + .3 * S(.3, .6, p) }),
   dust: { a: 5, n: .3, size: .8, gain: .55 },
   frag: `
 // uK: lamp x, lamp y, lamp strength
 float wv(vec2 x){return fbm2(x*.5+vec2(uT*.08,uT*.05));}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
-  float wipe=ss(.06,.25,uP),night=ss(.10,.27,uP),lamp=uK.z;vec3 col=vec3(0),warm=uSun;
+  float wipe=ss(.13,.33,uP),night=ss(.19,.35,uP),lamp=uK.z;vec3 col=vec3(0),warm=uSun;
   vec3 Lp=ro+uCam*normalize(vec3(uK.xy*.5*uRes/min(uRes.x,uRes.y),uF))*4.4;
   vec3 sd=normalize(vec3(-.14,.13,1.));float ds=acos(clamp(dot(rd,sd),-1.,1.)),ang=atan(rd.y-sd.y,rd.x-sd.x);
   // the world with a horizon: everything lies in level lines and agrees
@@ -23,7 +23,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     else{float t=-ro.y/min(h,-.002);vec2 x=ro.xz+rd.xz*t;float y=x.y*.9+wv(x)*2.2;float e=.02+.0035*t;w+=mix(vec3(.05,.42,.62),vec3(1.4,.80,.30),exp(-abs(rd.x-sd.x)*7.))*thr(abs(fract(y)-.5),e*1.5)*1.1*exp(-t*.018);}
     w+=vec3(1.7,1.,.45)*(ss(.108,.100,ds)*1.2+exp(-ds*8.)*.7)+vec3(1.2,.8,.4)*thr(h,.0025)*1.2;
     // the sponge, in broad wet strokes
-    float y=uv.y+.09*sin(uv.x*2.3+1.)+.05*n2(uv*5.),row=floor((y+.6)*5.5),dir=mod(row,2.)<1.?uv.x:-uv.x;float edge=dir*.55+.5+n2(vec2(uv.x*5.,uv.y*60.))*.34+n2(uv*3.)*.2;float k=ss(0.,.16,wipe*1.9-abs(row-3.)*.17-edge*.75);
+    float y=uv.y+.09*sin(uv.x*2.3+1.)+.05*n2(uv*5.),row=floor((y+.6)*5.5),dir=mod(row,2.)<1.?uv.x:-uv.x;float edge=dir*.55+.5+n2(vec2(uv.x*5.,uv.y*60.))*.34+n2(uv*3.)*.2;float k=ss(-.12,.42,wipe*1.9-abs(row-3.)*.17-edge*.75);
     col+=w*(1.-k)*(1.-night*night)+hue(uv.x*.6+row*.21)*ss(0.,.5,k)*ss(1.,.5,k)*.9*(1.-night);}
   // what the lantern finds
   if(lamp>.01){float t=.3+dither()*.3;for(int i=0;i<int(44.*uQ)+18;i++){vec3 p=ro+rd*t;vec3 l=p-Lp;float L2=dot(l,l);

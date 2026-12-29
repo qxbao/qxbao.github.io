@@ -46,6 +46,10 @@ export function createFilm(before, order, wake) {
         const hole = kind === 'sink', { of, L } = cutting, turn = hole ? cutting.turn : 0, z = hole ? cutting.zoom : 1, path = (k) => `path('${L.map((p) => `M${p.map(([X, Y]) => `${(bw / 2 + X * m / k).toFixed(1)} ${(bh / 2 + Y * m / k).toFixed(1)}`).join('L')}Z`).join('')}')`, k = of === 'a' ? z : 1;
         A.cut = B.cut = true; A.v.style.transform = hole ? `rotate(${turn.toFixed(1)}deg) scale(${z.toFixed(4)})` : ''; B.v.style.opacity = kind === 'iris' && of === 'a' ? 0 : 1; A.v.style.opacity = kind === 'iris' && of === 'b' ? 0 : A.ok ? 1 : 0;
         A.v.style.zIndex = of === 'a' ? 2 : 0; A.v.style.clipPath = of === 'a' ? path(k) : ''; B.v.style.clipPath = of === 'b' ? path(k) : '';
+        // nothing cut out yet is not the same as nothing to cut
+        if (!L.length) { (of === 'b' ? B : A).v.style.opacity = 0; (of === 'b' ? B : A).v.style.clipPath = ''; }
+        // a white world is dimmed on the way out
+        if (kind === 'fall') A.v.style.opacity = A.ok ? 1 - .74 * sin(PI * x) : 0;
       }
       box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${zoom.toFixed(4)})`; spirits(people, t, lit);
       if (cutting) { const s = veil.width / bw; edge(c, cutting.L, x, ([X, Y]) => [(bw / 2 + X * m * zoom - mx * .016 * bw) * s, (bh / 2 + Y * m * zoom + my * .012 * bh) * s], lit, s * 1.6, kind); }

@@ -37,7 +37,7 @@ const BODY = {
     vec3 c=mix(pic,b,ss(-.001,.002,d));c+=uL*(ln(d,.0022)*1.3+ln(d-.010,.0012)*.6+exp(-abs(d)*26.)*.20)*sat(be*3.);return c;}`,
   // straight down
   fall: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float R=mix(-.10,M*1.35,pow(x,1.7));R+=be*(.05*sin(a*5.+uT*.5+log(r)*3.)+.10*(n2(p/r*2.4+uT*.12)-.5));float z=exp(-1.7*x);vec3 s=vec3(0);
-    for(int i=0;i<6;i++){float f=float(i)/6.;s+=A(rot(x*.9+be*.05*f)*p*z*(1.-f*.26*be),.02*be);}s/=6.;vec3 n=B(rot(-(1.-x)*1.3)*p*exp(1.5*(1.-x)),.02*(1.-x));float d=r-R;m=ss(.012,-.012,d);
+    for(int i=0;i<6;i++){float f=float(i)/6.;s+=A(rot(x*.9+be*.05*f)*p*z*(1.-f*.26*be),.02*be);}s/=6.;s/=1.+4.2*sat(be*1.6)*ss(.25,1.,dot(s,vec3(.3,.5,.2)))*dot(s,vec3(.3,.5,.2));vec3 n=B(rot(-(1.-x)*1.3)*p*exp(1.5*(1.-x)),.02*(1.-x));float d=r-R;m=ss(.012,-.012,d);
     vec3 c=mix(s*(1.-.75*be*exp(-max(d,0.)*4.)),n*(1.-.5*be*exp(max(-R,-abs(d))*5.)),m);float l=log(r),tw=a*3./PI;
     for(int j=0;j<3;j++){float f=float(j);c+=mix(uL,mix(vec3(.30,.25,1.),vec3(1.,.25,.55),.5+.5*sin(l*2.+f*2.)),.7)*ln(abs(fract(l*(2.2+f)-x*(5.+f*2.)+tw*(f-1.)*.5)-.5),.030)*be*.42*ss(.0,.5,r);}
     c+=uL*(ln(d,.003)*1.4+exp(-abs(d)*20.)*.28)*sat(be*3.);for(int j=1;j<5;j++){float f=float(j);c+=hue(.05+f*.09)*ln(d-.017*f*f*.5,.0014)*be*.5;}return c;}`,
@@ -87,13 +87,14 @@ c+=uL*exp(-abs(d)*18.)*.22*sh;return c;}`,
     vec3 c=mix(A(q*(1.-.25*x),.02*be)*(1.-.5*be*exp(-max(d,0.)*12.)),B(q*(1.+.4*(1.-x)),.02*be)*(1.-.5*be*exp(-max(-d,0.)*12.)),m);float on=sat(be*3.);for(int j=0;j<6;j++){float g=float(j);c+=mix(uL,hue(.94+g*.07+r*.3),.45)*ln(d-.010*g*(1.+.2*g)*(.4+r),.0015)*on*(1.-.15*g);}
     // scales, going the way the body goes
     vec2 g=vec2((a-w)*2./6.28318*9.+log(r+.05)*6.75,log(r+.05)*9.-x*8.);vec2 gi=fract(g)-.5;c+=hue(.95+r*.3)*ln(length(gi)-.42,.045)*be*.16*ss(.05,.4,r)*exp(-abs(d)*9.);return c;}`,
-  bars: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float W=.118,g=p.x/W+.5,i=floor(g),h=h1(i+3.),e=(.5-abs(fract(g)-.5))*W,dr=mod(i,2.)<.5?1.:-1.,t=sat(x*1.75-abs(i)*.045-h*.22);t=t*t*(3.-2.*t);float y=p.y-dr*t*S.y*1.02,on=ss(0.,.10,x)*(1.-ss(.86,1.,x)),ed=abs(y)-S.y*.5;m=t<=0.?0.:ss(-.002,.002,ed);
-    vec3 s=A(vec2(p.x,y),.0)*(1.-.45*be*ss(.03,.0,e));vec3 n=B(p*(1.+.25*(1.-x)),.014*be)*(1.-.6*be*ss(.05,.0,e));vec3 c=mix(s,n,m);
+  bars: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float W=.118,g=p.x/W+.5,i=floor(g),h=h1(i+3.),e=(.5-abs(fract(g)-.5))*W,dr=mod(i,2.)<.5?1.:-1.,t=sat(x*1.75-abs(i)*.045-h*.22);t=t*t*(3.-2.*t);float tip=.16+.22*h1(i+17.),y=p.y-dr*t*(S.y*1.02+tip),on=ss(0.,.10,x)*(1.-ss(.80,.97,x)),ed=abs(y+dr*tip*ss(0.,.15,t)*pow(e/(W*.5),1.6))-S.y*.5;m=t<=0.?0.:ss(-.002,.002,ed);
+    vec3 s=A(vec2(p.x,y),.0)*(1.-.45*be*ss(.03,.0,e));vec3 n=B(p*(1.+.25*(1.-x)),.014*be)*(1.-.6*be*ss(.05,.0,e));vec3 c=mix(s*(1.-.6*be*ss(.14,0.,-ed)),n,m);
     // iron, cut in lines
-    float bw=.013*on,ir=step(e,bw);c=mix(c,vec3(0.),ir*.92);c+=uL*ir*ln(abs(fract(p.y*42.+e*50.+i*.3)-.5),.10)*.35*(1.-e/max(bw,1e-3))+uL*ln(e-bw,.0013)*on*.9;c+=mix(uL,vec3(1.),.3)*(ln(ed,.0024)*1.2+exp(-abs(ed)*30.)*.3)*on*step(.001,t);return c;}`,
-  cells: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float K=7.5;vec2 q=p*K,s=vec2(1.,1.7320508),g=mod(q,s)-s*.5,h=mod(q-s*.5,s)-s*.5,c0=dot(g,g)<dot(h,h)?g:h,id=q-c0;vec2 ab=abs(c0);float hd=max(ab.x,dot(ab,vec2(.5,.8660254))),rn=h2(floor(id*2.+.5)+50.),t=sat(x*2.1-length(id/K)*.65-rn*.35),op=t*.56,d=hd-op;m=ss(.012,-.012,d)*step(.001,t);
-    vec2 ct=id/K;vec3 c=mix(A(ct+(p-ct)*(1.-.6*t),.02*t)*(1.-.6*t),B(p+(p-ct)*.9*(1.-t),.015*be),m);float on=ss(0.,.10,x)*(1.-ss(.84,1.,x));c+=mix(uL,hue(.4+rn*.3),.4)*(ln(d,.022)*step(.001,t)*(1.-t*.6)+ln(hd-.485,.014)*.45*(1.-t)+ln(hd-op*.55,.012)*.4*step(.001,t)*(1.-t))*on;
-    float pu=ss(.10,.0,abs(t-.45));c+=uL*pu*.12*on*ss(.5,.1,hd);return c;}`,
+    float bw=(.007+.016*h1(i+floor(fract(g)+.5)+31.))*on*(.8+.4*n2(vec2(p.y*5.,i))),ir=step(e,bw);c=mix(c,vec3(0.),ir*.94);c+=uL*ir*ln(abs(fract(p.y*42.+e*50.+i*.3)-.5),.10)*.30*(1.-e/max(bw,1e-3))+uL*ln(e-bw,.0011)*on*(.25+.6*n2(vec2(p.y*3.-uT*.4,i*3.)));return c;}`,
+  // a compound eye: the facets are small in the middle and grow outwards
+  cells: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float N=19.,w=6.28318/N,lr=log(r+.02),tw=.42;vec2 q=vec2((a+tw*lr)/w,lr/w),s=vec2(1.,1.7320508),g=mod(q,s)-s*.5,h=mod(q-s*.5,s)-s*.5,c0=dot(g,g)<dot(h,h)?g:h,id=q-c0;vec2 ab=abs(c0);float hd=max(ab.x,dot(ab,vec2(.5,.8660254))),rr=exp(id.y*w)-.02,aa=id.x*w-tw*id.y*w,rn=h2(vec2(floor(mod(id.x+.01,N)*2.+.5),floor(id.y*2.+.5))+50.);vec2 ct=max(rr,0.)*vec2(cos(aa),sin(aa));
+    float t=sat(x*2.15-rr*.72-rn*.34),op=t*t*(3.-2.*t)*.60,d=hd-op;m=ss(.012,-.012,d)*step(.001,t);
+    vec3 c=mix(A(ct+(p-ct)*(1.-.6*t),.02*t)*(1.-.65*t),B(p+(p-ct)*1.1*(1.-t),.015*be),m);float fr=1.-t;c+=mix(uL,hue(.4+rn*.3),.4)*(ln(d,.026)*step(.001,t)*fr*fr*1.3+exp(-max(d,0.)*16.)*(1.-m)*step(.001,t)*fr*t*.5)*ss(0.,.10,x);return c;}`,
   drip: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float n=sat((n2(vec2(p.x*6.5,3.))*.7+.3*n2(vec2(p.x*19.,9.))-.15)/.70),yt=S.y*.5-p.y,of=S.y*1.08*pow(x,mix(.75,2.8,n)),d=yt-of;m=ss(.003,-.003,d);float D=max(d,0.);float sq=of*exp(-D*1.1)*.0+of;vec3 s=A(vec2(p.x+.010*be*sin(p.y*20.+uT*.6),p.y+sq),.010*be);s*=1.+.25*be*sin(D*30.)*exp(-D*4.);
     vec3 b=B(p+vec2(0.,.10*(1.-x)),.010*be)*(1.-.55*be*exp(d*7.));vec3 c=mix(s,b,m);float on=sat(be*4.);for(int j=0;j<6;j++){float f=float(j);c+=mix(uL,hue(.52+f*.06),.5)*ln((d-.016*f*(1.+.3*f))*.55,.0015)*on*(1.-.15*f);}
     float cl=abs(fract(p.x*60.+.4*n2(vec2(p.x*20.,p.y*2.)))-.5);c+=uL*ln(cl,.09)*exp(d*3.)*m*be*.22;c+=uL*exp(-abs(d)*22.)*.20*on;return c;}`,
