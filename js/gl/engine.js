@@ -2,6 +2,7 @@
 import { QUAD, HEAD, WORLD } from './common.js';
 import * as P from './post.js';
 import { createDust } from './dust.js';
+import { solid, person } from './body.js';
 import { SCENES } from '../scenes/index.js';
 
 /* What each step costs. The first guess comes from the name of the card; after that only measured time counts. */
@@ -29,7 +30,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
       if (u || bad) return;
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; if (!gl.isContextLost()) console.error(sh.map((s) => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p)); return; }
       u = {}; let t = 0; gl.useProgram(p);
-      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_3D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
     };
     return {
       ready() { if (u) return true; if (bad) return false; if (par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return false; finish(); return !!u; },
@@ -37,7 +38,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
       use(v) {
         finish(); if (!u) return false; gl.useProgram(p);
         for (const k in v) { const a = u[k], x = v[k]; if (!a || x == null) continue;
-          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x);
+          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(a.type === gl.SAMPLER_3D ? gl.TEXTURE_3D : gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x);
           else if (a.type === gl.FLOAT_VEC2) gl.uniform2fv(a.at, x); else if (a.type === gl.FLOAT_VEC3) gl.uniform3fv(a.at, x); else if (a.type === gl.FLOAT_VEC4) gl.uniform4fv(a.at, x); else gl.uniformMatrix3fv(a.at, false, x); }
         return true;
       },
@@ -73,6 +74,12 @@ export function createEngine(canvas, { round = 0 } = {}) {
     img.src = `img/p/${id}.webp`; pics.set(id, e); return e;
   }
 
+  /* ---- bodies ---- */
+  const bodies = {}, body = (kind, id) => (bodies[id] ||= (() => { const e = { x: null }; e.done = kind(gl, id).then((x) => { e.x = x; }, (er) => { console.warn(id, er); /* the scene goes on without them */ }); return e; })());
+  const flesh = (S) => { const o = {}; for (const k in S.solids || {}) { const x = body(solid, S.solids[k]).x; if (!x) return { uHas: 0, uHorse: void3, uHand: void3 }; o[k] = x; } o.uHas = 1; return o; };
+  const folk = (S) => { if (!S.folk) return {}; const x = S.folk.map((id) => body(person, id).x); if (x.some((y) => !y)) return null; return { uFolk0: x[0].at, uTri0: x[0].tri, uFolk1: x[1]?.at || x[0].at, uTri1: x[1]?.tri || x[0].tri, uKeys: [x[0].k, x[1]?.k || 1] }; };
+  const void3 = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 1, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255])); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); return t; })();
+
   /* ---- scenes, built when they are close ---- */
   const live = {};
   function warm(id) {
@@ -80,9 +87,11 @@ export function createEngine(canvas, { round = 0 } = {}) {
     const S = SCENES[id], e = live[id] = { p: make(QUAD, HEAD + WORLD + S.frag), at: 0 };
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
     const jobs = [wait];
+    for (const k in S.solids || {}) jobs.push(body(solid, S.solids[k]).done);
+    for (const id of S.folk || []) jobs.push(body(person, id).done);
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));
-    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0] }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
+    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0], ...flesh(S) }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
   }
 
   /* ---- size and quality ---- */
@@ -111,7 +120,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0];
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k });
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, ...flesh(S) });
     return { L, look: S.look(p, s), S, k };
   }
 
@@ -156,7 +165,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
     if (S.words) dust.words(...S.words(s.tall));
     if (dust.ready(S.dust.a)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
-      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) }, S.dust.n, [W, H]);
+      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) }, S.dust.n, [W, H], folk(S));
     }
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
