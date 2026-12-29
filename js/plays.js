@@ -16,7 +16,9 @@ export const ring = (x, y, rx, ry = rx, n = 60, f = 0) => Array.from({ length: n
 export const glow = (c, x, y, r, col, a = 1) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
 
 /* a body made of grains, bright where its skin turns away from you. go() may move a grain once it is on the paper */
+let cast = null, busts = [];                                                      // while a list is here, people go to the renderer and only the lines are drawn
 function grains(c, b, o) {
+  if (cast) { cast.push(o); return; }
   if (!b) return;
   const { x, y, s, yaw = 0, tilt = 0, f = 0, a = 1, cols = ['#ffe9c8', '#ffb469'], go, size = 1.5, keep = 1 } = o;
   const ff = (((f % 1) + 1) % 1) * b.k, i0 = floor(ff) % b.k, i1 = (i0 + 1) % b.k, m = ff - floor(ff), cy = cos(yaw), sy = sin(yaw), ct = cos(tilt), st = sin(tilt), A = b.at;
@@ -38,22 +40,22 @@ const PLAYS = {
   river: { need: ['walk'], draw(c, t, ch, age, [man]) {
     const water = (q, x) => 372 + q * 17 + sin(x * .016 + t * (1.0 + q * .07) + q) * (5 + q) + sin(x * .041 - t * 1.7 + q * 2.1) * 3;
     const turn = ch === 'b' ? t * 24 : 0, loop = t / 7, n = floor(loop), u = loop - n, X = 40 + u * 440;
-    for (let k = 2; k >= 1; k--) { const old = k - 1 + u; grains(c, man, { x: 40 + ((u * 440 + k * 190) % 440), y: 446, s: 178, f: n * .37 + k * .31, a: .34 / (1 + old), cols: ch === 'a' ? ['#ffe9c8', '#ffb469'] : ['#7fd8ff', '#b79cff'], go: (x, y, i, a) => { const d = ch === 'a' ? 0 : old * hash(i + 3); return [x + d * 70, y + d * 12 * sin(i + t), a * (1 - d * .4)]; } }); }
-    grains(c, man, { x: X, y: 446, s: 178, f: t * .8, go: (x, y, i, a) => { const w = water(0, x); return y > w ? [x + sin(y * .3 + t * 5) * 5, w + (y - w) * .5, a * .35] : [x, y, a]; } });
+    for (let k = 2; k >= 1; k--) { const old = k - 1 + u; grains(c, man, { x: 40 + ((u * 440 + k * 190) % 440), y: 446, s: 178, f: n * .37 + k * .31, a: .34 / (1 + old), cols: ch === 'a' ? ['#ffe9c8', '#ffb469'] : ['#7fd8ff', '#b79cff'], melt: ch === 'a' ? 0 : min(.8, old * .3), wet: water(0, 40 + ((u * 440 + k * 190) % 440)), go: (x, y, i, a) => { const d = ch === 'a' ? 0 : old * hash(i + 3); return [x + d * 70, y + d * 12 * sin(i + t), a * (1 - d * .4)]; } }); }
+    grains(c, man, { x: X, y: 446, s: 178, f: t * .8, wet: water(0, X), go: (x, y, i, a) => { const w = water(0, x); return y > w ? [x + sin(y * .3 + t * 5) * 5, w + (y - w) * .5, a * .35] : [x, y, a]; } });
     for (let q = 0; q < 8; q++) line(c, Array.from({ length: 53 }, (_, i) => { const x = i * 10, d = abs(x - X); return [x, water(q, x) - exp(-d * d / 900) * 9 * exp(-q * .5)]; }), `hsl(${192 + q * 9 + turn} 90% ${64 - q * 4}%)`, 1.3, .75 - q * .07);
     for (let i = 0; i < 40; i++) { const x = ((hash(i) * 520 + t * (40 + 50 * hash(i + 9))) % 540) - 10, q = floor(hash(i + 4) * 8); c.globalAlpha = .8; c.fillStyle = '#dff6ff'; c.fillRect(x, water(q, x) - 1, 5, 1.4); }
   } },
   /* ---- two bales, one animal, no reason ---- */
-  donkey: { need: ['donkey'], draw(c, t, ch, age, [head]) {
-    const pick = ch === 'a' ? -1 : ch === 'b' ? 1 : 0, g = ease(age / 1.6), h = pick ? pick * g : sin(t * .9) * .16 + sin(t * 2.3) * .05;
+  donkey: { need: [], draw(c, t, ch, age) {
+    const pick = ch === 'a' ? -1 : ch === 'b' ? 1 : 0, g = ease(age / 1.6), h = pick ? pick * g : sin(t * .55) * .62;
     const eaten = pick ? min(.8, max(0, age - 1.4) * .10) : 0;
     for (const s of [-1, 1]) { const left = s === pick ? 1 - eaten : 1, X = 260 + s * 188;
       for (let i = 0; i < 120 * left; i++) { const a = hash(i + (s > 0 ? 0 : 0)) * 2 - 1, b = hash(i + 50), l = 16 + 22 * hash(i + 90), r = (hash(i + 20) - .5) * 1.3 + sin(t * 1.3 + i) * .05, x = X + s * a * 56, y = 470 - b * 82 * (1 - abs(a) * .3); c.globalAlpha = .55; c.strokeStyle = i % 3 ? '#e9b64c' : '#fff0b8'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - cos(r) * l / 2, y - sin(r) * l / 2); c.lineTo(x + cos(r) * l / 2, y + sin(r) * l / 2); c.stroke(); }
       line(c, [[260 + s * 24, 492], [X, 492]], '#8fb8ff', 1, .5); line(c, [[X, 486], [X, 498]], '#8fb8ff', 1, .5); }
     line(c, [[260, 486], [260, 498]], '#8fb8ff', 1, .5);
     // straight ahead until there is a reason, or until there is none and it goes anyway
-    const yaw = -Math.PI / 2 + h * 1.25, chew = pick && age > 1.4 ? sin(t * 9) * 3 : 0, dim = pick ? 1 : .62 + .38 * exp(-t % 14 * .12);
-    grains(c, head, { x: 260 + h * 34, y: 452 + abs(h) * 14, s: 205, yaw, tilt: h * .10, a: 1.5 * dim, cols: ['#e8e2ff', '#a9b9ff'], go: (x, y, i, a) => [x + (y < 200 ? sin(t * 1.7 + (x > 260 ? 2 : 0)) * (200 - y) * .10 : 0), y + (y > 300 && y < 360 ? chew : 0), a] });
+    const chew = pick && age > 1.4 ? max(0, sin(t * 7)) : 0, dim = pick ? 1 : .55 + .45 * exp(-(t % 14) * .12);
+    busts.push({ id: 'donkey', x: 260 + h * 46, y: 226 + abs(h) * 12, h: 440, here: 1, say: chew, blink: max(0, sin(t * .9)) ** 40, turn: [h * 1.0, abs(h) * .10], gain: dim, seed: 4 });
   } },
   /* ---- letters in, letters out, and a man with a book ---- */
   room: { need: ['sit'], draw(c, t, ch, age, [man]) {
@@ -110,25 +112,33 @@ const PLAYS = {
   } },
   /* ---- a turn of the coil is a minute ---- */
   race: { need: [], draw(c, t) {
-    const coil = (n, y, r, col, u) => { const at = (q) => { const a = q * n * TAU, x = 34 + q * (n - .5) * 29 + 14; return [x + sin(a) * r * .62, y - cos(a) * r]; }, N = n * 26, pts = Array.from({ length: N + 1 }, (_, i) => at(i / N)), k = floor(u * N); line(c, pts, col, 1.1, .28); line(c, pts.slice(max(0, k - 34), k + 1), col, 2, 1); glow(c, ...pts[min(N, k)], 22, col, .9); };
-    const s = t * .55; coil(15, 150, 52, '#8d9bb8', (s / 15) % 1); coil(2, 372, 52, '#86dcff', min(1, (s % 3) / 2));
-  } },
-  /* ---- Plato's man, delivered ---- */
-  chicken: { need: [], draw(c, t) {
-    const hop = abs(sin(t * 4)) * 9, wob = sin(t * 4) * .06, X = 230, Y = 262 - hop, R = ([x, y]) => [X + (x * cos(wob) - y * sin(wob)) * 1.5, Y + (x * sin(wob) + y * cos(wob)) * 1.5];
-    const smooth = (p, shut) => { const o = [], n = p.length; for (let i = 0; i < (shut ? n : n - 1); i++) { const g = (k) => p[shut ? (k + n) % n : min(n - 1, max(0, k))], [a, b, d, e] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; for (let s = 0; s < 6; s++) { const u = s / 6, q = (j) => .5 * (2 * b[j] + (d[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * u * u + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * u * u * u); o.push([q(0), q(1)]); } } return o; };
-    const skin = '#ffb79a', peck = sin(t * 4) * 3;
-    line(c, smooth([[-78, -18], [-92, -34], [-74, -30], [-40, -44], [-4, -40], [24, -52], [38, -84 + peck], [46, -108 + peck], [62, -116 + peck], [74, -104 + peck], [72, -90 + peck], [60, -76 + peck], [58, -44], [62, -6], [44, 30], [6, 44], [-40, 34], [-70, 10]].map(R), true), skin, 1.8, .95, true);
-    line(c, smooth([[48, -114 + peck], [50, -130 + peck], [57, -120 + peck], [64, -134 + peck], [69, -118 + peck], [78, -124 + peck], [74, -108 + peck]].map(R)), '#ff5f6d', 1.8);
-    line(c, [[74, -102 + peck], [90, -96 + peck], [73, -92 + peck]].map(R), '#ffd27a', 1.8); line(c, smooth([[70, -88 + peck], [76, -76 + peck], [68, -78 + peck]].map(R)), '#ff5f6d', 1.6); line(c, ring(...R([62, -102 + peck]), 3, 3, 12), '#fff', 1.6, 1, true);
-    line(c, smooth([[-30, -16], [-6, -24], [22, -8], [4, 10], [-22, 12], [-8, 0]].map(R)), skin, 1.4, .8);
-    for (let i = 0; i < 34; i++) { const a = hash(i) * TAU, r = Math.sqrt(hash(i + 9)); c.globalAlpha = .7; c.fillStyle = skin; const p = R([-8 + cos(a) * r * 58, -4 + sin(a) * r * 34]); c.fillRect(p[0], p[1], 2, 2); }
-    for (const s of [0, 1]) { const st = sin(t * 4 + s * Math.PI), f = [X + 4 + s * 24 + st * 26, 420 - max(0, st) * 16], k = R([-12 + s * 22, 40]); line(c, [k, [(k[0] + f[0]) / 2 + 12, (k[1] + f[1]) / 2], f], '#ffd27a', 2); for (const d of [-14, 4, 20]) line(c, [f, [f[0] + d, f[1] + 7]], '#ffd27a', 1.6); }
-    for (let i = 0; i < 9; i++) { const u = (hash(i) + t * .07) % 1, x = 60 + hash(i + 2) * 400 + sin(u * 9 + i) * 26, y = u * 500, r = sin(u * 9 + i) * .8, d = [cos(r), sin(r)]; line(c, [[x - d[0] * 15, y - d[1] * 15], [x, y - 3], [x + d[0] * 15, y + d[1] * 15]], '#fff', 1, .5 * sin(u * Math.PI)); for (let q = -2; q <= 2; q++) line(c, [[x + d[0] * q * 5, y + d[1] * q * 5], [x + d[0] * (q * 5 - 5) - d[1] * 6, y + d[1] * (q * 5 - 5) + d[0] * 6]], '#fff', .7, .4 * sin(u * Math.PI)); }
+    const X = 260, Y = 262, R = 214, A = (m) => -Math.PI / 2 + m / 60 * TAU * 3.2, P = (m, r) => [X + cos(A(m)) * r, Y + sin(A(m)) * r], now = (t * 1.5) % 19, m = min(15, now);
+    const wedge = (to, r0, r1, col, n, a) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const q = hash(i + r0) * 15, d = q <= to; if (!d && hash(i + 7) > .16) continue; const r = r0 + (r1 - r0) * Math.sqrt(hash(i + 3 + r1)) + sin(t * 1.4 + i) * 1.4, [x, y] = P(q, r); c.globalAlpha = (d ? a : .16) * (.35 + .65 * hash(i + 11)) * (d ? .55 + 1.1 * exp(-(to - q) * .9) : 1); c.fillRect(x, y, 1.7, 1.7); } };
+    wedge(m, 128, R, '#a9b6d6', 3400, .8);
+    { const to = min(2, now), lit = now >= 2 ? .75 + .25 * sin(t * 2.4) : 1; c.fillStyle = '#86dcff'; for (let i = 0; i < 1500; i++) { const q = hash(i + 31) * 2, [x, y] = P(q, 34 + 84 * Math.sqrt(hash(i + 37)) + sin(t * 1.8 + i)); if (q > to) continue; c.globalAlpha = (.4 + .6 * hash(i + 41)) * lit; c.fillRect(x, y, 2, 2); } if (now >= 2) glow(c, ...P(1, 84), 74, '#86dcff', .42 * lit); }
+    for (let k = 0; k <= 15; k++) { const big = k === 2 || k === 15; line(c, [P(k, R + 8), P(k, R + (big ? 30 : 16))], k === 2 ? '#86dcff' : '#cfd8ee', big ? 2 : 1.1, big ? 1 : .5); }
+    line(c, [P(m, 20), P(m, R + 4)], '#fff', 1.6, .95); glow(c, ...P(m, R + 4), 26, '#fff', .8); glow(c, X, Y, 20, '#fff', .5);
   } },
 };
 /* the point of the raised arm farthest from the body's middle */
 function hand(b, f) { const ff = (((f % 1) + 1) % 1) * b.k, i0 = floor(ff) % b.k, i1 = (i0 + 1) % b.k, m = ff - floor(ff); let x = 0, y = 0, d = 0; for (let i = 0; i < b.n; i += 3) { const p = (i0 * b.n + i) * 6, q = (i1 * b.n + i) * 6, z = b.at[p + 2] * (1 - m) + b.at[q + 2] * m, h = b.at[p + 1] * (1 - m) + b.at[q + 1] * m, r = Math.hypot(z, h - 1.1); if (z < -.1 && h > .7 && r > d) { d = r; x = z; y = h; } } return [260 - x * 205, 500 - y * 205]; }
+
+/* the planks of the ship, as the visitor changes them: old wood in embers, new in light, and the one being changed is between the two */
+export function hull(input) {
+  const cv = document.createElement('canvas'), W_ = 520, H = 120, N = 14; cv.setAttribute('aria-hidden', 'true'); input.before(cv); const from = sheet(cv, W_, H);
+  return (t, lit) => {
+    const c = from(), v = input.value / 100 * N;
+    for (let j = 0; j < N; j++) {
+      const w = W_ / N, sag = (x) => { const u = x / W_ * 2 - 1; return 40 + (1 - u * u) * 26; }, u = min(1, max(0, v - j)), go = u > 0 && u < 1 ? sin(u * Math.PI) : 0;
+      for (let i = 0; i < 330; i++) {
+        const a = hash(i + j * 401), b = hash(i * 3 + j * 97 + 5), now = hash(i + 900) < u, x0 = (j + .06 + a * .86) * w, grain = .45 + .55 * abs(sin(b * 26 + sin(a * 5 + j) * 1.6)), rim = max(exp(-b * 14), exp(-(1 - b) * 9));
+        const lift = go * (now ? 1 - u : u) * (16 + 46 * hash(i + 77)) * (now ? 1 : -1), x = x0 + lift * .35 * sin(i + t), y = sag(x0) + (b - .5) * 34 + lift + sin(t * 1.1 + x0 * .02) * 2;
+        c.fillStyle = now ? lit : i % 4 ? '#c46a34' : '#ffb27a'; c.globalAlpha = (now ? .95 : .62) * (grain * .6 + rim * .7) * (1 - abs(lift) / 74); c.fillRect(x, y, 1.6, 1.6);
+      }
+    }
+    const x = 15 + input.value / 100 * (W_ - 30); line(c, [[x, 14], [x, 104]], '#fff', 1.6, .9); glow(c, x, 60, 44, lit, .55); glow(c, x, 60, 12, '#fff', .9);
+  };
+}
 
 /* a sheet to draw light on, w by h in its own units */
 export function sheet(canvas, w, h) { const c = canvas.getContext('2d'), d = min(2, devicePixelRatio || 1); canvas.width = w * d; canvas.height = h * d; return () => { c.setTransform(d, 0, 0, d, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; return c; }; }
@@ -137,6 +147,6 @@ export function play(canvas, answer) {
   const k = PLAYS[canvas.dataset.play], c = canvas.getContext('2d'), dpr = min(2, devicePixelRatio || 1), who = [];
   canvas.width = canvas.height = W * dpr; let asked = false, was, at = -9;
   const load = () => { if (!asked) { asked = true; k.need.forEach((id, i) => spots(id).then((b) => { who[i] = b; canvas.dispatchEvent(new Event('ready')); }, () => {})); } };
-  return { canvas, load, draw(t) { load(); const ch = answer(); if (ch !== was) { at = was === undefined ? -9 : t; was = ch; }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W); c.globalCompositeOperation = 'lighter'; k.draw(c, t, ch, t - at, who); } };
+  return { canvas, people: [], busts: [], load, draw(t, lit) { load(); busts = this.busts = []; cast = lit ? (this.people = []) : null; const ch = answer(); if (ch !== was) { at = was === undefined ? -9 : t; was = ch; }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W); c.globalCompositeOperation = 'lighter'; k.draw(c, t, ch, t - at, who); if (cast) { const id = k.need[0]; cast.forEach((o) => { o.id ||= id; o.cols ||= ['#ffe9c8', '#ffb469']; }); cast = null; } } };
 }

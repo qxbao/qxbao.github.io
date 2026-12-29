@@ -1,5 +1,5 @@
 // qxprob's coin: the side comes from the library's own formula, so a round replayed is the same round.
-import { words } from './thread.js';
+import { words } from './glass.js';
 const $ = (s, r = document) => r.querySelector(s);
 const SERVER = 'qxbao.github.io';
 

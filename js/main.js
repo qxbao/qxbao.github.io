@@ -1,7 +1,7 @@
 import { glide } from './glide.js';
 import { graph, run, kana, map, wheel, gate, trail } from './demos.js';
-import { play } from './plays.js';
-import { thread, words as label } from './thread.js';
+import { play, hull } from './plays.js';
+import { button, pane, panes, words as label } from './glass.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
@@ -12,10 +12,11 @@ const root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (v) => v * v * (3 - 2 * v);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
+const coarse = matchMedia('(pointer: coarse)').matches;
 const isStill = () => root.classList.contains('still');
 let round = +(store.get('round') || 0) || 0;
 
-$$('.opts button,.btn,.ctl button,.act button,.keys button,.reel-nav button,#replay,#copy,#quick,.x').forEach(thread);
+$$('.opts button,.btn,.ctl button,.act button,.keys button,.reel-nav button,#replay,#copy,#quick,.x').forEach(button);
 
 /* ---------- words: English lives in the page, Vietnamese in vi.js ---------- */
 const EN = {
@@ -61,7 +62,7 @@ soundBtn.onclick = async () => {
 const mine = load();
 const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
 function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); $$('[data-r]').forEach((p) => { const v = mine[p.dataset.r]; p.hidden = !v; p.textContent = v ? t(`${p.dataset.r}.r${v}`) : ''; }); }
-$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2), p.draw(20))); wake(); }; });
+$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2, !!engine), p.draw(20, !!engine))); wake(); }; });
 function readBack() {
   const out = [], n = mine.hits || 0;
   for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k][0]}`));
@@ -80,6 +81,7 @@ function readBack() {
   kept.textContent = said; kept.hidden = !said;
 }
 const planks = $('#planks');
+const row = hull(planks), bird = { el: $('.egg .who'), on: false, here: 0 };
 planks.oninput = () => { S.planks = planks.value / 100; planks.style.setProperty('--v', `${planks.value}%`); if (Math.abs((planks.at || 0) - planks.value) > 9) { planks.at = +planks.value; sound('plank'); } wake(); };
 
 const oracle = createOracle(), score = $('.score'), tape = trail($('.tape')); let lastSay = null;
@@ -101,7 +103,7 @@ const demos = {
   kana: kana(t, isStill), map: map(t, () => nudge(.5)), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
   flow: gate($('#flow'), t, isStill, () => { sound('choose'); nudge(1); }), posts: gate($('#posts'), t, isStill, () => { sound('key'); nudge(.7); }),
 };
-const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2); }); return { ...p, k, on: false }; });
+const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2, !!engine); }); return { ...p, k, on: false }; });
 
 // an argument can move the world it stands in: a god turns the statue, a cause strikes it
 const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: () => { save(mine); readBack(); }, onStep(k, p) {
@@ -129,7 +131,7 @@ $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.s
 
 /* ---------- where every scene begins and ends, measured only when the layout changes ---------- */
 const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, at: +el.dataset.at || 0, year: el.dataset.year, age: el.dataset.age, a: 0, b: 1, knee: 1 }));
-const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, x: 0, y: 0, w: 0, h: 0 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), x: 0, y: 0, w: 0, h: 0 }));
 const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
 let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
@@ -152,7 +154,7 @@ const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
 const canvasEl = $('#world');
 const calm = new Float32Array(16), hush = new Float32Array(4);
-let engine = null, beat = 0, glideStep = null, last = 0, sy = scrollY, vel = 0, tagged = '', running = false, clock = 6, current = null, asleep = false;
+let engine = null, film = null, tint, beat = 0, glideStep = null, last = 0, sy = scrollY, vel = 0, tagged = '', running = false, clock = 6, current = null, asleep = false;
 const ask = (f) => { glideStep = f; wake(); };
 const wake = () => { if (!beat) beat = requestAnimationFrame(tick); };
 const ptr = { x: 0, y: 0, lx: null, ly: null };
@@ -169,14 +171,14 @@ function tick(now) {
   const far = Math.max(1, root.scrollHeight - innerHeight), ty = clamp(y / far) * (innerHeight - grip);
   thumb.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`; tag.style.transform = `translate3d(0,${clamp(ty + grip / 2 - 50, 84, innerHeight - 120).toFixed(1)}px,0)`;
   for (const a of asks) { if (y < a.top - vh || y > a.top + a.h) continue; const q = (y - a.top) / Math.max(1, a.h - vh); a.el.classList.toggle('in', q > .06 && q < .97); a.el.style.setProperty('--o', clamp((1 - q) * 6).toFixed(3)); }
-  if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock); }
+  if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock, !!engine); }
 
   // which world, or which two
   let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1;
   const half = vh * .42; let a = scenes[i], b = null, x = 0;
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   const me = scenes[i], label = t('rail.age').replace('{y}', me.year).replace('{a}', me.age);
-  if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); document.body.style.setProperty('--lit', getComputedStyle(me.el).getPropertyValue('--lit')); }
+  if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(); document.body.style.setProperty('--lit', lit); tint = [1, 3, 5].map((i) => (parseInt(lit.slice(i, i + 2), 16) / 255) ** 2.2); }
   if (current !== i) { current = i; ahead(i); }
   S.act = (S.act || 0) * Math.exp(-dt * 1.6); S.strike *= Math.exp(-dt * 7); if (S.strike < .002) S.strike = 0;
   const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
@@ -185,12 +187,21 @@ function tick(now) {
   if (audio?.on) audio.set({ scene: me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
   // whoever is demonstrating decides where the camera stands, and lets go of it slowly
   const w = 1 - Math.exp(-dt * 3.4); if (still) { S.godw = S.stand == null ? 0 : 1; S.god = S.stand ?? S.god; } else { S.godw = (S.godw || 0) + ((S.stand == null ? 0 : 1) - (S.godw || 0)) * w; if (S.stand != null) S.god = (S.god || 0) + (S.stand - (S.god || 0)) * w; }
+  // whoever is talking, and every piece of glass on the screen
+  const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, innerHeight, S.mx, S.my));
+  if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += ((out ? 1 : 0) - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / innerHeight + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / innerHeight, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
+  if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
+  // the small people beside the thought experiments: from their drawing's own measure to the screen's
+  const folks = []; folks.rooms = []; for (const d of plays) if (d.on && (d.people.length || d.busts.length)) { const r = d.canvas.getBoundingClientRect(), k = r.width / 520 / innerHeight, near = clamp(1.7 - Math.abs((r.top + r.height / 2) / innerHeight - .5) * 2.4); for (const o of d.busts) people.push({ ...o, x: (r.left + o.x * r.width / 520) / vw, y: 1 - (r.top + o.y * r.width / 520) / innerHeight, h: o.h * k, gain: o.gain * near }); folks.rooms.push([(r.left + r.width / 2) / vw, 1 - (r.top + r.height / 2) / innerHeight, r.height / innerHeight * 1.12, near]); for (const o of d.people) folks.push({ ...o, a: (o.a ?? 1) * 1.1, x: r.left / innerHeight + o.x * k, y: 1 - r.top / innerHeight - o.y * k, s: o.s * k, wet: o.wet == null ? -9 : 1 - r.top / innerHeight - o.wet * k }); }
+  const glass = panes(vw, innerHeight, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
-  let q = 0; hush.fill(0); for (const c of hushed) { const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = c.k; }
+  let q = 0; hush.fill(0); for (const c of hushed) { const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * .55 : c.k; }
   let drawn = true;
-  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, S.tall ? Math.max(vh, innerHeight) : vh], dpr: devicePixelRatio || 1, calm, hush });
+  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, S.tall ? Math.max(vh, innerHeight) : vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, folks });
+  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy)), pb: b ? clamp(within(b, sy)) : 0, t: S.t, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
+  if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
-  running = !document.hidden && (!still || !drawn || sy !== y || glideStep);
+  running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
   if (running) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } });
@@ -205,6 +216,7 @@ async function ahead(i) {
 /* ---------- hands ---------- */
 const letGo = glide(() => isStill() || bar.classList.contains('open') || $('#brief').open, ask);
 addEventListener('pointermove', (e) => {
+  ptr.seen = true;
   if (isStill()) return;
   ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / innerHeight * 2, -1, 1);
   if (engine && ptr.lx != null && e.pointerType !== 'touch') { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, (S.act || 0) + (Math.abs(dx) + Math.abs(dy)) * 12); if (Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(e.clientX / vw, 1 - e.clientY / innerHeight, dx * 5, dy * 5); }
@@ -268,7 +280,7 @@ const target = (id) => ({ job: '.job', work: '.piece', stack: '.piece', contact:
 $('#nav').onclick = (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); menu(false); letGo(); const el = target(a.hash.slice(1)); history.replaceState(null, '', a.hash); scrollTo({ top: top(el) - 90, behavior: 'instant' }); };
 $('.mark').onclick = (e) => { e.preventDefault(); letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('open')) { menu(false); $('#menu').focus(); } });
-$('.egg').onclick = (e) => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); if (on) sound('key'); };
+pane($('#egg'), 20); $('.egg button').onclick = (e) => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); $('#egg').hidden = !on; if (on) sound('key'); wake(); };
 const brief = $('#brief');
 [$('#quick'), ...$$('[data-quick]')].forEach((b) => { b.onclick = () => { letGo(); brief.showModal(); brief.scrollTop = 0; }; });
 $('.x', brief).onclick = () => brief.close(); brief.onclick = (e) => { if (e.target === brief) brief.close(); };
@@ -282,8 +294,8 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => { const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
-['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root));
+const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) d.ids.forEach((id) => engine?.meet(id)); if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
 reel.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
@@ -294,17 +306,22 @@ motion.setAttribute('aria-pressed', String(isStill()));
 const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
 $$('.ask h2').forEach(split); paintChoices(); readBack(); measure(); 
 const fonts = Promise.all([document.fonts.load('800 80px Grenze', 'Bao'), document.fonts.load('800 80px Grenze', 'ươảâ')]).catch(() => {});
+/* no graphics card, or one that cannot keep up: the same worlds as films, wound by the scroll */
+async function plain() {
+  root.classList.add('dull'); root.classList.remove('lit', 'optic'); if (film) return;
+  const { createFilm } = await import('./film.js'); film = createFilm($('#world'), scenes.map((s) => s.id), wake); wake();
+}
 async function world() {
   await fonts;                                                     // the name is painted into the glass with this face
   const { createEngine } = await import('./gl/engine.js');
-  const canvas = $('#world'); engine = createEngine(canvas, { round });
-  if (!engine) { root.classList.add('dull'); return; }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine = null; root.classList.add('dull'); root.classList.remove('lit'); });
-  root.classList.add('lit');
+  const canvas = $('#world'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { round, wake });
+  if (!engine) return plain();
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine = null; plain(); });
+  root.classList.add('lit'); if (!coarse) root.classList.add('optic');
   const i = Math.max(0, scenes.findIndex((s) => scrollY < s.b)); await engine.warm(scenes[i].id);
   if (engine.bad(scenes[i].id) && i === 0) root.classList.remove('lit');
 }
-const pieces = [fonts, world().catch((e) => { console.error(e); engine = null; root.classList.add('dull'); root.classList.remove('lit'); }), chosen === 'vi' ? setLang('vi') : null];
+const pieces = [fonts, world().catch((e) => { console.error(e); engine = null; return plain(); }), chosen === 'vi' ? setLang('vi') : null];
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load').style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
 Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1300); });
 // once the first world stands, the others are built quietly in walking order, so the menu never lands on an empty stage
