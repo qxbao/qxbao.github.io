@@ -13,7 +13,8 @@ void main(){float n=float(gl_VertexID)*4.;float a=r1(n+1.),b=r1(n+2.),c=r1(n+3.)
   float ct=cos(uSpin.y),st=sin(uSpin.y);p.xy=mat2(ct,st,-st,ct)*p.xy;N.xy=mat2(ct,st,-st,ct)*N.xy;
   // light from one side, a colder one behind, and the edge where skin turns away
   float k=1.-abs(N.z);float key=max(dot(N,normalize(vec3(-.55,.62,.56))),0.),back=max(dot(N,normalize(vec3(.8,.15,-.35))),0.);float L=.035+1.15*pow(key,1.5)*step(-.05,N.z)+.75*k*k*k+.5*back*uLit;
-  float gone=smoothstep(c*.55,c*.55+.45,uMelt);float l=fract(b*9.+uT*(.07+.1*c));float loose=step(.94,a);p+=vec3(-.16*l*l+.05*sin(l*7.+c*30.),.20*l*l,.0)*loose;L*=mix(1.,(1.-l)*1.1,loose);
+  {float ln=abs(fract((p.y+N.z*.06+N.x*.03+.01*sin(p.x*14.))*44.)-.5)*2.;L*=mix(.16,1.35,smoothstep(0.,.35,L*1.5+.12-ln*.75));}
+  float gone=smoothstep(c*.55,c*.55+.45,uMelt);float l=fract(b*9.+uT*(.07+.1*c));float loose=step(.86,a);p+=vec3(-.16*l*l+.05*sin(l*7.+c*30.),.20*l*l,.0)*loose;L*=mix(1.,(1.-l)*1.1,loose);
   p+=gone*gone*vec3(sin(c*40.+uT+p.y*5.)*.5,.35+.4*sin(b*30.),cos(c*50.)*.3)*.9;
   vec2 s=uAt.xy+p.xy*uAt.z;                                          // in parts of the screen's height, y up
   if(s.y<uWet){float d=uWet-s.y;s.x+=sin(d*90.+uT*5.)*.006*(1.+d*20.);L*=.34;}

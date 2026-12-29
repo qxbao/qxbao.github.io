@@ -113,11 +113,11 @@ const PLAYS = {
   /* ---- a turn of the coil is a minute ---- */
   race: { need: [], draw(c, t) {
     const X = 260, Y = 262, R = 214, A = (m) => -Math.PI / 2 + m / 60 * TAU * 3.2, P = (m, r) => [X + cos(A(m)) * r, Y + sin(A(m)) * r], now = (t * 1.5) % 19, m = min(15, now);
-    const wedge = (to, r0, r1, col, n, a) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const q = hash(i + r0) * 15, d = q <= to; if (!d && hash(i + 7) > .16) continue; const r = r0 + (r1 - r0) * Math.sqrt(hash(i + 3 + r1)) + sin(t * 1.4 + i) * 1.4, [x, y] = P(q, r); c.globalAlpha = (d ? a : .16) * (.35 + .65 * hash(i + 11)) * (d ? .55 + 1.1 * exp(-(to - q) * .9) : 1); c.fillRect(x, y, 1.7, 1.7); } };
+    const wedge = (to, r0, r1, col, n, a) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const q = hash(i + r0) * 15, d = q <= to; const r = r0 + (r1 - r0) * Math.sqrt(hash(i + 3 + r1)) + sin(t * 1.4 + i) * 1.4, [x, y] = P(q, r); c.globalAlpha = (d ? a : .34) * (.35 + .65 * hash(i + 11)) * (d ? .55 + 1.1 * exp(-(to - q) * .9) : 1); c.fillRect(x, y, 1.7, 1.7); } };
     wedge(m, 128, R, '#a9b6d6', 3400, .8);
-    { const to = min(2, now), lit = now >= 2 ? .75 + .25 * sin(t * 2.4) : 1; c.fillStyle = '#86dcff'; for (let i = 0; i < 1500; i++) { const q = hash(i + 31) * 2, [x, y] = P(q, 34 + 84 * Math.sqrt(hash(i + 37)) + sin(t * 1.8 + i)); if (q > to) continue; c.globalAlpha = (.4 + .6 * hash(i + 41)) * lit; c.fillRect(x, y, 2, 2); } if (now >= 2) glow(c, ...P(1, 84), 74, '#86dcff', .42 * lit); }
+    { const to = min(2, now), lit = now >= 2 ? .75 + .25 * sin(t * 2.4) : 1; c.fillStyle = '#86dcff'; for (let i = 0; i < 1500; i++) { const q = hash(i + 31) * 2, [x, y] = P(q, 34 + 84 * Math.sqrt(hash(i + 37)) + sin(t * 1.8 + i)); c.globalAlpha = (q > to ? .35 : 1) * (.4 + .6 * hash(i + 41)) * lit; c.fillRect(x, y, 2, 2); } if (now >= 2) glow(c, ...P(1, 84), 74, '#86dcff', .42 * lit); }
     for (let k = 0; k <= 15; k++) { const big = k === 2 || k === 15; line(c, [P(k, R + 8), P(k, R + (big ? 30 : 16))], k === 2 ? '#86dcff' : '#cfd8ee', big ? 2 : 1.1, big ? 1 : .5); }
-    line(c, [P(m, 20), P(m, R + 4)], '#fff', 1.6, .95); glow(c, ...P(m, R + 4), 26, '#fff', .8); glow(c, X, Y, 20, '#fff', .5);
+    line(c, [P(m, 0), P(m, R + 4)], '#fff', 1.6, .95); glow(c, ...P(m, R + 4), 26, '#fff', .8); glow(c, X, Y, 20, '#fff', .5);
   } },
 };
 /* the point of the raised arm farthest from the body's middle */
@@ -136,7 +136,7 @@ export function hull(input) {
         c.fillStyle = now ? lit : i % 4 ? '#c46a34' : '#ffb27a'; c.globalAlpha = (now ? .95 : .62) * (grain * .6 + rim * .7) * (1 - abs(lift) / 74); c.fillRect(x, y, 1.6, 1.6);
       }
     }
-    const x = 15 + input.value / 100 * (W_ - 30); line(c, [[x, 14], [x, 104]], '#fff', 1.6, .9); glow(c, x, 60, 44, lit, .55); glow(c, x, 60, 12, '#fff', .9);
+    const x = 15 + input.value / 100 * (W_ - 30); glow(c, x, 60, 52, lit, .55);
   };
 }
 

@@ -58,7 +58,7 @@ export function graph(t, isStill, world) {
       // two modules sit in one column, so that wire loops out to the left
       if (USES[a] && USES[b]) {
         const p = document.createElementNS(NS, 'path'), x = P[a].l;
-        p.setAttribute('d', `M${x} ${P[a].m}C${x - 26} ${P[a].m} ${x - 26} ${P[b].m} ${x} ${P[b].m}`);
+        p.setAttribute('d', `M${x} ${P[a].m}C${x - 44} ${P[a].m} ${x - 44} ${P[b].m} ${x} ${P[b].m}`);
         p.setAttribute('pathLength', '1');
         if (on) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${d}s`); }
         svg.append(p);
@@ -251,8 +251,6 @@ export function map(t, world) {
   let on = 'Go';
   for (const k of Object.keys(USED)) { const b = el('button', '', k); b.type = 'button'; techs.append(b); B[k] = b; b.onclick = b.onfocus = b.onpointerenter = () => pick(k); }
   for (const p of PLACES) { const li = el('li'); uses.append(li); P[p] = li; }
-  // much used words stand larger; every word keeps its own place, a little off the line
-  Object.entries(USED).forEach(([k, v], i) => { B[k].style.cssText = `--s:${(.86 + Math.min(7, v.length) * .13).toFixed(2)};--y:${((i * 37) % 17) - 8}px`; });
   let spots = [];
   /* the lantern: words near the pointer burn, the rest are embers */
   function lamp(x, y) { if (!spots.length) return; const r = root.getBoundingClientRect(); for (const s of spots) { const d = Math.hypot(x - r.left - s.x, y - r.top - s.y); const v = Math.max(0, 1 - d / 300).toFixed(2); if (v !== s.v) { s.v = v; s.e.style.setProperty('--n', v); } } }
@@ -264,8 +262,9 @@ export function map(t, world) {
     for (const [k, b] of Object.entries(B)) b.setAttribute('aria-pressed', String(k === on));
     for (const [p, li] of Object.entries(P)) li.classList.toggle('hot', USED[on].includes(p));
     if (getComputedStyle(svg).display === 'none') return;
-    // threads start at the edge of the sky, level with the word, and never cross another word
-    const y = box(B[on], root).m, x = Math.max(...Object.values(B).map((b) => box(b, root).r)) + 14;
+    // threads leave the word itself, run in the gap under its row and only then part, so they never cross another word
+    const b = B[on].getBoundingClientRect(), r = root.getBoundingClientRect(), y = b.bottom - r.top + 5, x = techs.getBoundingClientRect().right - r.left + 12, run = document.createElementNS(NS, 'path');
+    run.setAttribute('d', `M${b.left - r.left} ${y}H${x}`); run.setAttribute('pathLength', '1'); run.setAttribute('class', 'hot'); svg.append(run);
     USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [x, y], [q.l - 6, q.m], true, n * .05); });
   }
   label();

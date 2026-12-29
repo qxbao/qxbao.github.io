@@ -9,7 +9,7 @@ export default {
     return { ro: [s.mx * .55, .1 + s.my * .3, -8 + go * 9], ta: [s.mx * -.2, .35 + go * 1.2, 6 + go * 9], f: s.tall ? .92 : .95 - go * .25, roll: Math.sin(s.t * .13) * .025 + go * .5 };
   },
   knobs: (p) => [S(.16, .95, p), 0, 0, 0],
-  look: (p) => ({ bloom: .8, echo: .18 + .55 * S(.25, .55, p) - .2 * S(.7, .95, p), expo: 1, warm: 0, vig: .5, trip: .35 + .9 * S(.2, .6, p), flash: S(.985, 1, p) * .4 }),
+  look: (p) => ({ bloom: .8, echo: .18 + .55 * S(.25, .55, p) - .2 * S(.7, .95, p), expo: 1, warm: 0, vig: .5, trip: .35 + .9 * S(.2, .6, p) }),
   dust: { a: 10, firm: 1, n: 1, size: .60, gain: 6 },
   frag: `
 #define W 3.1
