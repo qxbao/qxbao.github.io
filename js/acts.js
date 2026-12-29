@@ -41,7 +41,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
     if (isStill()) { f.dead = 12; S.sun = heat(.5); mine.sun = .5; f.gather = f.lit = 1; state('lit'); speak(by === 'a' ? 'idol.dead' : 'idol.past', false); }
   }
   function light() { const v = clamp((stirred / Math.max(.4, spent) - .25) / 2.2); f.flare = 5 + Math.min(9, bends); mine.sun = +v.toFixed(2); mine.flare = f.flare; S.sun = heat(v); keep(); state('lit'); sound('sun'); speak(`idol.sun${Math.floor(v * 2.999) + (v > .97 ? 1 : 0)}`, false); }
-  const down = (e) => { if (A.state === 'alive' || A.state === 'dark') { hold = true; if (e?.clientX != null && A.state === 'alive') f.hit = [clamp((e.clientX / innerWidth - f.x) * innerWidth / innerHeight / f.h / .75 + .5, .2, .8), clamp((e.clientY / innerHeight - (1 - f.y)) / f.h + .5, .15, .85)]; if (e?.currentTarget === A.btn) f.hit = [.42, .42]; if (isStill()) die('a'); wake(); } };
+  const down = (e) => { if (A.state === 'alive' || A.state === 'dark') { hold = true; if (e?.clientX != null && A.state === 'alive') f.hit = [clamp((e.clientX / innerWidth - f.x) * innerWidth / (S.vh || innerHeight) / f.h / .75 + .5, .2, .8), clamp((e.clientY / (S.vh || innerHeight) - (1 - f.y)) / f.h + .5, .15, .85)]; if (e?.currentTarget === A.btn) f.hit = [.42, .42]; if (isStill()) die('a'); wake(); } };
   A.box.addEventListener('pointerdown', (e) => { if (!e.button && !e.target.closest(quiet)) down(e); });
   A.btn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) down(); } });
   A.btn.addEventListener('keyup', () => { hold = false; }); A.btn.addEventListener('blur', () => { hold = false; }); A.btn.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -123,7 +123,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
 
   /* ---------- the hand, for both ---------- */
   addEventListener('pointermove', (ev) => {
-    const x = ev.clientX / innerWidth * 2 - 1, y = 1 - ev.clientY / innerHeight * 2, d = Math.hypot((x - ptr.x) * innerWidth, (y - ptr.y) * innerHeight) / 2; ptr.x = x; ptr.y = y; watch.hand(Math.min(d, 400));
+    const x = ev.clientX / innerWidth * 2 - 1, y = 1 - ev.clientY / (S.vh || innerHeight) * 2, d = Math.hypot((x - ptr.x) * innerWidth, (y - ptr.y) * (S.vh || innerHeight)) / 2; ptr.x = x; ptr.y = y; watch.hand(Math.min(d, 400));
     stirredB += d; if (stirredB > 7) { stirredB = 0; twitch(true); }
   }, { passive: true });
   if (mine.sun != null) { S.sun = heat(mine.sun); f.flare = mine.flare || 9; }

@@ -13,7 +13,7 @@ npx serve .
 | `index.html` | The page and its English text |
 | `js/vi.js` | Vietnamese text |
 | `js/main.js` | Scroll, scene changes, language, choices, start-up |
-| `js/scenes/` | One file per world: its camera, its shader, its dust |
+| `js/scenes/` | One file per world: its camera, its shader, its dust. `absurd.js` holds the six arguments, whose worlds change with the answer given (`S.picks`) |
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |

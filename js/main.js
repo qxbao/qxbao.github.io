@@ -49,7 +49,7 @@ const EN = {
   'eye.blink1': 'You moved. It blinked.', 'eye.blink2': 'Again. It has more patience than you.', 'eye.blink3': 'It can wait. It has nothing else to do.',
   'eye.v.aaa': 'The child|You believe you are free, you make your own meaning, and you would live it all again. Nietzsche had the same word for this person: a child. Children don’t pay rent yet.', 'eye.v.aab': 'The maker|You are free, you make your own meaning, and once is enough. You will leave something useful behind, and be correcting it on the last evening.', 'eye.v.aba': 'The walker|You ask for no meaning and still want the same road again. Camus would like to know where you bought the shoes.', 'eye.v.abb': 'The guest|Free, no meaning required, and once will do. You came, looked closely and went home. Very polite, as far as the universe is concerned.',
   'eye.v.baa': 'The one who loves fate|You never could have stopped, you still make a meaning, and you want all of it back. He called that amor fati. It is easier to write than to live.', 'eye.v.bab': 'The storyteller|Everything was settled beforehand, and you tell it as your own story anyway, once. Nobody listening needs to know the ending came first.', 'eye.v.bba': 'The clock keeper|No freedom, no meaning, and one more time, please. You are slightly more frightening than this abyss.', 'eye.v.bbb': 'The abyss|No freedom, no meaning, and once is enough. It looked at you and took you for a mirror. And still you scrolled this far.', 'eye.v.x': 'The stranger|You left at least one of the three big questions unanswered: freedom, meaning, living it again. So the eye at the bottom doesn’t know what to call you yet.',
-  'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
+  'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.river': 'by the river', 'place.donkey': 'with the donkey', 'place.room': 'in the sealed room', 'place.arm': 'with the arm', 'place.prison': 'between two prisoners', 'place.machine': 'in front of the machine', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
   'known.gone': 'Erased',
   'back.idol.a': 'You killed a god, and then had to make your own sun.', 'back.idol.b': 'You killed a god by walking past.', 'back.eye.x': 'You held the gaze of the abyss. It still has no name for you.', 'back.eye.y': 'You held the gaze of the abyss. It called you: {x}.',
   ...TALK,
@@ -72,9 +72,10 @@ soundBtn.onclick = async () => {
 
 /* ---------- what the visitor answers ---------- */
 const mine = load();
-const watch = createWatch(), S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
+const PARA = ['river', 'donkey', 'room', 'arm', 'prison', 'machine'];                    // the absurd arguments: each answer changes the world it was given in
+const watch = createWatch(), S = { picks: Object.fromEntries(PARA.map((k) => [k, [0, 0, 0]])), t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
 function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); $$('[data-r]').forEach((p) => { const v = mine[p.dataset.r]; p.hidden = !v; p.textContent = v ? t(`${p.dataset.r}.r${v}`) : ''; }); }
-$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; watch.answer(g.dataset.c, mine[g.dataset.c], b.dataset.v); mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2, !!engine), p.draw(20, !!engine))); wake(); }; });
+$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; watch.answer(g.dataset.c, mine[g.dataset.c], b.dataset.v); mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); wake(); }; });
 function readBack() {
   const out = [], n = mine.hits || 0;
   for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k][0]}`));
@@ -114,7 +115,7 @@ let arguing = false; const godly = () => (arguing && mine.god ? { a: 0, b: 1, c:
 const demos = {
   graph: graph(t, isStill, () => { S.strike = Math.max(S.strike, .5); S.hit = null; nudge(.3); }),
   run: run(t, isStill, (v) => { S.stand = v ?? godly(); wake(); }),
-  kana: kana(t, isStill), map: map(t, () => nudge(.5)), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
+  kana: kana(t, isStill), map: map(t, () => nudge(.5), () => isStill()), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
   flow: gate($('#flow'), t, isStill, () => { sound('choose'); nudge(1); }), posts: gate($('#posts'), t, isStill, () => { sound('key'); nudge(.7); }),
 };
 const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2, !!engine); }); return { ...p, k, on: false }; });
@@ -154,14 +155,13 @@ $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.s
 
 /* ---------- where every scene begins and ends, measured only when the layout changes ---------- */
 const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, at: +el.dataset.at || 0, year: el.dataset.year, age: el.dataset.age, a: 0, b: 1, knee: 1 }));
-const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), stage: el.closest('.act-stage'), on: 0, x: 0, y: 0, w: 0, h: 0 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), stage: el.closest('.act-stage,.para-stage'), on: 0, x: 0, y: 0, w: 0, h: 0 }));
 const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
-let vw = 0, vh = 0, pageH = 1, grip = 60;
+const lvh = $('#tall'); let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
 function measure() {
-  const w = root.clientWidth, h = innerHeight;
-  // phone address bars change the height on every flick: ignore those small steps
-  if (w !== vw || Math.abs(h - vh) > 140) { vw = w; vh = h; }
+  // the tallest the screen gets: a phone's address bar may come and go without anything being measured or drawn again
+  vw = root.clientWidth; vh = S.vh = lvh.offsetHeight || innerHeight;
   S.tall = vh > vw * 1.05;
   pageH = Math.max(1, root.scrollHeight - vh);
   scenes.forEach((s, i) => { const y = top(s.el); s.a = i ? y - vh * .5 : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
@@ -176,8 +176,10 @@ const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
 const canvasEl = $('#world');
+// where the film of an argument stands: not answered, or how long ago which answer was given
+const told = (id) => { const q = S.picks[id]; return !q ? null : !q.v ? .15 : q.v === 'a' ? .33 + Math.min(.26, q[2] * .045) : .65 + Math.min(.30, q[2] * .05); };
 const calm = new Float32Array(16), hush = new Float32Array(4);
-let engine = null, film = null, tint, beat = 0, glideStep = null, last = 0, sy = scrollY, vel = 0, tagged = '', running = false, clock = 6, current = null, asleep = false;
+let engine = null, film = null, tint, beat = 0, glideStep = null, last = 0, sy = scrollY, vel = 0, tagged = '', running = false, clock = 6, current = null, asleep = false, asked = '';
 const ask = (f) => { glideStep = f; wake(); };
 const wake = () => { if (!beat) beat = requestAnimationFrame(tick); };
 const ptr = { x: 0, y: 0, lx: null, ly: null };
@@ -207,22 +209,24 @@ function tick(now) {
   const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; }
   else { S.mx = S.my = 0; }
-  watch.at(me.id, dt); watch.road(y, vh); acts.step(still ? 0 : dt, vw, innerHeight, me.id);
-  if (audio?.on) audio.set({ scene: me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
+  watch.at(me.id, dt); watch.road(y, vh); acts.step(still ? 0 : dt, vw, vh, me.id);
+  for (const k of PARA) { const q = S.picks[k], v = mine[k], g = still ? 1 : 1 - Math.exp(-dt * 1.5); if (q.v !== v) { q.v = v; q[2] = 0; } if (v) q[2] = still ? 6 : Math.min(60, q[2] + dt); q[0] += ((v === 'a' ? 1 : 0) - q[0]) * g; q[1] += ((v === 'b' ? 1 : 0) - q[1]) * g; }
+  if (S.picks[me.id] && asked !== me.id) watch.ask(me.id); asked = me.id;
+  if (audio?.on) audio.set({ scene: S.picks[me.id] ? 'rope' : me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
   // whoever is demonstrating decides where the camera stands, and lets go of it slowly
   const w = 1 - Math.exp(-dt * 3.4); if (still) { S.godw = S.stand == null ? 0 : 1; S.god = S.stand ?? S.god; } else { S.godw = (S.godw || 0) + ((S.stand == null ? 0 : 1) - (S.godw || 0)) * w; if (S.stand != null) S.god = (S.god || 0) + (S.stand - (S.god || 0)) * w; }
   // whoever is talking, and every piece of glass on the screen
-  const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, innerHeight, S.mx, S.my));
-  if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += (1 - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / innerHeight + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / innerHeight, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
+  const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, vh, S.mx, S.my));
+  if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += (1 - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / vh + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / vh, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
   if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
   // the small people beside the thought experiments: from their drawing's own measure to the screen's
-  const folks = []; folks.rooms = []; for (const d of plays) if (d.on && (d.people.length || d.busts.length)) { const r = d.canvas.getBoundingClientRect(), k = r.width / 520 / innerHeight, near = clamp(1.7 - Math.abs((r.top + r.height / 2) / innerHeight - .5) * 2.4); for (const o of d.busts) people.push({ ...o, x: (r.left + o.x * r.width / 520) / vw, y: 1 - (r.top + o.y * r.width / 520) / innerHeight, h: o.h * k, gain: o.gain * near }); folks.rooms.push([(r.left + r.width / 2) / vw, 1 - (r.top + r.height / 2) / innerHeight, r.height / innerHeight * 1.12, near]); for (const o of d.people) folks.push({ ...o, a: (o.a ?? 1) * 1.1, x: r.left / innerHeight + o.x * k, y: 1 - r.top / innerHeight - o.y * k, s: o.s * k, wet: o.wet == null ? -9 : 1 - r.top / innerHeight - o.wet * k }); }
-  const glass = panes(vw, innerHeight, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
+  const folks = []; folks.rooms = []; for (const d of plays) if (d.on && d.people.length) { const r = d.canvas.getBoundingClientRect(), k = r.width / 520 / vh, near = clamp(1.7 - Math.abs((r.top + r.height / 2) / vh - .5) * 2.4); folks.rooms.push([(r.left + r.width / 2) / vw, 1 - (r.top + r.height / 2) / vh, r.height / vh * 1.12, near]); for (const o of d.people) folks.push({ ...o, a: (o.a ?? 1) * 1.1, x: r.left / vh + o.x * k, y: 1 - r.top / vh - o.y * k, s: o.s * k, wet: o.wet == null ? -9 : 1 - r.top / vh - o.wet * k }); }
+  const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
   let drawn = true;
-  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, S.tall ? Math.max(vh, innerHeight) : vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, folks });
-  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: acts.film(a.id) ?? clamp(within(a, sy)), pb: b ? acts.film(b.id) ?? clamp(within(b, sy)) : 0, t: S.t, sun: a.id === 'god' && !b ? S.idol : null, heat: S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
+  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, folks });
+  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: acts.film(a.id) ?? told(a.id) ?? clamp(within(a, sy)), pb: b ? acts.film(b.id) ?? told(b.id) ?? clamp(within(b, sy)) : 0, t: S.t, sun: a.id === 'god' && !b ? S.idol : null, heat: S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
   running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
@@ -242,16 +246,15 @@ const letGo = glide(() => isStill() || bar.classList.contains('open') || $('#bri
 addEventListener('pointermove', (e) => {
   ptr.seen = true;
   if (isStill()) return;
-  ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / innerHeight * 2, -1, 1);
-  if (engine && ptr.lx != null && e.pointerType !== 'touch') { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, (S.act || 0) + (Math.abs(dx) + Math.abs(dy)) * 12); if (Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(e.clientX / vw, 1 - e.clientY / innerHeight, dx * 5, dy * 5); }
+  ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / vh * 2, -1, 1);
+  if (engine && ptr.lx != null && e.pointerType !== 'touch') { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, (S.act || 0) + (Math.abs(dx) + Math.abs(dy)) * 12); if (Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(e.clientX / vw, 1 - e.clientY / vh, dx * 5, dy * 5); }
   ptr.lx = e.clientX; ptr.ly = e.clientY;
-  if (scenes[current]?.id === 'void') demos.map.lamp(e.clientX, e.clientY);
 }, { passive: true });
 const quiet = 'a,button,input,textarea,label,.slider,.reel,dialog,.bar';
 addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') { ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / innerHeight * 2, -1, 1); }
+  if (e.pointerType === 'touch') { ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / vh * 2, -1, 1); }
   if (e.button || e.target.closest(quiet)) return;
-  const me = scenes[current ?? 0], x = e.clientX / vw, y = 1 - e.clientY / innerHeight;
+  const me = scenes[current ?? 0], x = e.clientX / vw, y = 1 - e.clientY / vh;
   if (me.id === 'hammer' && within(me, sy) < .5) { S.strike = 1; S.hits++; S.hit = [(x - .5) * 7, 2.7 + (y - .5) * 5.5]; mine.hits = (mine.hits || 0) + 1; save(mine); readBack(); sound('hammer'); }
   else if (me.id === 'turin') sound('horse'); else if (me.id === 'rocken') sound('glass');
   if (engine && !isStill()) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; engine.stroke(x + Math.cos(a) * .035, y + Math.sin(a) * .05, Math.cos(a) * .55, Math.sin(a) * .55, .004); }
@@ -319,7 +322,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
 const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
-['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
+['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts', 'map'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
 reel.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } });

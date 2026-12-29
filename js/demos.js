@@ -247,28 +247,42 @@ export const USED = {
   'OAuth 2.0': ['@id', 'qxbao.dev'],
 };
 const PLACES = ['bgraph', 'bint', 'C’est la vie', 'qxbao.dev', '@id', '@erp', '@brand', '@engine', '@mkt', 'babayaga', 'InstaSnap', 'qxprob', 'qldt-hanu-mcp', 'MMA AI', 'VirtualX', 'GA-Webapp'];
-export function map(t, world) {
-  const root = $('#map'), svg = $('.wires', root), techs = $('.techs', root), uses = $('.uses', root);
-  const B = {}, P = {};
-  let on = 'Go';
-  for (const k of Object.keys(USED)) { const b = el('button', '', k); b.type = 'button'; techs.append(b); B[k] = b; b.onclick = b.onfocus = b.onpointerenter = () => pick(k); }
-  for (const p of PLACES) { const li = el('li'); uses.append(li); P[p] = li; }
-  let spots = [];
-  /* the lantern: words near the pointer burn, the rest are embers */
-  function lamp(x, y) { if (!spots.length) return; const r = root.getBoundingClientRect(); for (const s of spots) { const d = Math.hypot(x - r.left - s.x, y - r.top - s.y); const v = Math.max(0, 1 - d / 300).toFixed(2); if (v !== s.v) { s.v = v; s.e.style.setProperty('--n', v); } } }
-  const label = () => { for (const p of PLACES) P[p].textContent = p[0] === '@' ? t(`map.${p.slice(1)}`) : p; };
-  function pick(k) { if (k !== on) { on = k; world(); draw(); } }
-  function draw() {
-    svg.replaceChildren();
-    spots = [...Object.values(B), ...Object.values(P)].map((e) => { const b = box(e, root); return { e, x: (b.l + b.r) / 2, y: b.m, v: '' }; });
-    for (const [k, b] of Object.entries(B)) b.setAttribute('aria-pressed', String(k === on));
-    for (const [p, li] of Object.entries(P)) li.classList.toggle('hot', USED[on].includes(p));
-    if (getComputedStyle(svg).display === 'none') return;
-    // threads leave the word itself, run in the gap under its row and only then part, so they never cross another word
-    const b = B[on].getBoundingClientRect(), r = root.getBoundingClientRect(), y = b.bottom - r.top + 5, x = techs.getBoundingClientRect().right - r.left + 12, run = document.createElementNS(NS, 'path');
-    run.setAttribute('d', `M${b.left - r.left} ${y}H${x}`); run.setAttribute('pathLength', '1'); run.setAttribute('class', 'hot'); svg.append(run);
-    USED[on].forEach((p, n) => { const q = box(P[p], root); wire(svg, [x, y], [q.l - 6, q.m], true, n * .05); });
+/* what I am made of: the words wind down one strand, dust down the other; the chosen one comes round to the front and lets go of threads to where it was used */
+export function map(t, world, isStill) {
+  const root = $('#map'), cv = $('.strand', root), techs = $('.techs', root), uses = $('.uses', root), c = cv.getContext('2d'), names = Object.keys(USED), N = names.length, TURN = .62;
+  const B = names.map((k) => { const b = el('button', '', k); b.type = 'button'; b.onclick = b.onfocus = () => { touched = true; pick(k); }; techs.append(b); return b; }), L = Object.fromEntries(PLACES.map((p) => { const li = el('li'); uses.append(li); return [p, li]; }));
+  let on = 'Go', touched = false, W = 0, H = 0, row = 31, R = 100, X = 0, dpr = 1, rot = 0, want = 0, beat = 0, last = 0, clock = 4, since = 0, lead = 0, uy = 0, seen = [], hold = 0;
+  const label = () => { for (const p of PLACES) L[p].textContent = p[0] === '@' ? t(`map.${p.slice(1)}`) : p; };
+  const at = (i, off = 0) => { const a = i * TURN + rot + off, z = Math.sin(a); return [X + Math.cos(a) * R, (i + .5) * row, z]; };
+  function pick(k) {
+    on = k; since = 0; const i = names.indexOf(k); B.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); seen = USED[k];
+    let n = 0; for (const p of PLACES) { const hot = seen.includes(p); L[p].classList.toggle('hot', hot); L[p].style.setProperty('--d', `${.12 + n * .07}s`); if (hot) { uses.append(L[p]); n++; } }
+    // the nearest turn that brings it to the front
+    const a = Math.PI * .5 - i * TURN; want = a + Math.round((rot - a) / 6.2832) * 6.2832; hold = 1; if (W) world(); if (!beat) paint(0);
   }
-  label();
-  return { draw, label, lamp };
+  function size() {
+    W = root.clientWidth; H = root.clientHeight; row = techs.clientHeight / N; const w = techs.clientWidth; R = Math.min(230, w * .36); X = w * .5; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
+  }
+  function paint(dt) {
+    if (!W) return; clock += dt; since += dt; const still = isStill();
+    if (still) { rot = want; lead = 1; } else { hold *= Math.exp(-dt * (touched ? .02 : .16)); rot += (want + .22 * Math.sin(clock * .5) - rot) * (1 - Math.exp(-dt * 3.2)); lead = 1 - Math.exp(-since * 2.4); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+    // two strands of grains and the steps between them
+    for (let i = 0; i < 5200; i++) { const h = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, g = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1, s = i % 5, q = ((h * N + clock * .10 * (s === 4 ? 0 : 1)) % N) - .5; let x, y, z;
+      if (s === 4) { const k = Math.floor(h * N), a = at(k), b = at(k, Math.PI); x = a[0] + (b[0] - a[0]) * g; y = a[1]; z = a[2] + (b[2] - a[2]) * g; } else { [x, y, z] = at(q, s < 2 ? 0 : Math.PI); const w = (g - .5) ** 3 * 8; x += w * 22 * (1 + z * .4); y += Math.sin(i + clock) * 4 + w * 9; }
+      const d = (z + 1) / 2; c.globalAlpha = (s === 4 ? .34 : .95) * (.14 + d * d); c.fillStyle = s < 2 ? '#ffc27a' : s === 4 ? '#ffd9b0' : i % 3 ? '#8f7bff' : '#ff6fae'; const k = .8 + d * 1.3; c.fillRect(x, y, k, k); }
+    const i = names.indexOf(on), a = at(i), b = at(i, Math.PI); line(c, [a.slice(0, 2), b.slice(0, 2)], '#ffcf8a', 1.4, .8);
+    B.forEach((e, j) => { const [x, y, z] = at(j), d = (z + 1) / 2, me = j === i; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y - row / 2).toFixed(1)}px,0) translateX(-50%) scale(${(me ? 1.22 : .70 + d * .34).toFixed(3)})`; e.style.opacity = me ? 1 : (.26 + .74 * d * d).toFixed(3); e.style.zIndex = me ? 9 : Math.round(d * 8); });
+    // the threads, and the list at the height of its word
+    const uh = uses.offsetHeight, to = Math.max(0, Math.min(H - uh, a[1] - uh / 2)); uy = dt && !still ? uy + (to - uy) * (1 - Math.exp(-dt * 6)) : to; uses.style.transform = `translate3d(0,${uy.toFixed(1)}px,0)`;
+    const x0 = a[0] + B[i].offsetWidth * .61, ul = uses.offsetLeft;
+    seen.forEach((p, n) => { const e = L[p], y1 = uy + e.offsetTop + e.offsetHeight / 2, x1 = ul - 10, q = Math.min(1, Math.max(0, lead * 1.5 - n * .07)), P = [], mx = (x0 + x1) / 2; if (q <= 0) return; for (let k = 0; k <= 28; k++) { const u = k / 28 * q, v = 1 - u; P.push([v * v * v * x0 + 3 * v * v * u * mx + 3 * v * u * u * mx + u * u * u * x1, v * v * v * a[1] + 3 * v * v * u * a[1] + 3 * v * u * u * y1 + u * u * u * y1 + Math.sin(u * 9 + clock * 2 + n) * 3 * Math.sin(u * Math.PI)]); }
+      line(c, P, '#ffb866', 1.2, .75); const f = P[Math.floor(((clock * .45 + n * .17) % 1) * (P.length - 1))]; glow(c, f[0], f[1], 9, '#fff2d8', .9); if (q >= 1) glow(c, x1, y1, 12, '#ffb866', .8); });
+    glow(c, a[0], a[1], 90, '#ff9a4a', .20);
+    // left alone, it goes on choosing
+    if (dt && !touched && since > 3.6) pick(names[(i + 7) % N]);
+  }
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; paint(dt); if (live_) beat = requestAnimationFrame(step); }; let live_ = false;
+  label(); pick(on); rot = want;
+  return { draw() { size(); paint(0); }, label, play() { live_ = true; size(); if (isStill()) return paint(0); if (!beat) { last = performance.now(); beat = requestAnimationFrame(step); } }, stop() { live_ = false; cancelAnimationFrame(beat); beat = 0; } };
 }

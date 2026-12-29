@@ -190,7 +190,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     pass(pr.COMPOSE, T.h[1 - hcur], { uS: src.t, uDust: T.dust.t, uBloom: T.d[0].t, uPrev: T.h[hcur].t, uSmear: F.s[0].t, uNoise: noise, uRes: [W, H], uLens: [l.focus || 1, (l.focus ? l.lens ?? .05 : 0)], uGlow: .16 * l.bloom, uEcho: Math.min(.93, l.echo * (dt > 0 ? 1.25 : 0)), uExpo: l.expo, uWarm: l.warm, uVel: vel, uT: s.t, uFlash: l.flash || 0, uTrip: l.trip || 0, 'uCalm[0]': calm, uHush: hush, uPull: vel * .10, 'uVeil[0]': VEIL }); hcur = 1 - hcur;
     pass(pr.SCREEN, null, { uS: T.h[hcur].t, uMem: mem.t, uMemN: memo.length, uNoise: noise, uRes: [canvas.width, canvas.height], uSrc: [W, H], uT: s.t, uCrack: l.crack || 0, 'uCalm[0]': calm, uHush: hush, 'uPane[0]': glass?.at || CLEAR, 'uPaneK[0]': glass?.how || CLEAR, uPtr: glass?.ptr || [.5, 2], uFace: S.idol && s.idol ? [s.idol.x, s.idol.y] : people?.length ? [people[0].x, people[0].y] : [.8, .6], uTint: tint, uPx: canvas.width / css[0], uSoft: T.d[1].t, uGrain: .022, uVig: l.vig ?? .42 });
     // keep a small picture of every place, for the day they all come back at once
-    if (!mixed && p > .3 && p < .6 && !memo.includes(id) && id !== 'turin') { const k = memo.length; memo.push(id); on(mem); gl.viewport((k % 4) * 256, Math.floor(k / 4) * 256, 256, 256); pr.COPY.use({ uS: T.h[hcur].t }); quad(); }
+    if (!mixed && p > .3 && p < .6 && !memo.includes(id) && id !== 'turin' && !S.quiet && memo.length < 12) { const k = memo.length; memo.push(id); on(mem); gl.viewport((k % 4) * 256, Math.floor(k / 4) * 256, 256, 256); pr.COPY.use({ uS: T.h[hcur].t }); quad(); }
     if (query) { gl.endQuery(clock.TIME_ELAPSED_EXT); wait.push(query); query = null; }
     measure(gap); return true;
   }

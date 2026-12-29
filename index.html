@@ -30,7 +30,7 @@
 <body>
 <div class="load" aria-hidden="true"><i></i></div>
 <a class="skip" href="#h-cave" data-t="skip">Skip to experience</a>
-<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="world" aria-hidden="true"></canvas><i id="tall" aria-hidden="true"></i>
 
 <header class="bar">
   <a class="mark" href="#top" aria-label="qxbao, back to top">qxbao</a>
@@ -220,7 +220,7 @@
     <p class="bridge" data-calm data-t="stack.br">No meaning so far. This is what the lantern does find.</p>
     <h3 data-t="stack.h">What I use, and where</h3>
     <div class="map" id="map" data-calm=".95">
-      <svg class="wires" aria-hidden="true"></svg>
+      <canvas class="strand" aria-hidden="true"></canvas>
       <div class="techs" role="group" aria-label="Technologies" data-ta="stack.aria"></div>
       <ul class="uses" aria-live="polite"></ul>
     </div>
@@ -235,39 +235,66 @@
     <h2 id="h-rope" data-t="rope.h">Six absurd arguments, all hard to refute</h2>
     <p data-t="rope.p">You are on a rope. Don’t look for the ground, and answer quickly.</p>
   </div></div>
+</section>
 
-  <ol class="show">
-    <li class="ex"><canvas class="play" data-play="river" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="river.h">The river</h3><p data-t="river.p">You step in twice. Heraclitus says neither the river nor you came back.</p>
-      <p class="opts" role="group" data-c="river" aria-label="The river" data-ta="river.h"><button type="button" data-v="a" data-t="river.a">Same river</button><button type="button" data-v="b" data-t="river.b">New river</button></p>
-      <p class="reply" data-r="river" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/qxbao/insta-snap">InstaSnap</a> <span data-t="more.insta">Browser extension that tracks follower changes and stores only the differences. On the Chrome and Firefox stores.</span> <i>TypeScript, Vue</i></p></div></li>
-    <li class="ex"><canvas class="play" data-play="donkey" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="donkey.h">The donkey</h3><p data-t="donkey.p">Two identical bales of hay, equally far away. A perfectly rational donkey has no reason to pick one, so it starves.</p>
-      <p class="opts" role="group" data-c="donkey" aria-label="The donkey" data-ta="donkey.h"><button type="button" data-v="a" data-t="donkey.a">Go left</button><button type="button" data-v="b" data-t="donkey.b">Go right</button></p>
-      <p class="reply" data-r="donkey" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/qxbao/babayaga">babayaga</a> <span data-t="more.baba">Inference engine and server for small decision models, on CPU, CUDA and WebGPU, checked against the Python original.</span> <i>Rust</i></p></div></li>
-    <li class="ex"><canvas class="play" data-play="room" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="room.h">The sealed room</h3><p data-t="room.p">The man inside answers every letter in perfect Chinese by following a rule book. He doesn’t know a word of it. Searle asks if anything in there understands.</p>
-      <p class="opts" role="group" data-c="room" aria-label="The sealed room" data-ta="room.h"><button type="button" data-v="a" data-t="room.a">Something does</button><button type="button" data-v="b" data-t="room.b">Nothing does</button></p>
-      <p class="reply" data-r="room" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/qxbao/qldt-hanu-mcp">qldt-hanu-mcp</a> <span data-t="more.mcp">Lets an AI assistant talk to Hanoi University’s student portal.</span> <i>TypeScript, MCP</i></p></div></li>
-    <li class="ex"><canvas class="play" data-play="arm" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="arm.h">The arm</h3><p data-t="arm.p">My arm goes up. I raise my arm. Wittgenstein asks what is left when you subtract the first from the second.</p>
-      <p class="opts" role="group" data-c="arm" aria-label="The arm" data-ta="arm.h"><button type="button" data-v="a" data-t="arm.a">Me</button><button type="button" data-v="b" data-t="arm.b">Nothing</button></p>
-      <p class="reply" data-r="arm" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/qxbao/mma_ai">MMA AI</a> <span data-t="more.mma">Trains a simulated elbow to move its own muscles, with 3D playback.</span> <i>Python, MuJoCo</i></p></div></li>
-    <li class="ex"><canvas class="play" data-play="prison" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="prison.h">The two prisoners</h3><p data-t="prison.p">If both stay silent, both do well. Whatever the other does, talking pays you more. So two sensible people ruin each other.</p>
-      <p class="opts" role="group" data-c="prison" aria-label="The two prisoners" data-ta="prison.h"><button type="button" data-v="a" data-t="prison.a">Stay silent</button><button type="button" data-v="b" data-t="prison.b">Talk</button></p>
-      <p class="reply" data-r="prison" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/FitHanuSpecialSubject/GA-Webapp">GA-Webapp</a> <span data-t="more.ga">University team project: a web app for stable matching and game theory problems.</span> <i>React</i></p></div></li>
-    <li class="ex"><canvas class="play" data-play="machine" aria-hidden="true"></canvas>
-      <div data-calm><h3 data-t="machine.h">The machine</h3><p data-t="machine.p">Nozick offers you a tank that feels like the best possible life. You would never know it wasn’t real.</p>
-      <p class="opts" role="group" data-c="machine" aria-label="The machine" data-ta="machine.h"><button type="button" data-v="a" data-t="machine.a">Plug in</button><button type="button" data-v="b" data-t="machine.b">Stay out</button></p>
-      <p class="reply" data-r="machine" aria-live="polite" hidden></p>
-      <p class="work"><a href="https://github.com/qxbao/virtual-exchange">VirtualX</a> <span data-t="more.vx">Practice crypto trading in real time.</span> <i>Next.js, MySQL</i></p></div></li>
-  </ol>
+<section class="scene para" data-scene="river" data-year="1883" data-age="38" aria-labelledby="h-river">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-river" data-t="river.h">The river</h3>
+    <p data-t="river.p">You step in twice. Heraclitus says neither the river nor you came back.</p>
+    <p class="opts" role="group" data-c="river" aria-label="The river" data-ta="river.h"><button type="button" data-v="a" data-t="river.a">Same river</button><button type="button" data-v="b" data-t="river.b">New river</button></p>
+    <p class="reply" data-r="river" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/qxbao/insta-snap">InstaSnap</a> <span data-t="more.insta">Browser extension that tracks follower changes and stores only the differences. On the Chrome and Firefox stores.</span> <i>TypeScript, Vue</i></p>
+  </div></div></div>
+</section>
+
+<section class="scene para" data-scene="donkey" data-year="1883" data-age="38" aria-labelledby="h-donkey">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-donkey" data-t="donkey.h">The donkey</h3>
+    <p data-t="donkey.p">Two identical bales of hay, equally far away. A perfectly rational donkey has no reason to pick one, so it starves.</p>
+    <p class="opts" role="group" data-c="donkey" aria-label="The donkey" data-ta="donkey.h"><button type="button" data-v="a" data-t="donkey.a">Go left</button><button type="button" data-v="b" data-t="donkey.b">Go right</button></p>
+    <p class="reply" data-r="donkey" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/qxbao/babayaga">babayaga</a> <span data-t="more.baba">Inference engine and server for small decision models, on CPU, CUDA and WebGPU, checked against the Python original.</span> <i>Rust</i></p>
+  </div></div></div>
+</section>
+
+<section class="scene para" data-scene="room" data-year="1883" data-age="38" aria-labelledby="h-room">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-room" data-t="room.h">The sealed room</h3>
+    <p data-t="room.p">The man inside answers every letter in perfect Chinese by following a rule book. He doesn’t know a word of it. Searle asks if anything in there understands.</p>
+    <p class="opts" role="group" data-c="room" aria-label="The sealed room" data-ta="room.h"><button type="button" data-v="a" data-t="room.a">Something does</button><button type="button" data-v="b" data-t="room.b">Nothing does</button></p>
+    <p class="reply" data-r="room" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/qxbao/qldt-hanu-mcp">qldt-hanu-mcp</a> <span data-t="more.mcp">Lets an AI assistant talk to Hanoi University’s student portal.</span> <i>TypeScript, MCP</i></p>
+  </div></div></div>
+</section>
+
+<section class="scene para" data-scene="arm" data-year="1883" data-age="38" aria-labelledby="h-arm">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-arm" data-t="arm.h">The arm</h3>
+    <p data-t="arm.p">My arm goes up. I raise my arm. Wittgenstein asks what is left when you subtract the first from the second.</p>
+    <p class="opts" role="group" data-c="arm" aria-label="The arm" data-ta="arm.h"><button type="button" data-v="a" data-t="arm.a">Me</button><button type="button" data-v="b" data-t="arm.b">Nothing</button></p>
+    <p class="reply" data-r="arm" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/qxbao/mma_ai">MMA AI</a> <span data-t="more.mma">Trains a simulated elbow to move its own muscles, with 3D playback.</span> <i>Python, MuJoCo</i></p>
+  </div></div></div>
+</section>
+
+<section class="scene para" data-scene="prison" data-year="1883" data-age="38" aria-labelledby="h-prison">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-prison" data-t="prison.h">The two prisoners</h3>
+    <p data-t="prison.p">If both stay silent, both do well. Whatever the other does, talking pays you more. So two sensible people ruin each other.</p>
+    <p class="opts" role="group" data-c="prison" aria-label="The two prisoners" data-ta="prison.h"><button type="button" data-v="a" data-t="prison.a">Stay silent</button><button type="button" data-v="b" data-t="prison.b">Talk</button></p>
+    <p class="reply" data-r="prison" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/FitHanuSpecialSubject/GA-Webapp">GA-Webapp</a> <span data-t="more.ga">University team project: a web app for stable matching and game theory problems.</span> <i>React</i></p>
+  </div></div></div>
+</section>
+
+<section class="scene para" data-scene="machine" data-year="1883" data-age="38" aria-labelledby="h-machine">
+  <div class="run"><div class="para-stage"><div class="para-text" data-calm=".86">
+    <h3 id="h-machine" data-t="machine.h">The machine</h3>
+    <p data-t="machine.p">Nozick offers you a tank that feels like the best possible life. You would never know it wasn’t real.</p>
+    <p class="opts" role="group" data-c="machine" aria-label="The machine" data-ta="machine.h"><button type="button" data-v="a" data-t="machine.a">Plug in</button><button type="button" data-v="b" data-t="machine.b">Stay out</button></p>
+    <p class="reply" data-r="machine" aria-live="polite" hidden></p>
+    <p class="work"><a href="https://github.com/qxbao/virtual-exchange">VirtualX</a> <span data-t="more.vx">Practice crypto trading in real time.</span> <i>Next.js, MySQL</i></p>
+  </div></div></div>
   <div class="egg"><div class="who"></div><button class="btn ghost" type="button" aria-expanded="false" aria-controls="egg" data-t="egg.l">A plucked chicken</button><p id="egg" hidden data-t="egg.p">Plato defined man as a two-legged animal without feathers. Diogenes plucked a chicken: “Here is Plato’s man.”</p></div>
 </section>
 
