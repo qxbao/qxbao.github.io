@@ -79,6 +79,7 @@ html:not(.js) .load{display:none}
 [data-scene=hammer]{--lit:#ffa877;--slab:18,18,28;--w:270}
 [data-scene=turin]{--lit:#86dcff;--slab:8,14,22;--w:210}
 [data-scene=white]{--lit:#ffc98a;--slab:9,9,14;--w:170}
+[data-scene=shadow]{--lit:#ffc27a;--slab:10,8,18;--w:440}[data-scene=snake]{--lit:#ff8f8a;--slab:18,6,10;--w:320}[data-scene=trial]{--lit:#ffc06a;--slab:14,9,8;--w:260}[data-scene=letters]{--lit:#ffbf72;--slab:12,8,8;--w:200}[data-scene=demon]{--lit:#c3d2ff;--slab:6,6,12;--w:180}
 .hero{position:relative;height:100svh;min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding-bottom:clamp(36px,7vh,84px);text-shadow:0 0 24px #0b0710,0 0 6px rgba(11,7,16,.8)}
 .hero h1{font:800 clamp(56px,10vw,150px)/.92 var(--head)}
 .lit .hero h1,.filmed .hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -129,6 +130,21 @@ html:not(.optic):not(.dull) .pane::after{background-color:rgba(8,7,13,.80)}
 #idol .chat{min-height:0;margin:0;padding:26px 34px 28px;display:grid;gap:12px;transition:opacity .3s}#idol .chat{max-width:25em}#idol .chat:has(.they:empty){opacity:0}#idol .they{min-height:1.34em}#idol .name{font:var(--w) clamp(26px,2.1vw,36px)/1 var(--head);color:var(--lit)}
 #idol .mute .they{font:var(--w) clamp(28px,2.7vw,46px)/1.12 var(--head)}
 #strike{touch-action:none;user-select:none;-webkit-user-select:none}#strike .tx::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;background:var(--lit);transform:scaleX(var(--hold,0));transform-origin:0 50%;box-shadow:0 0 12px var(--lit)}
+/* the five that are played: the question steps back, and a table with a voice, a toy and some answers takes its place */
+.play-run{height:270svh}.game{isolation:isolate}.game>:is(.act-text,.table){grid-area:1/1}.game .act-text{transition:opacity .7s,visibility .7s}.game:not([data-state=wait]) .act-text{opacity:0;visibility:hidden}.game:not([data-state=wait]) .act-text h2{transform:translate3d(-3vw,-9vh,0) rotate(-3deg);filter:blur(9px)}
+.pad{display:none}.game[data-state=play]>.pad{display:block;position:absolute;z-index:-1;inset:0 0 52%;touch-action:none}
+.table{width:min(620px,44vw);padding-bottom:clamp(40px,9vh,100px);display:grid;gap:clamp(12px,1.9vh,20px);justify-items:start;opacity:0;visibility:hidden;transition:opacity .9s .15s,visibility .9s .15s;text-shadow:0 0 24px #000,0 0 7px #000}.game:not([data-state=wait]) .table{opacity:1;visibility:visible}
+.table h3{display:none;font-size:clamp(42px,4.7vw,84px);line-height:.98;color:var(--lit);text-wrap:balance}.game[data-state=told] .table h3{display:block}
+.table .name{font:var(--w) clamp(28px,2.4vw,42px)/1 var(--head);color:var(--lit)}.table .said{position:relative;font-size:clamp(21px,1.72vw,28px);line-height:1.36;min-height:2.7em;max-width:31em;text-wrap:pretty}
+.table .opts{margin-top:2px}.table .tool{width:100%}.table .tool:empty{display:none}.table .btn{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.table .btn .tx{position:relative}#demon .table .btn .tx::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;background:var(--lit);transform:scaleX(var(--hold,0));transform-origin:0 50%;box-shadow:0 0 12px var(--lit)}
+/* the wave on its way to the mark, for whoever would rather watch a line than a throat */
+.pulse{--n:0;position:relative;height:30px;max-width:420px;background:linear-gradient(var(--lit),var(--lit)) 0 50%/100% 1px no-repeat;opacity:.95}.pulse::before{content:"";position:absolute;left:0;top:calc(50% - 1px);height:2px;width:calc(var(--n)*80.6%);background:#ff3a44;box-shadow:0 0 12px #ff3a44;transition:width .5s var(--out)}.pulse i{position:absolute;left:80.6%;top:2px;bottom:2px;width:2px;background:#ff5a60;box-shadow:0 0 14px #ff3a44}.pulse b{position:absolute;inset:0;pointer-events:none}.pulse b::before{content:"";position:absolute;left:-7px;top:8px;width:14px;height:14px;border-radius:50%;border:1.5px solid #fff4e2;box-shadow:0 0 14px #fff4e2,inset 0 0 6px #fff4e2}
+/* a sentence made of three wheels */
+.wheels{display:grid;justify-items:start;gap:4px;perspective:600px}.wheels button{padding:5px 0 7px;font:var(--w) clamp(27px,2.6vw,46px)/1.08 var(--head);color:var(--text);text-align:left;text-shadow:inherit;background:linear-gradient(90deg,var(--lit),transparent) 0 100%/100% 1px no-repeat;transition:color .25s}.wheels button:is(:hover,:focus-visible){color:var(--lit)}.wheels .roll{animation:roll .45s var(--out)}@keyframes roll{from{transform:rotateX(-80deg);opacity:0}}
+/* a letter, line by line; a held line glows, and its thread runs out */
+.letter,.sent{display:grid;gap:2px;justify-items:start;font:var(--w) clamp(25px,2.35vw,41px)/1.16 var(--head)}.letter button{--grip:0;position:relative;padding:6px 0 9px;font:inherit;text-align:left;color:rgba(239,230,214,.72);text-shadow:inherit;transition:color .4s,text-shadow .4s;touch-action:manipulation}.letter button::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1.5px;background:var(--lit);transform:scaleX(var(--grip));transform-origin:0 50%;opacity:0}.letter button:hover{color:var(--text)}.letter button[aria-pressed=true]{color:#fff3dd;text-shadow:0 0 22px var(--lit),0 0 6px #000}.letter button[aria-pressed=true]::after{opacity:1;box-shadow:0 0 10px var(--lit)}.sent{padding:2px 0 8px;color:#f3e3c8}.sent span{padding:3px 0}
+.game[data-state=told] .sent{font-size:clamp(20px,1.55vw,27px)}
 /* when He falls, the question loses its footing too */
 #idol:not([data-state=alive]) h2{opacity:0;filter:blur(12px);transform:translate3d(-6vw,-22vh,0) rotate(-17deg)}#idol:not([data-state=alive]) .act-text>p:not(.opts){opacity:0;transform:translate3d(9vw,16vh,0) rotate(24deg)}
 #idol[data-state=dying] .chat{opacity:0}#idol[data-state=dying] .opts,#idol[data-state=lit] .opts{opacity:0;visibility:hidden}
@@ -260,6 +276,7 @@ html.still .ask .wd,html.still .ask p{opacity:1;filter:none;transform:none}html.
   .back,.last,.hello,.turn{max-width:none}
   .talk{grid-template-columns:minmax(0,1fr);min-height:0;gap:0}.who{order:0;height:58svh;margin:0}.chat{margin:0}.talk.on .who{height:36svh}
   .egg{grid-template-columns:minmax(0,1fr);justify-items:center}.egg .who{grid-column:1;width:100%;height:50svh}.egg button{grid-column:1}#egg{grid-row:3;justify-self:center;margin-top:18px}
+  .table{width:100%;padding-bottom:max(24px,3.4svh);gap:9px}.table .said{font-size:19px;min-height:2.7em}.table .name{font-size:26px}.table h3{font-size:clamp(34px,9vw,48px)}.wheels button{font-size:25px}.letter{font-size:23px}.pad{bottom:56%!important}
   .act-text{max-width:none;padding-bottom:max(28px,4svh);gap:14px}.act-text h2{font-size:clamp(34px,9.4vw,52px)}#idol .chat{padding:20px 22px 22px}#idol .they{font-size:20px}#idol .mute .they{font-size:27px}.gaze{font-size:23px;width:9.6em}
   .para-stage{align-items:end;justify-items:start!important;padding-bottom:max(22px,3svh)}.para-text{max-width:none;gap:10px;font-size:18px;line-height:1.36}.para-text h3{font-size:clamp(40px,11vw,60px)}.para-text .work{font-size:15px;margin-top:4px;padding-top:10px}
   .play{width:min(100%,44svh)}.copy{max-width:none}

@@ -5,6 +5,8 @@ import { button, pane, panes, words as label } from './glass.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
 import { createActs, createWatch } from './acts.js';
+import { createGames } from './games.js';
+import { EN as PLAYED } from './lines-play.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -52,7 +54,7 @@ const EN = {
   'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.river': 'by the river', 'place.donkey': 'with the donkey', 'place.room': 'in the sealed room', 'place.arm': 'with the arm', 'place.prison': 'between two prisoners', 'place.machine': 'in front of the machine', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
   'known.gone': 'Erased',
   'back.idol.a': 'You killed a god, and then had to make your own sun.', 'back.idol.b': 'You killed a god by walking past.', 'back.eye.x': 'You held the gaze of the abyss. It still has no name for you.', 'back.eye.y': 'You held the gaze of the abyss. It called you: {x}.',
-  ...TALK,
+  ...TALK, ...PLAYED,
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent || EN[e.dataset.t]; });
 $$('[data-ta]').forEach((e) => { EN[e.dataset.ta] ??= e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
@@ -84,6 +86,9 @@ function readBack() {
   if (mine.donkey) out.push(t('back.donkey'));
   if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
+  for (const k of ['shadow', 'snake']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`));
+  if (mine.trial) out.push(t('back.trial').replace('{n}', mine.trialN));
+  if (mine.letters) out.push(mine.letters.length === 2 ? t('back.letters').replace('{x}', t(`letters.e.${mine.letters}`).split('|')[0]) : t(`back.letters.${mine.letters}`));
   if (n) out.push(t(n === 1 ? 'back.hit' : 'back.hits').replace('{n}', n));
   if (mine.orN >= 8) out.push(t('back.or').replace('{p}', Math.round(mine.orH / mine.orN * 100)));
   $('#back').replaceChildren(...(out.length ? out : [t('back.none')]).map((x) => Object.assign(document.createElement('li'), { textContent: x })));
@@ -132,6 +137,9 @@ const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: (
 /* the two scenes that wait for the visitor */
 const acts = createActs({ t, mine, keep: () => { save(mine); paintChoices(); readBack(); }, isStill, sound, S, watch, wake: () => wake(), clashes });
 
+/* the five that are played; the demon at the end winds the whole page back */
+const games = createGames({ t, mine, keep: (all) => { save(mine); paintChoices(); readBack(); if (all) talks.forEach((d) => d.sync()); }, isStill, sound, S, wake: () => wake(), clashes, turn: (back) => (back ? rewind() : again()) });
+
 /* the display face draws capitals as blackletter; a run of them, as in IDaaS or AI, is set in the reading face instead */
 const ACRO = /(?<![\p{L}\d])(?:[A-Z]{2,}[a-z]?[A-Z]*|[A-Z]+[a-z]+[A-Z]{1,2})(?![\p{L}\d])/gu;
 function acronyms() { $$('h2,h3,h4,.bridge,.planks span,.q').forEach((e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = []; while (w.nextNode()) if (!w.currentNode.parentElement.classList.contains('ac')) n.push(w.currentNode); for (const x of n) { const p = x.data.split(ACRO), m = x.data.match(ACRO); if (m) x.replaceWith(...p.flatMap((s, i) => (i < m.length ? [s, Object.assign(document.createElement('span'), { className: 'ac', textContent: m[i] })] : [s]))); } }); }
@@ -149,7 +157,7 @@ async function setLang(lang) {
   $$('[data-ta]').forEach((e) => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t(e.dataset.ta)));
   $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt');
   $('#motion').setAttribute('aria-label', t('ui.pause'));
-  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); acts.retext(); paintChoices(); tell(); readBack(); measure();
+  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); acts.retext(); games.retext(); paintChoices(); tell(); readBack(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
@@ -161,7 +169,7 @@ const lvh = $('#tall'); let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
 function measure() {
   // the tallest the screen gets: a phone's address bar may come and go without anything being measured or drawn again
-  vw = root.clientWidth; vh = S.vh = lvh.offsetHeight || innerHeight;
+  vw = S.vw = root.clientWidth; vh = S.vh = lvh.offsetHeight || innerHeight;
   S.tall = vh > vw * 1.05;
   pageH = Math.max(1, root.scrollHeight - vh);
   scenes.forEach((s, i) => { const y = top(s.el); s.a = i ? y - vh * .5 : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
@@ -175,7 +183,7 @@ function measure() {
 const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.at) return q; const k = clamp((s.knee - s.a) / (s.b - s.a), .1, .95); return q < k ? q / k * s.at : s.at + (q - k) / (1 - k) * (1 - s.at); };
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
-const canvasEl = $('#world');
+const canvasEl = $('#world'), BED = { shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', demon: 'void' };
 // where the film of an argument stands: not answered, or how long ago which answer was given
 const told = (id) => { const q = S.picks[id]; return !q ? null : !q.v ? .15 : q.v === 'a' ? .33 + Math.min(.26, q[2] * .045) : .65 + Math.min(.30, q[2] * .05); };
 const calm = new Float32Array(16), hush = new Float32Array(4);
@@ -209,10 +217,10 @@ function tick(now) {
   const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; }
   else { S.mx = S.my = 0; }
-  watch.at(me.id, dt); watch.road(y, vh); acts.step(still ? 0 : dt, vw, vh, me.id);
+  watch.at(me.id, dt); watch.road(y, vh); acts.step(still ? 0 : dt, vw, vh, me.id); games.step(still ? 0 : dt, vw, vh, me.id);
   for (const k of PARA) { const q = S.picks[k], v = mine[k], g = still ? 1 : 1 - Math.exp(-dt * 1.5); if (q.v !== v) { q.v = v; q[2] = 0; } if (v) q[2] = still ? 6 : Math.min(60, q[2] + dt); q[0] += ((v === 'a' ? 1 : 0) - q[0]) * g; q[1] += ((v === 'b' ? 1 : 0) - q[1]) * g; }
   if (S.picks[me.id] && asked !== me.id) watch.ask(me.id); asked = me.id;
-  if (audio?.on) audio.set({ scene: S.picks[me.id] ? 'rope' : me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
+  if (audio?.on) audio.set({ scene: S.picks[me.id] ? 'rope' : BED[me.id] || me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
   // whoever is demonstrating decides where the camera stands, and lets go of it slowly
   const w = 1 - Math.exp(-dt * 3.4); if (still) { S.godw = S.stand == null ? 0 : 1; S.god = S.stand ?? S.god; } else { S.godw = (S.godw || 0) + ((S.stand == null ? 0 : 1) - (S.godw || 0)) * w; if (S.stand != null) S.god = (S.god || 0) + (S.stand - (S.god || 0)) * w; }
   // whoever is talking, and every piece of glass on the screen
@@ -224,7 +232,8 @@ function tick(now) {
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
   let drawn = true;
   if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people });
-  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: acts.film(a.id) ?? told(a.id) ?? clamp(within(a, sy)), pb: b ? acts.film(b.id) ?? told(b.id) ?? clamp(within(b, sy)) : 0, t: S.t, sun: a.id === 'god' && !b ? S.idol : null, heat: S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
+  const at_ = (z, s) => acts.film(z.id) ?? games.film(z.id) ?? told(z.id) ?? clamp(within(s, sy)); if (film) people.push(...games.folk(b && x > .5 ? b.id : a.id));
+  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
   running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
@@ -273,10 +282,19 @@ $('#break').onclick = () => {
 function again() {
   round++; store.set('round', String(round)); letGo(); push = 0;
   engine?.again(round); readBack();
-  acts.reset(); S.hits = 0; S.planks = undefined; planks.value = 0; planks.style.setProperty('--v', '0%');
+  acts.reset(); games.reset(); S.hits = 0; S.planks = undefined; planks.value = 0; planks.style.setProperty('--v', '0%');
   scrollTo({ top: 0, behavior: 'instant' }); sy = 0;
 }
-$('#turn').onclick = again;
+$('#turn').onclick = () => rewind();
+// every world again, last one first, slowly enough that none of them flashes
+function rewind() {
+  letGo(); if (isStill() || !engine) return again();
+  const from = scrollY, t0 = performance.now(), span = 1000 * Math.max(9, scenes.length * .42); let off = false; const stop = () => { off = true; }; for (const k of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(k, stop, { once: true, passive: true });
+  sound('fall'); root.classList.add('rewinding'); const done = () => { root.classList.remove('rewinding'); for (const k of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(k, stop); };
+  // each world gets the same time, however long its part of the page is
+  const step = (n) => { if (off) return done(); const q = clamp((n - t0) / span), z = (1 - q * q * (3 - 2 * q) * .35 - q * .65) * scenes.length, i = Math.min(scenes.length - 1, Math.floor(z)), s = scenes[i]; scrollTo({ top: Math.min(from, s.a + (Math.min(s.b, from) - s.a) * clamp(z - i)), behavior: 'instant' }); if (q < 1) requestAnimationFrame(step); else { done(); again(); } };
+  requestAnimationFrame(step);
+}
 // only for someone who keeps going after the page has already ended
 let push = 0, pushed = 0;
 addEventListener('wheel', (e) => {

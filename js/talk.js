@@ -84,5 +84,5 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
     return out;
   }
   show();
-  return { root, k, ids, step, retext: () => show(), get on() { return on; }, play() { on = true; }, stop() { on = false; finish(); } };
+  return { root, k, ids, step, retext: () => show(), sync() { if ((mine[k] || '') !== at) { at = mine[k] || ''; show(); } }, get on() { return on; }, play() { on = true; }, stop() { on = false; finish(); } };
 }
