@@ -1,0 +1,42 @@
+// For machines that cannot draw the worlds: the same worlds, filmed beforehand (img/v), wound forwards and back by the scroll.
+// And the same people, drawn thinner on a plain canvas: bands of a face that breathe apart, a second face behind it, smoke.
+import { MARKS } from './faces.js';
+const { sin, cos, min, max, floor, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+
+const TALL = new Set(['rocken', 'white']);                             // filmed upright as well, because their middle is not where the subject is
+
+export function createFilm(before, order, wake) {
+  const box = document.createElement('div'), veil = document.createElement('canvas'), c = veil.getContext('2d'), reels = new Map(); box.className = 'film'; box.setAttribute('aria-hidden', 'true'); veil.className = 'spirits'; veil.setAttribute('aria-hidden', 'true'); before.after(box, veil);
+  const reel = (id) => {
+    if (reels.has(id)) return reels.get(id);
+    const v = document.createElement('video'), r = { v, ok: false }, up = TALL.has(id) && innerHeight > innerWidth ? '-tall' : ''; v.muted = v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.style.opacity = 0; box.append(v); reels.set(id, r);
+    // the whole film first: winding back and forth over a network is slow
+    fetch(`img/v/${id}${up}.webm`).then((x) => x.ok ? x.blob() : Promise.reject()).then((b) => { v.src = URL.createObjectURL(b); v.onloadeddata = () => { r.ok = true; wake(); if (id === order[0]) document.documentElement.classList.add('filmed'); }; }, () => { reels.delete(id); v.remove(); });
+    return r;
+  };
+  const wind = (r, p, t, still) => { if (!r.ok || r.v.seeking) return; const d = r.v.duration - .08, to = clamp(p * d + (still ? 0 : .30 * sin(t * .55)), 0, d); if (Math.abs(to - r.v.currentTime) > .035) r.v.currentTime = to; };
+
+  /* ---- people ---- */
+  const faces = {}, load = (id) => { if (faces[id]) return faces[id]; const f = faces[id] = { a: null, b: null }, img = new Image(); img.onload = () => {
+    const w = floor(img.width * 2 / 3), h = img.height, one = document.createElement('canvas'); one.width = w; one.height = h; const g = one.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), two = g.createImageData(w, h);
+    for (let i = 0, s = 7; i < d.data.length; i += 4) { s = (s * 48271) % 2147483647; const L = d.data[i] / 255, grain = .35 + .65 * (s / 2147483647), k = clamp((L - .06) * 1.5); d.data[i] = 150 + 105 * k; d.data[i + 1] = 165 + 75 * k; d.data[i + 2] = 215 + 2 * k; d.data[i + 3] = 255 * clamp(L * 1.15 * grain); two.data[i] = two.data[i + 1] = two.data[i + 2] = 255; two.data[i + 3] = 190 * L * grain; }
+    g.putImageData(d, 0, 0); const back = document.createElement('canvas'); back.width = w; back.height = h; back.getContext('2d').putImageData(two, 0, 0); f.a = one; f.b = back; f.tinted = ''; wake(); }; img.src = `img/f/${id}.webp`; return f; };
+  function spirits(list, t, lit) {
+    const k = .52, W = floor(innerWidth * k), H = floor(innerHeight * k); if (veil.width !== W || veil.height !== H) { veil.width = W; veil.height = H; } c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+    for (const p of list) {
+      const f = load(p.id); if (!f.a || p.here < .01) continue; const h = p.h * H, w = h * f.a.width / f.a.height, x = p.x * W, y = (1 - p.y) * H, N = 64, sh = f.a.height / N, top = y - h / 2, amp = .42 + .58 * p.gain, gone = 1 - p.here, m = MARKS[p.id]?.m[1] ?? 9, jaw = (q) => p.say * .032 * clamp((q - m + .008) / .02) * clamp((m + .16 - q) / .12);
+      if (f.tinted !== lit) { const g = f.b.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = lit; g.fillRect(0, 0, f.b.width, f.b.height); g.globalCompositeOperation = 'source-over'; f.tinted = lit; }
+      c.globalCompositeOperation = 'source-over'; const dark = c.createRadialGradient(x, y, h * .1, x, y, h * .62); dark.addColorStop(0, `rgba(3,2,6,${.94 * p.here})`); dark.addColorStop(.52, `rgba(3,2,6,${.80 * p.here})`); dark.addColorStop(1, 'transparent'); c.fillStyle = dark; c.globalAlpha = 1; c.fillRect(x - h * .62, y - h * .62, h * 1.24, h * 1.24);
+      c.globalCompositeOperation = 'lighter'; const gx = sin(t * .31 + p.seed) * h * .06, gk = 1.09 + .04 * sin(t * .43) + p.say * .05; c.globalAlpha = (.30 + p.say * .25) * p.here * p.gain; c.drawImage(f.b, x + gx - w * gk / 2, y - h * gk / 2 - h * .02, w * gk, h * gk);
+      for (let i = 0; i < N; i++) { const u = i / N, br = Math.exp(-(((u - ((t * .085 + p.seed * .137) % 1) * 1.9 + .35) * 17) ** 2)), ox = (sin(u * 21 + t * .9) * .004 + br * .014 + p.turn[0] * .05 * sin(u * PI) + gone * gone * .5 * sin(i * 12.9 + t)) * h; c.globalAlpha = amp * p.here * (1 - gone * .5 * (1 + sin(i * 7.7))); const lay = (q) => Math.round(top + (q + jaw(q) - gone * .15 * q) * h), y0 = lay(u); c.drawImage(f.a, 0, i * sh, f.a.width, sh, x - w / 2 + ox, y0, w, max(1, lay((i + 1) / N) - y0)); }
+      c.fillStyle = '#ffe9d2'; for (let i = 0; i < 150; i++) { const a = (sin(i * 91.7) * 43758.5) % 1, l = (Math.abs(a) * 7 + t * (.05 + .06 * Math.abs(a))) % 1, q = i * 2.4; c.globalAlpha = p.gain * p.here * (1 - l) * (1 - l) * .8; c.fillRect(x + cos(q) * w * .36 * (1 + l * .3) + sin(l * 9 + i) * h * .02, y + sin(q) * h * .34 - l * h * .30, 1.3, 1.3); }
+    }
+  }
+  return {
+    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still }) {
+      const A = reel(a), B = b ? reel(b) : null; wind(A, pa, t, still); if (B) wind(B, pb, t, still); const i = order.indexOf(b && x > .5 ? b : a); for (const n of [order[i + 1]]) if (n) reel(n);
+      for (const [, r] of reels) { const o = r === A ? 1 : r === B ? x : 0; r.v.style.opacity = r.ok ? o : 0; r.v.style.zIndex = r === B ? 1 : 0; r.v.style.visibility = o ? 'visible' : 'hidden'; }
+      box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${(1.07 + (still ? 0 : .012 * sin(t * .4))).toFixed(4)})`; spirits(people, t, lit);
+    },
+  };
+}

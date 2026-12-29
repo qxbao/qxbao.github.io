@@ -16,14 +16,16 @@ npx serve .
 | `js/scenes/` | One file per world: its camera, its shader, its dust |
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
-| `js/gl/body.js`, `img/b/` | People, a horse and a hand: baked anatomy, unpacked for the graphics card and for the small drawings |
+| `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
+| `js/gl/figure.js`, `js/gl/body.js`, `img/b/` | People who walk, sit and raise an arm: baked anatomy, unpacked for the graphics card |
+| `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll, and the same heads on a plain canvas |
 | `js/gl/post.js` | Scene change, brush strokes, lens, echo, cracks, wet paint |
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
 | `js/audio.js` | Generated sound, and a theme by Nietzsche |
 | `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
-| `js/talk.js` | The eight arguments that branch: 34 roads, the tree that grows with them, and the contradictions read back at the end |
+| `js/talk.js`, `js/lines.js` | The eight arguments that branch: 34 roads, sixteen speakers, what they say, and the contradictions read back at the end |
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
-| `js/thread.js` | Every button: a loop of light that closes when chosen |
+| `js/glass.js` | Every button and speech pane: a piece of cut glass the renderer bends the world through |
 
 ## Adding a world
 
@@ -33,10 +35,10 @@ npx serve .
 
 Mark any element that holds words with `data-calm` (optionally a strength, `data-calm=".7"`) and the world goes quiet behind it.
 
-Useful while working: `?q=0` to `?q=6` fixes the quality level, `?stats` exposes `__world()` in the console.
+Useful while working: `?q=-2` to `?q=6` fixes the quality level, `?film` shows the filmed version, `?stats` exposes `__world()` in the console.
 
 ## Credits
 
-Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The two faces of the statue were generated with Gemini. The horse is made from [Horse Head](https://polyhaven.com/a/horse_head) by Poly Haven (CC0), the people and the hand from [MakeHuman](https://static.makehumancommunity.org/) (CC0), and they walk and run with data from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/), created with funding from NSF EIA-0196217. The theme is the opening of *Hymnus an das Leben* by Friedrich Nietzsche, read from the first printed score. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
+Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The two faces of the statue, the sixteen heads, the horse and hand, the donkey and the chicken were generated with Gemini. The heads are imagined portraits, and what they say is written by this site after their ideas, not quoted. The people are made from [MakeHuman](https://static.makehumancommunity.org/) (CC0), and they walk and run with data from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/), created with funding from NSF EIA-0196217. The theme is the opening of *Hymnus an das Leben* by Friedrich Nietzsche, read from the first printed score. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
 
 The previous version of this site is at the Git tag `samurai`.
