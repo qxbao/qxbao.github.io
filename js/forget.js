@@ -44,7 +44,7 @@ export function createForget({ t, S, facts, wipe, sound, isStill, wake, warm }) 
       if (line) { line.wait -= dt; if (line.wait <= 0 && line.n < line.s.length) { line.n = Math.min(line.s.length, line.n + dt * 46); const c = line.s[Math.floor(line.n) - 1] || ''; if (/[.?!,:]/.test(c)) line.wait = .2; want = VOWEL.test(c) ? .9 : .25; paint(); } }
       mouth += ((line?.name ? want : 0) - mouth) * (1 - Math.exp(-dt * 20)); wink -= dt; if (wink < -.18) wink = 2 + Math.random() * 4;
       if (stage === 'fall') { k[0] = Math.min(1, time / FALL); talk.style.opacity = (1 - ss(.70, .90, k[0]) * .999).toFixed(3); if (k[0] >= 1) { talk.style.opacity = ''; river(); } } else talk.style.opacity = '';
-      k[1] = stage === 'fall' ? 0 : go(k[1], 1, 1.3); here = go(here, stage === 'river' || stage === 'empty' || stage === 'note' ? 1 : 0, 1.6);
+      k[1] = stage === 'fall' ? .55 * ss(.92, 1, k[0]) : go(k[1], 1, 1.3); here = go(here, stage === 'river' || stage === 'empty' || stage === 'note' ? 1 : 0, 1.6);
       stir *= Math.exp(-dt * 1.1); k[2] = go(k[2], stir, 4); note = go(note, stage === 'note' || stage === 'gone' ? 1 : 0, stage === 'gone' ? 5 : 1.6); if (stage === 'gone') torn = still ? 1 : Math.min(1, torn + dt / 2.8); g.who[0] = note; g.who[1] = torn; k[3] = stage === 'gone' ? go(k[3], torn > .5 ? 1 : 0, .8) : 0;
       if (stage === 'river') {
         const told = line && line.n >= line.s.length; if (stir < .14) rest += dt; else rest = 0; idle += dt; const quiet = rest > 1.1 && told && time > 4; let one = true;
