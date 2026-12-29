@@ -35,7 +35,7 @@ export function createFilm(before, order, wake) {
   }
   let turns = 0;
   return {
-    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still, sun, heat, plain }) {
+    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still, sun, heat, plain, paint }) {
       const A = reel(a), B = b ? reel(b) : null; turns++; if (!B || still || turns % 2) wind(A, pa, t, still); if (B && (still || turns % 2 === 0)) wind(B, pb, t, still); const i = order.indexOf(b && x > .5 ? b : a); for (const n of [order[i + 1]]) if (n) reel(n);
       for (const [, r] of reels) { const o = r === A ? 1 : r === B ? x : 0; r.v.style.opacity = r.ok ? o : 0; r.v.style.zIndex = r === B ? 1 : 0; r.v.style.visibility = o ? 'visible' : 'hidden'; }
       // cut one film out of the other
@@ -53,6 +53,7 @@ export function createFilm(before, order, wake) {
       }
       box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${zoom.toFixed(4)})`; spirits(people, t, lit);
       if (cutting) { const s = veil.width / bw; edge(c, cutting.L, x, ([X, Y]) => [(bw / 2 + X * m * zoom - mx * .016 * bw) * s, (bh / 2 + Y * m * zoom + my * .012 * bh) * s], lit, s * 1.6, kind); }
+      if (paint) { c.globalAlpha = 1; paint(c, veil.width, veil.height, lit); }
       // the visitor's own sun goes where the hand goes, even in a film
       if (sun && sun.gather > .02) { const W = veil.width, H = veil.height, x_ = (sun.hand[0] + 1) / 2 * W, y_ = (1 - sun.hand[1]) / 2 * H, col = (heat || [1, .5, .14]).map((v) => floor(255 * Math.sqrt(min(1, v)))), R = H * (.10 + .16 * sun.lit), g = c.createRadialGradient(x_, y_, 0, x_, y_, R * 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sun.gather * (.6 + .4 * sun.lit); g.addColorStop(0, `rgb(${col.map((v) => floor(v * .45 + 140))})`); g.addColorStop(.16, `rgb(${col})`); g.addColorStop(.42, `rgba(${col},.22)`); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x_ - R * 2, y_ - R * 2, R * 4, R * 4); for (let i = 0; i < 260; i++) { const a = i * 2.4, r = H * (.04 + .30 * ((i * .618) % 1) ** 1.6), w = a + t * .9 / (.3 + r / H * 6); c.fillStyle = `rgb(${col})`; c.globalAlpha = sun.gather * .7; c.fillRect(x_ + cos(w) * r, y_ + sin(w) * r * .6, 1.5, 1.5); } }
     },

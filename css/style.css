@@ -82,6 +82,7 @@ html:not(.js) .load{display:none}
 [data-scene=hammer]{--lit:#ffa877;--slab:18,18,28;--w:270}
 [data-scene=turin]{--lit:#86dcff;--slab:8,14,22;--w:210}
 [data-scene=white]{--lit:#ffc98a;--slab:9,9,14;--w:170}
+[data-scene=doubt]{--lit:#ffcf8a;--slab:8,9,18;--w:420}[data-scene=others]{--lit:#ff9a7e;--slab:16,6,10;--w:320}[data-scene=dream]{--lit:#9fd4ff;--slab:6,10,20;--w:320}[data-scene=stone]{--lit:#ffc27e;--slab:10,9,16;--w:240}
 [data-scene=shadow]{--lit:#ffc27a;--slab:10,8,18;--w:440}[data-scene=snake]{--lit:#ff8f8a;--slab:18,6,10;--w:320}[data-scene=trial]{--lit:#ffc06a;--slab:14,9,8;--w:260}[data-scene=letters]{--lit:#ffbf72;--slab:12,8,8;--w:200}[data-scene=why]{--lit:#ffc88a;--slab:10,8,14;--w:220}[data-scene=demon]{--lit:#c3d2ff;--slab:6,6,12;--w:180}
 .hero{position:relative;height:100svh;min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding-bottom:clamp(36px,7vh,84px);text-shadow:0 0 24px #0b0710,0 0 6px rgba(11,7,16,.8)}
 .hero h1{font:800 clamp(56px,10vw,150px)/.92 var(--head)}
@@ -317,3 +318,11 @@ dialog.lethe{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-he
 .years{text-shadow:0 0 34px rgba(6,4,9,.85),0 0 6px rgba(6,4,9,.6)}
 /* with no graphics card the small fires on the water are drawn here */
 .filmed .fact::before{content:"";position:absolute;left:-22px;top:50%;width:150px;height:150px;margin:-75px;pointer-events:none;opacity:min(1,var(--s,0));transform:scale(calc(.8 + max(var(--s,0) - 1,0)*.7)) rotate(calc(var(--s,0)*40deg));background:radial-gradient(circle,rgba(255,226,180,.95) 0 1.5%,rgba(255,170,100,.34) 6%,transparent 15%),repeating-radial-gradient(ellipse 52% 46% at 50% 50%,transparent 0 8px,color-mix(in srgb,var(--lit) 50%,transparent) 9px,transparent 11px);-webkit-mask:radial-gradient(circle,#000 18%,transparent 46%);mask:radial-gradient(circle,#000 18%,transparent 46%)}.filmed .fact:nth-child(2n)::before{filter:hue-rotate(-60deg)}.filmed .fact:nth-child(3n)::before{filter:hue-rotate(150deg)}
+
+/* what a later scene remembers */
+.hint{position:fixed;z-index:4;left:50%;top:clamp(56px,9vh,104px);max-width:min(30em,84vw);transform:translate(-50%,10px);text-align:center;text-wrap:balance;padding:26px 60px;background:radial-gradient(closest-side,rgba(2,2,6,.86),rgba(2,2,6,.62) 55%,transparent);font:400 clamp(20px,1.7vw,27px)/1.35 var(--read);color:var(--text);text-shadow:0 0 10px #000;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1.4s,transform 2.4s var(--out),visibility 0s 1.4s;filter:blur(6px)}
+.hint.on{opacity:1;visibility:visible;transform:translate(-50%,0);filter:none;transition:opacity 1.6s,transform 2.4s var(--out),filter 1.6s}.still .hint{transition:none}
+/* seven things to be sure of */
+.sure{display:flex;flex-wrap:wrap;gap:2px 24px;max-width:33em;transition:opacity .5s}.sure.dim{opacity:.25;pointer-events:none}.sure button{position:relative;padding:7px 0;font:var(--w) clamp(23px,1.9vw,32px)/1.15 var(--head);color:var(--text);text-align:left;transition:color .3s,opacity 1.6s,filter 1.6s}.sure button:is(:hover,:focus-visible){color:var(--lit)}
+.sure button::after{content:"";position:absolute;left:-4px;right:-4px;top:54%;height:2px;background:var(--lit);transform:scaleX(0) rotate(-1.2deg);transform-origin:0 50%;transition:transform .5s var(--out)}.sure button:disabled::after{transform:scaleX(1) rotate(-1.2deg)}.sure button:disabled{opacity:.16;filter:blur(1.5px)}.sure .back{animation:struck 1.5s var(--out)}@keyframes struck{0%{opacity:1}30%{opacity:.05;filter:blur(6px)}100%{opacity:1}}
+@media (max-width:900px){.sure button{font-size:21px;padding:6px 0}.sure{gap:0 18px}.hint{font-size:18px}}

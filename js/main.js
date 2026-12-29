@@ -5,6 +5,7 @@ import { button, pane, panes, words as label } from './glass.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
 import { createActs, createWatch } from './acts.js';
+import { ECHO } from './games-more.js';
 import { createGames } from './games.js';
 import { EN as PLAYED } from './lines-play.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
@@ -86,7 +87,7 @@ function readBack() {
   if (mine.donkey) out.push(t('back.donkey'));
   if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
-  for (const k of ['shadow', 'snake']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`));
+  for (const k of ['doubt', 'others', 'dream', 'stone', 'shadow', 'snake']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`).replace('{x}', t(`who.${mine.othersX}`)));
   if (mine.trial) out.push(t('back.trial').replace('{n}', mine.trialN));
   if (mine.why) out.push(t('back.why').replace('{x}', t(`why.n.${mine.whyX}`)).replace('{n}', mine.whyN));
   if (mine.letters) out.push(mine.letters.length === 2 ? t('back.letters').replace('{x}', t(`letters.e.${mine.letters}`).split('|')[0]) : t(`back.letters.${mine.letters}`));
@@ -138,7 +139,7 @@ const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: (
 /* the two scenes that wait for the visitor */
 const acts = createActs({ t, mine, keep: () => { save(mine); paintChoices(); readBack(); }, isStill, sound, S, watch, wake: () => wake(), clashes });
 
-/* the six that are played; the demon at the end winds the whole page back */
+/* the ten that are played; the demon at the end winds the whole page back */
 const games = createGames({ t, mine, keep: (all) => { save(mine); paintChoices(); readBack(); if (all) talks.forEach((d) => d.sync()); }, isStill, sound, S, wake: () => wake(), clashes, turn: (back) => (back ? rewind() : again()) });
 
 /* the display face draws capitals as blackletter; a run of them, as in IDaaS or AI, is set in the reading face instead */
@@ -186,6 +187,32 @@ function measure() {
 const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.at) return q; const k = clamp((s.knee - s.a) / (s.b - s.a), .1, .95); return q < k ? q / k * s.at : s.at + (q - k) / (1 - k) * (1 - s.at); };
 
 /* ---------- the passage between two ages: the words do not scroll away, the camera goes through them; and the year is counted over ---------- */
+/* ---------- what the scenes remember of one another: one line on the way in, and a mark on the picture for as long as the scene lasts ---------- */
+const hint = Object.assign(document.createElement('p'), { className: 'hint' }), scar = { k: [0, 0, 0, 0], at: [.5, .5] }; hint.setAttribute('role', 'status'); document.body.append(hint);
+let lift = 0, hinted = '', hintEnds = 0;
+function echo(me, b, y, dt, still) {
+  const e = S.over ? null : ECHO.find((r) => r[0] === me.id && r[1](mine)), g = still ? 1 : 1 - Math.exp(-dt * .9);
+  for (let i = 0; i < 4; i++) scar.k[i] += ((e && e[3] === i && !b ? 1 : 0) - scar.k[i]) * g;
+  const f = still ? 1 : 1 - Math.exp(-dt * 1.5); scar.at[0] += ((S.mx + 1) / 2 - scar.at[0]) * f; scar.at[1] += ((S.my + 1) / 2 - scar.at[1]) * f;
+  const now = performance.now(), key = e ? `${me.id}/${e[2]}` : ''; if (e && !b && hinted !== key && y > me.top + vh * .15 && y < me.top + vh * 1.6) { hinted = key; hint.textContent = t(`echo.${e[2]}`); hint.classList.add('on'); hintEnds = now + 6500; }
+  if (hintEnds && (now > hintEnds || !e || b)) { hintEnds = 0; hint.classList.remove('on'); }
+  if (!e && !b) hinted = '';
+}
+// the same marks, for films
+function marks(c, W, H, lit) {
+  const [p, q, s, d] = scar.k, m = Math.min(W, H); c.save(); c.globalCompositeOperation = 'source-over';
+  if (p > .02) for (let i = -9; i < 10; i++) { c.globalAlpha = p * .8; c.fillStyle = '#050308'; c.fillRect(W / 2 + (i + .1 * Math.sin(S.t * .2)) * m / 5.2, 0, m * .03, H); c.globalAlpha = p * .25; c.fillStyle = lit; c.fillRect(W / 2 + (i + .1 * Math.sin(S.t * .2)) * m / 5.2 + m * .03, 0, 1, H); }
+  if (q > .02) {
+    const x = W - m * .29, y = H / 2 - m * .24, w = m * .27, o = q * (.25 + .75 * clamp((Math.sin(S.t * .42) + .2) / .7)), lid = (h, s) => { c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - h * s, x + w, y); }; c.strokeStyle = lit;
+    for (let i = 1; i < 8; i++) for (const s of [-1, 1]) { c.globalAlpha = q * .32 * (1 - i / 8); lid(m * (.34 * o + i * .035), s); c.stroke(); }
+    c.globalAlpha = q * .92; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - m * .34 * o, x + w, y); c.quadraticCurveTo(x, y + m * .34 * o, x - w, y); c.fillStyle = '#050308'; c.fill(); c.stroke(); c.clip();
+    for (let i = 0; i < 150; i++) { const a = i * 2.39996, r = m * (.055 + .012 * Math.sin(i * 7)), R = m * (.115 + .03 * Math.sin(i * 3.3 + S.t * .5)); c.globalAlpha = q * (.25 + .4 * Math.abs(Math.sin(i * 5.1))); c.strokeStyle = i % 3 ? lit : '#f0407e'; c.beginPath(); c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a + .05) * R, y + Math.sin(a + .05) * R); c.stroke(); }
+  }
+  c.restore(); c.save(); const X = scar.at[0] * W, Y = (1 - scar.at[1]) * H;
+  if (s > .02) { const g = c.createRadialGradient(X, Y, m * .02, X, Y, m * .15); g.addColorStop(0, 'rgba(3,2,6,.92)'); g.addColorStop(.6, 'rgba(3,2,6,.8)'); g.addColorStop(1, 'transparent'); c.globalAlpha = s; c.fillStyle = g; c.fillRect(X - m * .2, Y - m * .2, m * .4, m * .4); }
+  if (d > .02) { const g = c.createRadialGradient(X, Y, m * .15, X, Y, m * .8); g.addColorStop(0, 'transparent'); g.addColorStop(1, 'rgba(4,5,14,.72)'); c.globalAlpha = d; c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  c.restore();
+}
 let joined = false; const card = document.createElement('div'); card.className = 'years'; card.setAttribute('aria-hidden', 'true'); card.append(document.createElement('b'), document.createElement('span')); document.body.append(card);
 function hold(e, move, size, o) {
   const s = e.style; if (!held.includes(e)) { held.push(e); s.willChange = 'transform,opacity'; }
@@ -206,7 +233,7 @@ function pass(n, y, x, on, still) {
 }
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
-const canvasEl = $('#world'), BED = { shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void' };
+const canvasEl = $('#world'), BED = { doubt: 'clockwork', others: 'void', dream: 'sils', stone: 'hammer', shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void' };
 // where the film of an argument stands: not answered, or how long ago which answer was given
 const told = (id) => { const q = S.picks[id]; return !q ? null : !q.v ? .15 : q.v === 'a' ? .33 + Math.min(.26, q[2] * .045) : .65 + Math.min(.30, q[2] * .05); };
 const calm = new Float32Array(16), hush = new Float32Array(4);
@@ -225,7 +252,7 @@ function tick(now) {
   vel += ((jump ? 0 : clamp(Math.abs(sy - before) / dt / (vh * 5))) - vel) * (1 - Math.exp(-dt * 9));
 
   // the page itself
-  const far = Math.max(1, root.scrollHeight - innerHeight), ty = clamp(y / far) * (innerHeight - grip);
+  const far = Math.max(1, root.scrollHeight - innerHeight); lift += ((S.roll == null || still ? 0 : S.roll) - lift) * (1 - Math.exp(-dt * 12)); const ty = clamp(y / far - lift * .30) * (innerHeight - grip);
   thumb.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`; tag.style.transform = `translate3d(0,${clamp(ty + grip / 2 - 50, 84, innerHeight - 120).toFixed(1)}px,0)`;
   for (const a of asks) { if (y < a.top - vh || y > a.top + a.h) continue; const q = (y - a.top) / Math.max(1, a.h - vh); a.el.classList.toggle('in', q > .06 && q < .97); a.el.style.setProperty('--o', clamp((1 - q) * 6).toFixed(3)); }
   if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock); }
@@ -236,6 +263,7 @@ function tick(now) {
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   joined = !!b; pass(b ? scenes.indexOf(b) : i, y, b ? ease(clamp(x)) : 0, !!b, still);
   if (engine && i === scenes.length - 1) engine.warm('lethe');
+  echo(scenes[i], b, y, dt, still);
   const over = S.over; if (over) { over.step(dt, vw, vh); b = null; card.style.visibility = 'hidden'; }
   const me = scenes[i], label = t('rail.age').replace('{y}', me.year).replace('{a}', me.age);
   if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(); document.body.style.setProperty('--lit', lit); tint = [1, 3, 5].map((i) => (parseInt(lit.slice(i, i + 2), 16) / 255) ** 2.2); }
@@ -262,9 +290,9 @@ function tick(now) {
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
   if (over) { hush.fill(0); const r = over.calm(); if (r) { calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], 0); hush[0] = .7; } }
   let drawn = true; if (b) { const k = clamp(Math.abs(x - .5) * 3 - .5); for (let n = 0; n < 4; n++) hush[n] *= k; }
-  if (engine) drawn = engine.frame({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, plain: still || root.classList.contains('rewinding') });
+  if (engine) drawn = engine.frame({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, plain: still || root.classList.contains('rewinding'), scar, scar });
   const at_ = (z, s) => acts.film(z.id) ?? games.film(z.id) ?? told(z.id) ?? clamp(within(s, sy)); if (film && !over) people.push(...games.folk(b && x > .5 ? b.id : a.id));
-  if (film) film.draw({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: over ? over.film : at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b || over ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still, plain: still || root.classList.contains('rewinding') });
+  if (film) film.draw({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: over ? over.film : at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b || over ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still, plain: still || root.classList.contains('rewinding'), paint: over ? null : (c, W, H, lit) => { games.paint(b && x > .5 ? b.id : a.id, c, W, H, lit); marks(c, W, H, lit); } });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
   running = !document.hidden && (!still || over || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));

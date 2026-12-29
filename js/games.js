@@ -1,6 +1,7 @@
-// Six scenes that are played: walking with a shadow, biting a snake in time, standing before sixteen judges, holding a letter together with two hands, digging at the last question, and saying "again" to a demon.
+// Six of the ten scenes that are played (the other four are in games-more.js): walking with a shadow, biting a snake in time, standing before sixteen judges, holding a letter together with two hands, digging at the last question, and saying "again" to a demon.
 // Each writes what its world needs into S.game[id] (see js/scenes/night.js) and keeps how it ended in the visitor's own browser.
 import { button, words as label } from './glass.js';
+import { addGames } from './games-more.js';
 import { BENCH, WHY_AGE, WHY_STONE, WHY_AT } from './scenes/night.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const VOWEL = /[aeiouyà-ỹ]/i, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -20,7 +21,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     G.ask = (list) => { G.choices = list; opts.replaceChildren(...list.map(([f, go, cls]) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.textContent = f(); button(b); go(b); return b; })); opts.hidden = !list.length; };
     G.tap = (f) => (b) => { b.onclick = () => { sound('choose'); f(b); wake(); }; };
     // the last word is large, and there is always a way to try again
-    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const [h, p] = t(`${id}.e.${code}`).split('|'); end.textContent = h; G.say(() => t(`${id}.e.${code}`).split('|')[1], null, .6); G.titled = () => { end.textContent = t(`${id}.e.${code}`).split('|')[0]; }; G.ask([...extra, [say_('act.again'), G.tap(() => begin())]]); };
+    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const head = () => t(`${id}.e.${code}`).split('|')[0].replace('{x}', () => t(`who.${G.top}`)); end.textContent = head(); G.say(() => t(`${id}.e.${code}`).split('|')[1], null, .6); G.titled = () => { end.textContent = head(); }; G.ask([...extra, [say_('act.again'), G.tap(() => begin())]]); };
     G.far = () => { G.line = null; all_.textContent = a.textContent = b.textContent = ''; who.hidden = true; tool.replaceChildren(); G.ask([]); };
     const begin = () => { G.far(); G.set('play'); rules.start(G); };
     first.onclick = () => { sound('choose'); begin(); };
@@ -32,7 +33,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
       G.mouth += ((l?.name ? want : 0) - G.mouth) * (1 - Math.exp(-dt * 20)); G.wink -= dt; if (G.wink < -.18) G.wink = 2 + Math.random() * 4; const g = G.g; g.say = G.mouth; g.blink = G.wink < 0 ? Math.sin(-G.wink / .18 * Math.PI) : 0;
       rules.step(G, dt, W, H);
     };
-    G.hold = rules.hold; G.film = () => rules.film(G); rules.rest(G); G.ask([]); box.dataset.state = 'wait'; all.push(G); return G;
+    G.hold = rules.hold && ((g, e) => rules.hold(g, e)); G.film = () => rules.film(G); G.paint = rules.paint; rules.rest(G); G.ask([]); box.dataset.state = 'wait'; all.push(G); return G;
   }
   const near = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 
@@ -104,7 +105,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   const LEAN = { leibniz: [.2, .9, .1, -.1], camus: [.5, -.7, .6, .1], hobbes: [-.8, .1, -.2, .1], pyrrho: [-.2, -.6, .4, .1], plato: [.1, .7, .7, -.4], hume: [-.5, -.2, .5, .1], schopenhauer: [-.8, -.7, .3, -.1], strawson: [.3, .5, .3, .1], socrates: [.1, .1, 1, -.4], descartes: [.8, .3, .4, -.2], bergson: [.9, .3, .0, .0], eubulides: [-.3, -.4, -.6, .1], reid: [.8, .5, .2, -.1], libet: [-.9, .0, .3, .1], nietzsche: [.6, .4, -.5, -.1], demon: [.2, -.5, -.3, .1] };
   const WORDS = [[[.8, 0, -.1], [-.8, 0, .1], [0, -.2, .5]], [[.1, .2, .6], [0, .8, 0], [.1, -.9, .2]], [[.4, .4, -.2], [-.2, .2, .7], [-.4, -.2, 0]]], PLEA = { yes: [.1, .1, .28], no: [.05, .1, -.30], back: [.18, -.08, -.04] };
   const CHARGES = () => { const m = mine, f = (k) => (m[k] || '')[0], l = []; const add = (c, k, who) => c && l.push([k, who]);
-    add(m.idol === 'a', 'god', 'leibniz'); add(m.idol === 'b', 'pass', 'plato'); add(f('free') === 'a', 'free.a', 'libet'); add(f('free') === 'b', 'free.b', 'strawson'); add(f('mean') === 'a', 'mean.a', 'pyrrho'); add(f('mean') === 'b', 'mean.b', 'descartes'); add(m.prison === 'b', 'tell', 'hobbes'); add(f('again') === 'a', 'again.a', 'schopenhauer'); add(f('again') === 'b', 'again.b', 'nietzsche'); add(m.machine === 'a', 'tank', 'reid'); add(m.shadow === '2', 'burn', 'socrates');
+    add(m.idol === 'a', 'god', 'leibniz'); add(m.idol === 'b', 'pass', 'plato'); add(f('free') === 'a', 'free.a', 'libet'); add(f('free') === 'b', 'free.b', 'strawson'); add(f('mean') === 'a', 'mean.a', 'pyrrho'); add(f('mean') === 'b', 'mean.b', 'descartes'); add(m.prison === 'b', 'tell', 'hobbes'); add(f('again') === 'a', 'again.a', 'schopenhauer'); add(f('again') === 'b', 'again.b', 'nietzsche'); add(m.machine === 'a', 'tank', 'reid'); add(m.shadow === '2', 'burn', 'socrates'); add(m.doubt === '4', 'nobody', 'descartes'); add(m.others === '3', 'none', 'hobbes'); add(m.dream === '2', 'moth', 'reid');
     const some = mix(l).slice(0, 3); for (const x of mix([['quiet', 'socrates'], ['skim', 'eubulides'], ['here', 'schopenhauer']])) if (some.length < 3) some.push(x); return some; };
   table('trial', { k: [0, 0, 0, 0], who: [0, 0, 0, 0], more: new Float32Array(32), up: -1 }, {
     rest(G) { Object.assign(G, { v: [0, 0, 0], n: 0, pick: [0, 0, 0], votes: null, i: 0, wait: 0, want: 0, next_: -1, tilt: 0 }); G.g.k = [0, 0, 0, 0]; G.g.who = [0, 0, 0, 0]; G.g.more.fill(0); G.g.up = -1; },
@@ -214,7 +215,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   table('demon', { k: [0, .15, 0, 0], who: [.1, 0, 0, 0] }, {
     rest(G) { Object.assign(G, { queue: [], fly: 0, tight: .15, near_: .1, no: 0, swap: 0, idle: 0, held: 0, down: false, tries: {}, e: 0 }); G.g.k = [G.g.k[0] % 97, .15, 0, 0]; G.g.who = [.1, 0, 0, 0]; },
     start(G) {
-      this.rest(G); const q = ASKED.filter((k) => mine[k]).slice(0, 5).map((k) => ({ k })); if (mine.idol === 'a') q.splice(2, 0, { s: 'idol' }); if (mine.snake) q.push({ s: `snake${mine.snake}` }); if (q.length < 3) q.push({ s: 'quiet' }); if (mine.why) q.push({ s: 'why' }); q.push({ s: 'page' }, { s: 'night' }); G.queue = q; G.near_ = .35; G.say(say_('demon.go'), 'demon'); G.ask([[say_('demon.listen'), G.tap(() => this.next(G))]]);
+      this.rest(G); const q = ASKED.filter((k) => mine[k]).slice(0, 5).map((k) => ({ k })); if (mine.idol === 'a') q.splice(2, 0, { s: 'idol' }); if (mine.snake) q.push({ s: `snake${mine.snake}` }); if (q.length < 3) q.push({ s: 'quiet' }); if (mine.stone) q.push({ s: 'stone' }); if (mine.why) q.push({ s: 'why' }); q.push({ s: 'page' }, { s: 'night' }); G.queue = q; G.near_ = .35; G.say(say_('demon.go'), 'demon'); G.ask([[say_('demon.listen'), G.tap(() => this.next(G))]]);
     },
     next(G) {
       const q = G.queue[0]; G.idle = 0; if (!q) return this.done(G, G.swap ? '3' : G.no ? '2' : '1'); const n = G.tries[q.k || q.s] || 0;
@@ -240,6 +241,8 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     film: (G) => (G.g.k[3] ? .76 + .22 * G.g.k[3] : .05 + .62 * clamp((G.g.k[1] - .15) / .9)),
   });
 
+  addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, sound, isStill, wake, S });
+
   /* ---------- the hand ---------- */
   const quiet = 'a,button,input,textarea,.bar,.slider,dialog', set = (e) => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / (S.vh || innerHeight) * 2; ptr.seen = true; ptr.touch = e.pointerType === 'touch'; };
   addEventListener('pointermove', set, { passive: true });
@@ -249,8 +252,9 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   return {
     step(dt, W, H, me) { for (const G of all) G.step(dt, W, H, me); },
     film(id) { return all.find((G) => G.id === id)?.film() ?? null; },
+    paint(id, c, W, H, lit) { all.find((x) => x.id === id)?.paint?.(c, W, H, lit); },
     // no graphics card: whoever has the floor is drawn over the film
-    folk(id) { if (id !== 'trial') return []; const G = all.find((x) => x.id === id); return G.g.up >= 0 && G.g.k[0] > .02 ? [{ id: BENCH[G.g.up], x: S.tall ? .5 : .69, y: S.tall ? .70 : .52, h: S.tall ? .36 : .56, here: G.g.k[0], say: G.mouth, blink: 0, turn: [S.mx * .2, 0], gain: 1, seed: G.g.up }] : []; },
+    folk(id) { const w = world[id]; if ((id === 'doubt' || id === 'stone') && w.here > .02) { const d = id === 'doubt', T = S.tall, k = innerWidth / (S.vh || innerHeight), a = T ? 1 : 1 / k, b = T ? k : 1; return [{ id: d ? w.face : 'camus', x: .5 + (d ? (T ? .30 : .60) : T ? -.30 : .04) * a, y: .5 + (d ? (T ? .07 : -.20) : T ? .33 : .21) * b, h: (d ? (T ? .30 : .46) : T ? .27 : .46) * b, here: w.here, say: w.say || 0, blink: w.blink || 0, turn: [0, 0], gain: 1, seed: 4 }]; } if (id !== 'trial') return []; const G = all.find((x) => x.id === id); return G.g.up >= 0 && G.g.k[0] > .02 ? [{ id: BENCH[G.g.up], x: S.tall ? .5 : .69, y: S.tall ? .70 : .52, h: S.tall ? .36 : .56, here: G.g.k[0], say: G.mouth, blink: 0, turn: [S.mx * .2, 0], gain: 1, seed: G.g.up }] : []; },
     // the lamp goes with the hand even when the world is a film
     lamp() { const g = world.shadow, m = Math.min(innerWidth, S.vh || innerHeight); return g.who[2] ? null : { hand: [g.who[0] * 2 * m / innerWidth, g.who[1] * 2 * m / (S.vh || innerHeight)], gather: .34 + .5 * g.k[1], lit: g.k[1] * .4 }; },
     reset() { all.forEach((G) => G.reset()); }, retext() { all.forEach((G) => G.retext()); },

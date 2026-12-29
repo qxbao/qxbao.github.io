@@ -81,7 +81,7 @@ vec3 glassy(vec3 c,vec2 asp){
   return c;}
 `;
 export const SCREEN = `${F}${NOISE}
-uniform sampler2D uS,uMem;uniform vec2 uRes,uSrc;uniform float uT,uCrack,uGrain,uVig,uMemN;
+uniform sampler2D uS,uMem;uniform vec2 uRes,uSrc;uniform float uT,uCrack,uGrain,uVig,uMemN;uniform vec4 uScar;uniform vec2 uScarAt;
 ${CALM}vec3 at(vec2 q){vec2 px=1./uSrc;vec3 c=texture(uS,q).rgb;vec3 b=(texture(uS,q+vec2(px.x,0)).rgb+texture(uS,q-vec2(px.x,0)).rgb+texture(uS,q+vec2(0,px.y)).rgb+texture(uS,q-vec2(0,px.y)).rgb)*.25;return clamp(c+(c-b)*.35,0.,1.);}
 ${PANES}void main(){vec2 asp=uRes/min(uRes.x,uRes.y);vec3 c;
   if(uCrack>.001){ // the page itself: panes that remember other scenes
@@ -92,6 +92,14 @@ ${PANES}void main(){vec2 asp=uRes/min(uRes.x,uRes.y);vec3 c;
     float pick=h2(id+floor(uT*.12+h*5.)+23.);if(pick<.62*uCrack&&uMemN>0.){float k=floor(h2(id+29.)*uMemN);vec2 t=vec2(mod(k,4.),floor(k/4.));vec2 z=clamp(fract(u),.004,.996);c=mix(c,texture(uMem,(t+z)/vec2(4.,3.)).rgb,on);}
     float ln=smoothstep(.055,.0,e)*smoothstep(.0,.2,uCrack-h*.2);c=mix(c,vec3(.0),ln*.75);c+=vec3(.75,.9,1.)*smoothstep(.085,.05,e)*smoothstep(.03,.05,e)*uCrack*.55;c*=1.+dot(m,vec2(.35,.5))*on*.55;c*=1.-.88*calm(asp);
   }else c=at(v);
+  // what was done in an earlier scene is still here, a little: bars, an eye, a shadow at the hand, the light that is missing
+  if(dot(uScar,vec4(1.))>.002){vec2 q=(v-.5)*asp;
+    if(uScar.x>.0){float g=q.x*5.2+.06*sin(q.y*3.+uT*.2)+uT*.02,b=abs(fract(g)-.5),k=smoothstep(.10,.055,b)*uScar.x*(.35+.65*smoothstep(.12,.5,abs(q.x-.2)));c*=1.-.86*k;c+=vec3(1.,.62,.36)*smoothstep(.020,.0,abs(b-.085))*.16*uScar.x;}
+    if(uScar.y>.0){vec2 e=(q-vec2(asp.x*.5-.29,.24))/vec2(.27,.14);float op=uScar.y*(.25+.75*smoothstep(-.2,.5,sin(uT*.42))),lid=op*(1.-e.x*e.x)*(.9+.1*sin(e.x*3.+1.)),y=abs(e.y)-lid,in_=smoothstep(.05,-.05,y)*step(abs(e.x),1.),far=exp(-max(y,0.)*3.2)*smoothstep(1.35,.5,abs(e.x));
+      vec2 g=e*vec2(1.,.52)+vec2(.05*sin(uT*.31),0.);float r=length(g),a=atan(g.y,g.x),f=.5+.5*sin(a*41.+3.*sin(a*7.+r*9.)+r*16.),f2=.5+.5*sin(a*97.+r*30.),ir=smoothstep(.46,.36,r)*smoothstep(.13,.19,r);vec3 k=mix(uTint,vec3(.95,.18,.55),smoothstep(.2,.42,r));c=mix(c,c*.10+k*ir*(.10+.75*f*f+.25*f2)*(.5+1.1*smoothstep(.45,.15,r)),in_*.94);
+      c+=vec3(.9,.95,1.)*smoothstep(.035,.0,length(g-vec2(.075,.10)))*in_*.7;float h=abs(fract(y*11.+.25*sin(e.x*9.))-.5);c=mix(c,c*.45,(1.-in_)*far*.8*uScar.y);c+=uTint*(smoothstep(.10,.0,h)*.30*far*step(.0,y)+smoothstep(.05,.0,abs(y))*step(abs(e.x),1.)*.40)*uScar.y;}
+    if(uScar.z>.0){vec2 e=(v-uScarAt)*asp;e.y+=e.x*.25;float d=length(e*vec2(1.,.52))-.075-.018*sin(atan(e.y,e.x)*3.+uT*.7);c*=1.-.90*uScar.z*smoothstep(.05,-.03,d);c+=vec3(1.,.80,.52)*smoothstep(.007,.0,abs(d-.012))*.38*uScar.z;}
+    if(uScar.w>.0){float l=dot(c,vec3(.3,.55,.15));c=mix(c,vec3(l)*vec3(.62,.70,.95)*.72,.72*uScar.w*smoothstep(.10,.55,length(q-vec2(uScarAt-.5)*asp)));}}
   c=glassy(c,asp);
   float n=h2(gl_FragCoord.xy+fract(uT)*437.)-.5;c+=n*uGrain*(.35+.65*sqrt(max(c.g,0.)));
   vec2 d=(v-.5)*asp;c*=1.-uVig*smoothstep(.35,1.2,length(d));o=vec4(c,1.);}`;
