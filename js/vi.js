@@ -2,7 +2,7 @@ import { VI as DEEPER } from './vi-deep.js';
 import { VI as THREAD } from './vi-thread.js';
 export default {
   'nav.work': 'Mã nguồn mở', 'nav.job': 'Kinh nghiệm', 'nav.contact': 'Liên hệ',
-  'hero.role': 'Lập trình viên fullstack tại Hà Nội',
+  'hero.role': '19/07/2004',
   'prob.br': 'Có người tin mọi chuyện đều đã định sẵn, kể cả mặt đồng xu bạn sắp tung. Lần này họ đúng, bạn kiểm tra lại được.',
   'id.br': 'Một người đi làm có 120 tài khoản mang tên mình. Việc của tôi là giữ cho 120 cái tên ấy vẫn là một người.',
   'bint.br': 'Ba agent nhìn cùng một việc từ ba phía. Muốn biết ai đúng thì xem bằng chứng.',
