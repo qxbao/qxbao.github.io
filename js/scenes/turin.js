@@ -1,8 +1,9 @@
 // Turin, January 1889. An empty street ruled in evening light, and over it a cab horse as large as what he felt.
 // It bows; a hand comes down and rests on it. Then the street, the horse and the hand let go of each other in sheets.
+import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export default {
-  id: 'turin',
+  id: 'turin', relics: ['heart'],
   cam(p, s) {
     const a = S(0, .40, p), b = S(.46, 1, p);
     return { ro: [s.mx * .7, 1.5 + b * 4.2 + s.my * .3, a * 5 + b * 14], ta: [s.mx * .3 + (s.tall ? -.4 : -2.6) * (1 - b), 5.6 - a * .4 - b * 1 + s.my * .3, 20 + b * 20], f: s.tall ? .74 : .98, roll: S(.5, .62, p) * .28 - S(.62, .8, p) * .5 };
@@ -12,6 +13,7 @@ export default {
   cast: (p, s) => {
     const bow = S(.03, .34, p), near = S(.05, .36, p), here = S(-.04, .06, p) * (1 - S(.56, .74, p)), t = s.t, x = s.tall ? .54 : .69, y = s.tall ? .62 : .535, h = s.tall ? .50 : .90, turn = [s.mx * .12 + .03 * Math.sin(t * .31), -s.my * .05], blink = Math.max(0, Math.sin(t * .37)) ** 24;
     const common = { asp: 4 / 3, h, here, say: 0, turn, gain: .86, off: s.tall ? 0 : .05 }, br = .012 * Math.sin(t * .8);
+    if (p > .54) { const q = S(.56, .70, p) * (1 - S(.95, 1.05, p)) * (1 - S(.05, .5, s.guest || 0)); return q < .01 ? [] : [put(s, 'heart', s.tall ? .10 : .42, s.tall ? .40 : .08, s.tall ? .74 : .84, { here: q, beat: beat('turin', t, 128 - 70 * S(.7, .95, p), q), turn: [-.25 + .3 * Math.sin(t * .23) + s.mx * .3, .05], gain: .95, seed: 4 })]; }
     return [{ ...common, id: 'horse', x, y: y + .05 * (1 - bow), blink: .25 + .75 * blink, seed: 2, roll: [(1 - bow) * -.20 + br * .6, .34, -.16] },
       { ...common, id: 'hand', x: x - .30 * (1 - near), y: y + .44 * (1 - near) + br * .4, here: here * S(.04, .16, p), blink: 0, seed: 5, roll: [(1 - near) * .22 + br, -.45, .5] }];
   },

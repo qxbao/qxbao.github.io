@@ -1,12 +1,15 @@
 // 1886. The rope is behind you and you look down after all. What is down there has an eye the size of the screen,
 // and it opens only as wide as you are still. Long enough, and you are inside it: a world made of what you answered.
+import { put, beat, ease as SS } from './relics.js';
 export default {
-  id: 'abyss', eye: true,
+  id: 'abyss', relics: ['skull'], eye: true,
   cam: (p, s) => ({ ro: [0, 0, 0], ta: [0, 0, 8], f: 1, roll: 0 }),
   // for the film of it, the whole look and the whole fall are laid on one line
   pose: (q) => ({ open: Math.min(1, q * 7), stare: Math.min(1, Math.max(0, (q - .12) / .33)), fall: Math.max(0, (q - .45) / .55), look: [0, 0] }),
   knobs: (p, s) => { const e = s.eye; return e ? [e.open, e.stare, e.fall, 0] : [.6, 0, 0, 0]; },
   look: (p, s) => { const e = s.eye || { stare: 0, fall: 0 }, d = Math.sin(Math.min(1, e.fall * 1.05) * Math.PI); return { bloom: .85, echo: .12 + .25 * e.stare + .35 * d, expo: 1, warm: 0, trip: .10 + .45 * e.stare + .7 * d, vig: .5 }; },
+  // at the bottom of the pupil somebody got here first. The way on is through the mouth
+  cast(p, s) { const f = s.eye?.fall || 0; if (f < .02 || f > .56) return []; const h = .10 * Math.exp(f * 7.4); return [put(s, 'skull', 0, .02 - .10 * h * SS(.2, .5, f), h, { here: SS(.02, .10, f) * (1 - SS(.40, .52, f)), turn: [.25 * Math.sin(s.t * .4) * (1 - SS(.2, .4, f)), -.12 * SS(.2, .45, f), .25 * Math.sin(f * 9)], open: SS(.12, .36, f), eyes: 1.6, gain: .78, seed: 2 })]; },
   dust: { a: 5, n: .3, size: .8, gain: .08 },
   frag: `
 // uK: how far the lids are open, how wide the pupil, how far the fall. uWho: fated, made, again, and how sure of it. uHand: where it looks

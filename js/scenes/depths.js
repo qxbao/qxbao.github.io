@@ -1,5 +1,6 @@
 // Six more that are played, for the people who would say no to Nietzsche: a god that broke into everything, a heaven made of sums, four veils over a mind,
 // a village that needs a name, a desk, and somebody who has not been asked. js/games-deep.js decides what happens in them.
+import { put, beat, ease as SS } from './relics.js';
 import { act } from './night.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, more = (...v) => Object.assign(new Float32Array(32), v);
 const grains = (a, folk = 'walk', gain = 5) => ({ folk: [folk], dust: { a, firm: 1, n: 1, size: .6, gain } });
@@ -74,7 +75,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.26):vec2(.30,.02),p=uv-C;
   if(e2>0.){float l=log(r+.03);c+=mix(vec3(.8,.92,1.),hue(.6+l*.1),.5)*(thr(abs(fract(l*3.-uT*.35)-.5),.05)*.7+rays(u,5.,uT*.05))*exp(-r*1.2)*e2;}
   if(e3>0.){float a=atan(p.y,p.x);for(int j=0;j<6;j++){float g=float(j),L=.16+.10*g;c+=mix(vec3(1.,.36,.55),gold,g/5.)*thr(r-L*(.86+.14*cos(a*(8.+2.*g)+uT*.12*(mod(g,2.)*2.-1.))),.0022)*e3*(1.-.10*g)*1.1;}c+=gold*rays(u,7.,uT*.05)*exp(-r*2.)*.8*e3;}
   if(e1>0.)c=mix(c,c*.5+gold*.03/(r*r+.12)*.4,e1*.8);
-  return vec4(c,60.);}`, grains(17, 'rope'));
+  return vec4(c,60.);}`, { ...grains(17, 'rope'), relics: ['ribs', 'heart'],
+  // with the last veil off there is no truth behind it, only what was being kept warm: a cage, and what beats in it
+  cast(p, s) { const k = s.game?.veil?.k[0] || 0, h = SS(.40, .95, k), C = s.tall ? [0, .27] : [.30, .02], z = s.tall ? .92 : 1.02, t = s.t; if (h < .01) return []; const turn = [.30 * Math.sin(t * .19) + s.mx * .3, .04 * Math.sin(t * .31), 0], b = beat('veil', t, 58 + 46 * SS(.7, 1, k), h);
+    return [put(s, 'ribs', ...C, z, { here: h, turn, open: .80 * SS(.72, 1, k), beat: t * .22 % 1, eyes: .5 + 1.1 * Math.exp(-(((b - .2) / .12) ** 2)), gain: .8 }), put(s, 'heart', C[0] + .035 * z * Math.cos(turn[0]), C[1] + .04 * z, z * .40, { here: h, turn: [turn[0] + .1, 0, 0], beat: b, gain: .95, seed: 5 })]; } });
 
 /* ---- the village. uK: how restless, how far the light is shared, the end, how hard they point. uWho: the ending, who it is, the quiet afterwards. uMore: who is still there ---- */
 const VILLAGE = `
@@ -159,6 +163,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 A=UP?vec2(-.13,.30):vec2(.09,.10),B=UP?
   c+=mix(gold,moon,.5+.5*sin(uv.y*9.+uT*.4))*(thr(ed,.010)*.60+exp(-abs(ed)*18.)*.16)*(1.-e1)*(1.-e2)*exp(-abs(uv.y-A.y)*1.2);
   if(e3>0.){float w=length(uv-mix(A,B,.5));c*=1.-.35*e3;for(int j=0;j<4;j++){float f=fract(uT*.10+float(j)*.25);c+=mix(gold,moon,f)*thr(w-f*.75,.0035)*(1.-f)*(1.-f)*e3;}}
   if(e1>0.)c+=gold*(rays(a/ra,6.,uT*.05)*exp(-ra*1.5)*.9+.010/(ra*ra+.04)*.5)*e1;
-  return vec4(c,60.);}`, { folk: ['run'], dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 } });
+  return vec4(c,60.);}`, { relics: ['heart'], folk: ['run'], dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 },
+  // on one side something has begun to beat. On the other there is nothing that could stop
+  cast(p, s) { const g = s.game?.unborn, k = g?.k || [.5, .5, 0], n = g?.who[0] || 0, m = n === 1 ? k[2] / 2 : 0, A = s.tall ? [-.13 + .29 * m, .30 - .10 * m] : [.09 + .46 * m, .10 - .06 * m], h = SS(.1, .6, k[0]) * (n === 2 ? 1 - k[2] : 1); return h < .01 ? [] : [put(s, 'heart', A[0], A[1] + (s.tall ? .01 : .02), (s.tall ? .30 : .40) * (1 + .5 * (n === 1 ? k[2] : 0)), { here: h, beat: beat('unborn', s.t, 140 - 60 * (n === 1 ? k[2] : 0), h * .5), turn: [.25 * Math.sin(s.t * .3) + s.mx * .3, 0, 0], gain: .42 + .4 * (n === 1 ? k[2] : 0), through: .02, seed: 7 })]; } });
 
 export default { shards, sums, veil, village, desk, unborn };

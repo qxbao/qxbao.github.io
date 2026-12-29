@@ -371,6 +371,12 @@ export function createAudio() {
       HITS[kind](k, out, t + .005);
       setTimeout(() => { out.disconnect(); wet.disconnect(); }, 4000);
     },
+    // lub, and dub. Low enough to be felt more than heard
+    beat(loud, bpm) {
+      if (!on || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime + .01, out = k.gain(.9 * clamp(loud), dry), gap = .30 * 60 / bpm;
+      k.tone(out, t, { f: 74, f2: 38, slide: .09, a: .004, d: .20, v: .42 }); k.burst(out, t, { type: 'lowpass', f: 190, q: .6, a: .004, d: .07, v: .22 });
+      k.tone(out, t + gap, { f: 92, f2: 50, slide: .06, a: .003, d: .13, v: .26 }); k.burst(out, t + gap, { type: 'lowpass', f: 260, q: .6, a: .003, d: .045, v: .14 }); setTimeout(() => out.disconnect(), 1500);
+    },
     get on() { return on; },
   };
 }

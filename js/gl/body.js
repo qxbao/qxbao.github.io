@@ -26,3 +26,24 @@ export async function person(gl, id) {
   const tex = (w, h, x) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, x); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); return t; };
   return { at: tex(n, k * 2, P), tri: tex(128, 128, T), k };
 }
+
+/* Something that is not a person: corners, which way they face, how much sky they see, which part they belong to; and a crowd of grains scattered evenly over it */
+const kept = {};
+export const bones = (id) => kept[id] ||= (async () => {
+  const b = new Uint8Array(await get(id)), [n, m] = new Uint32Array(b.buffer, 0, 2), wide = (at, k) => { const o = new Int16Array(k); for (let i = 0; i < k; i++) o[i] = b[at + i] | b[at + k + i] << 8; return o; };
+  const d = wide(8, n * 3), nn = new Int8Array(b.buffer, 8 + n * 6, n * 3), ao = 8 + n * 9, kind = ao + n, q = wide(kind + n, m * 3), P = new Float32Array(n * 4), N = new Int8Array(n * 4), T = new Uint16Array(m * 3);
+  for (let a = 0; a < 3; a++) for (let i = 0, v = 0; i < n; i++) { v += d[a * n + i]; P[i * 4 + a] = v / 16000; N[i * 4 + a] = nn[a * n + i]; }
+  for (let i = 0; i < n; i++) { P[i * 4 + 3] = b[kind + i]; N[i * 4 + 3] = b[ao + i] >> 1; }
+  for (let j = 0, a = 0; j < m; j++) { a += q[j]; T[j * 3] = a; T[j * 3 + 1] = a + q[j + m]; T[j * 3 + 2] = a + q[j + 2 * m]; }
+  await breath();
+  const sum = new Float64Array(m + 1); for (let j = 0; j < m; j++) { const [a, o, c] = [T[j * 3] * 4, T[j * 3 + 1] * 4, T[j * 3 + 2] * 4], x = P[o] - P[a], y = P[o + 1] - P[a + 1], z = P[o + 2] - P[a + 2], X = P[c] - P[a], Y = P[c + 1] - P[a + 1], Z = P[c + 2] - P[a + 2]; sum[j + 1] = sum[j] + Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X) * (P[a + 3] > 3 ? 1.6 : 1); }
+  // every grain takes its place by a step that never repeats, so the first few thousand of them already cover all of it
+  const G = matchMedia('(pointer: coarse)').matches ? 180000 : 460000, gP = new Float32Array(G * 4), gN = new Int8Array(G * 4), all = sum[m];
+  for (let g = 0; g < G; g++) {
+    const at = (g * .6180339887498949 % 1) * all; let lo = 0, hi = m; while (hi - lo > 1) { const k = lo + hi >> 1; if (sum[k] <= at) lo = k; else hi = k; }
+    let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v, a = T[lo * 3] * 4, o = T[lo * 3 + 1] * 4, c = T[lo * 3 + 2] * 4;
+    for (let k = 0; k < 3; k++) { gP[g * 4 + k] = P[a + k] * w + P[o + k] * u + P[c + k] * v; } for (let k = 0; k < 4; k++) gN[g * 4 + k] = N[a + k] * w + N[o + k] * u + N[c + k] * v; gP[g * 4 + 3] = P[a + 3];
+    if (g % 40000 === 39999) await breath();
+  }
+  return { P, N, T, gP, gN };
+})();

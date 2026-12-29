@@ -1,5 +1,6 @@
 // Five scenes that are games: a shadow that walks behind you, a snake in the throat, a court of sixteen, letters that will not keep still, and a demon at midnight.
 // js/games.js decides what happens in them and leaves it in s.game[id]: k, who, hand and more go straight into the shader.
+import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, NONE = new Float32Array(32);
 // how grown the tree of the last question is, and how much of it has turned to stone, from a day to for ever (0 to 4)
 export const WHY_AGE = (v) => (v < 1 ? .16 + .36 * v : Math.min(1, .52 + .48 * (v - 1))), WHY_STONE = (v) => (v < 2 ? 0 : S(0, 1, (v - 2) / 2));
@@ -126,9 +127,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.40):vec2(.335,.02),R=UP?v
   // guilty: it closes. let go: it opens
   c+=red*e2*thr(abs(fract(log(r+.01)*2.6+uT*.45)-.5),.035)*.55*ss(.02,.25,r)*ss(.75,.3,r);c+=gold*e1*thr(abs(fract(log(r+.01)*2.6-uT*.35)-.5),.035)*.45*ss(.9,.2,r);c+=e3*thr(p.x,.0022)*vec3(1.,.95,.9)*ss(.5,.1,abs(p.y));
   return vec4(c,60.);}`, {
+  relics: ['skull'],
   // the sixteen sit there in person; whoever speaks comes down into the middle
   cast(p, s) { const g = s.game?.trial, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, up = g?.up ?? -1, k = g?.k[0] || 0, t = s.t; return COURT.map((id, i) => { const [x, y] = seat(i, tall), me = i === up ? k : 0, v = g?.more?.[i] || 0, X = x + ((tall ? 0 : .335) - x) * me, Y = y + ((tall ? .43 : .03) - y) * me;
-    return { id, x: .5 + X * kx, y: .5 + Y * ky, h: (tall ? .165 : .185) * ky * (1 + me * 2.1), here: .97, say: me > .5 ? g.say || 0 : 0, blink: me > .5 ? g.blink || 0 : Math.max(0, Math.sin(t * .9 + i * 2.3) - .985) * 60, turn: [(tall ? -x : .335 - x) * .7 * (1 - me) + .08 * Math.sin(t * .4 + i), .05 * Math.sin(t * .5 + i * 2)], gain: ((tall ? 1.05 : .66) + (tall ? .10 : .34) * Math.max(me, Math.abs(v))) * (1 - k * .55 * (1 - me)), seed: i * 5 }; }); },
+    return { id, x: .5 + X * kx, y: .5 + Y * ky, h: (tall ? .165 : .185) * ky * (1 + me * 2.1), here: .97, say: me > .5 ? g.say || 0 : 0, blink: me > .5 ? g.blink || 0 : Math.max(0, Math.sin(t * .9 + i * 2.3) - .985) * 60, turn: [(tall ? -x : .335 - x) * .7 * (1 - me) + .08 * Math.sin(t * .4 + i), .05 * Math.sin(t * .5 + i * 2)], gain: ((tall ? 1.05 : .66) + (tall ? .10 : .34) * Math.max(me, Math.abs(v))) * (1 - k * .55 * (1 - me)), seed: i * 5,
+      // sixteen dead men. Once they have voted they need not keep up appearances
+      bone: .96 * SS(.0 + (i * 7 % 16) / 16 * .55, .45 + (i * 7 % 16) / 16 * .55, g?.k[2] || 0) }; }); },
 });
 
 /* ---- 1889. An arcade in Turin at night, a candle at the end of it, and handwriting for weather. uK: how far reason has gone, the candle, how far the end has gone, lines held. uWho.x: how it was signed ---- */
@@ -190,7 +194,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=
   // the bottom
   float hole=.11+.20*uWho.x;c*=mix(ss(hole*.4,hole*1.7,r),1.,e);c+=e*gold*(.012/(r*r+.012)+1.5*pow(n2(rot(lr*.55+.12*sin(lr*3.-uT*.4))*p/r*7.+uT*.10),4.)*exp(-r*2.2)*(.22+1.1*thr(abs(fract(lr*9.+n2(p/r*5.)*1.4-uT*.35)-.5),.16)));c+=gold*uK.z*.0040/(r*r+.012);
   return vec4(c,60.);}`, {
-  cast(p, s) { const g = s.game?.demon, w = g?.who[0] ?? .1, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, e = g?.k[3] || 0; return [{ id: 'demon', x: .5 + (tall ? 0 : .29) * kx, y: .5 + (tall ? .30 : .02) * ky, h: (.33 + .52 * w) * ky, here: Math.max(0, .96 - e), say: g?.say || 0, blink: g?.blink || 0, turn: [s.mx * .3, -s.my * .1], gain: .55 + .45 * w, seed: 9 }]; },
+  relics: ['skull'],
+  cast(p, s) { const g = s.game?.demon, w = g?.who[0] ?? .1, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, e = g?.k[3] || 0; return [{ id: 'demon', x: .5 + (tall ? 0 : .29) * kx, y: .5 + (tall ? .30 : .02) * ky, h: (.33 + .52 * w) * ky, here: Math.max(0, .96 - e), say: g?.say || 0, blink: g?.blink || 0, turn: [s.mx * .3, -s.my * .1], gain: .55 + .45 * w, seed: 9, bone: .62 * SS(.25, 1, w) + .05 * Math.sin(s.t * .6), eyes: 1.3 }]; },
 });
 
 /* ---- 1900 and after. A tree, and under it the same tree again: every root is the trunk of another one, so digging never ends. And the question itself, a mark plaited out of light, which talks.
@@ -297,5 +302,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,-.02);float 
     c*=1.-.93*uWho.z*(1.-e)*ss(.36,.13,bd);if(bd<.62||e>0.)c+=mark(q,M.z,uWho.w,e2,e3,e4)*on;
     // its full stop. In the end that is what comes up
     vec2 z=q-vec2(0.,mix(-.172,-.06,e4));float R=mix(.021,.185,e4),r1=length(z);float pu=1.+uWho.w*.5;c+=vec3(1.,.82,.5)*(thr(r1-R,.0014/M.z)+(step(r1,R)*(.55+.45*sin(r1*420.-uT*3.))+.0011/(r1*r1+.0010)*pu)*(1.-e4))*on*(1.-e2)*(1.-e4*step(z.y,0.));}
-  return vec4(c,60.);}`);
+  return vec4(c,60.);}`, {
+  relics: ['heart'],
+  // what the tree grows out of. It slows as the tree gets older, and there is a year in which it stops
+  cast(p, s) { const g = s.game?.why, k = g?.k || [0, .7, 0, 0], w = g?.who || [0, 0, 0, 0], v = g?.more?.[0] || 0, on = g?.more?.[1] ? 1 : 0, here = (1 - k[2]) * (1 - w[1]) * (.55 + .45 * on) * (1 - SS(.0, .9, w[2]) * (1 - on)); if (here < .01) return [];
+    const age = SS(.1, 1, k[1]), C = s.tall ? [0, .13] : [.335, -.20]; return [put(s, 'heart', ...C, s.tall ? .40 : .46, { here, beat: beat('why', s.t, 104 - 66 * age, here * .7), turn: [.35 * Math.sin(s.t * .21) + s.mx * .3, 0, 0], gain: .85 - .35 * age, seed: 8 })]; },
+});
 export default { shadow, snake, trial, letters, why, demon };

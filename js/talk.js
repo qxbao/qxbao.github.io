@@ -21,6 +21,8 @@ const CLASH = [
 ];
 export const clashes = (m) => CLASH.filter(([, f]) => f(m)).map(([k]) => k);
 
+/* how far down to the bone they go, where the question is about dying, lasting, or being anyone at all */
+const BONE = { nil: .42, ship: .40, again: .70, mean: .56, self: .60 };
 const VOWEL = /[aeiouyà-ỹ]/i, WIDE = /[aáàảãạăắằẳẵặâấầẩẫậoóòỏõọôốồổỗộ]/i, calm = (x) => x * x * (3 - 2 * x);
 
 /* one argument on the page */
@@ -29,7 +31,7 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
   const el = (tag, cls, text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
   const say = el('div', 'dlg'), who = el('div', 'who'), q = el('h3', 'q'), chat = el('div', 'chat'), log = el('div', 'log'), opts = el('div', 'opts'), count = el('p', 'count');
   who.setAttribute('role', 'img'); log.setAttribute('role', 'log'); chat.append(log); say.append(q, chat, opts, count); say.dataset.calm = '.86'; root.replaceChildren(who, say); pane(chat, 20);
-  let at = mine[k] || '', on = false, line = null, mouth = 0, wink = 2 + Math.random() * 3, clock = 0, back = 0;
+  let quiet = 0, at = mine[k] || '', on = false, line = null, mouth = 0, wink = 2 + Math.random() * 3, clock = 0, back = 0;
   const come = Object.fromEntries(ids.map((id) => [id, 0]));
 
   const btn = (label, f, cls) => { const b = el('button', cls, label); b.type = 'button'; b.onclick = f; button(b); return b; };
@@ -73,13 +75,15 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
   /* where everyone stands this frame; the renderer draws them, or nobody */
   function step(dt, W, H, mx, my) {
     clock += dt; const still = isStill(), open = speak(dt); mouth += (open - mouth) * (1 - Math.exp(-dt * 22)); wink -= dt; if (wink < -.16) wink = 1.6 + Math.random() * 4.2; const blink = wink < 0 && !still ? Math.sin(-wink / .16 * Math.PI) : 0;
-    const r = who.getBoundingClientRect(), here = at ? cast[at[0]] : null, out = [], many = ids.length, near = Math.max(0, Math.min(1, 1.35 - Math.abs((r.top + r.height / 2) / H - .5) * 1.6));
+    quiet = at.length === 2 && !line ? Math.min(1, quiet + dt * .16) : Math.max(0, quiet - dt * .9); const r = who.getBoundingClientRect(), here = at ? cast[at[0]] : null, out = [], many = ids.length, near = Math.max(0, Math.min(1, 1.35 - Math.abs((r.top + r.height / 2) / H - .5) * 1.6));
     back += ((here ? 1 : 0) - back) * (still ? 1 : 1 - Math.exp(-dt * 2.2)); const b = calm(back);
     ids.forEach((id, i) => {
       const to = here === id ? 1 : here ? 0 : .9; come[id] += (to - come[id]) * (still ? 1 : 1 - Math.exp(-dt * (to > come[id] ? 1.5 : 2.6))); if (come[id] < .01) return;
       const side = (i - (many - 1) / 2) * (many > 1 ? 1 : 0), mine_ = here === id ? 1 : 0, full = Math.min(r.height, r.width * 1.42) / H, small = full * (many > 2 ? .56 : many > 1 ? .66 : .86), h = small + (full - small) * b * mine_;
       const x = (r.left + r.width * (.5 + side * (many > 2 ? .33 : .46) * (1 - b * mine_))) / W, y = 1 - (r.top + r.height * (.5 + (i % 2 ? .05 : -.03) * (1 - b))) / H;
-      out.push({ id, x, y, h, here: come[id], say: mine_ * mouth, blink: mine_ ? blink : 0, turn: [mx * .30 - side * .24 * (1 - b * mine_) + .05 * Math.sin(clock * .5 + i), -my * .10 + .025 * Math.sin(clock * .8 + i * 2)], gain: (.42 + .58 * b * mine_) * near, seed: i * 7 });
+      out.push({ id, x, y, h, here: come[id], say: mine_ * mouth, blink: mine_ ? blink : 0, turn: [mx * .30 - side * .24 * (1 - b * mine_) + .05 * Math.sin(clock * .5 + i), -my * .10 + .025 * Math.sin(clock * .8 + i * 2)], gain: (.42 + .58 * b * mine_) * near, seed: i * 7,
+        // whoever has said the last thing they had to say. They have all been dead for a long time
+        bone: mine_ * (BONE[k] || 0) * (still ? .8 : calm(quiet) * (1 + .09 * Math.sin(clock * .5))) });
     });
     return out;
   }

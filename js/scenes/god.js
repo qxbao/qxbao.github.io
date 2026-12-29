@@ -1,5 +1,6 @@
 // 1882. Heaven as wheels within wheels, full of eyes, turning round a face that has always been there. Then somebody strikes it,
 // or only walks past, and the wheels lose their middle. What light is left is whatever the visitor makes of the ash.
+import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const TRAIL = new Float32Array(24);
 /* the whole act on a line from 0 to 1, for the film of it (js/film.js) */
@@ -8,10 +9,12 @@ export const pose = (q, t, tall) => {
   return { x: tall ? .5 : .67, y: tall ? .70 : .52, h: tall ? .62 : 1.24, here: 1, say: 0, blink: 0, blow: S(.02, .28, q), dead: q < .3 ? 0 : (q - .3) * 13, gather: 0, lit: 0, trail: TRAIL, hand, turn: [.06 * Math.sin(t * .5), .02], hit: [.45, .42], flare: 9 };
 };
 export default {
-  id: 'god', idol: true, pose,
+  id: 'god', relics: ['skull'], idol: true, pose,
   cam: () => ({ ro: [0, 0, 0], ta: [0, 0, 8], f: 1, roll: 0 }),
   knobs: (p, s) => { const f = s.idol; return f ? [f.dead > 0 ? 0 : 1 - f.blow * .15, f.dead, f.gather, f.lit] : [1, 0, 0, 0]; },
   look: (p, s) => { const d = s.idol?.dead || 0; return { bloom: .85 + .5 * S(0, .5, d) * (1 - S(.5, 3, d)), echo: .15 + .38 * S(.2, 1.5, d) * (1 - S(5, 9, d)), expo: 1, warm: 0, trip: .10 + .5 * (s.idol?.blow || 0) * (d > 0 ? 0 : 1) + .45 * S(.3, 2, d) * (1 - S(6, 11, d)), flash: 0 }; },
+  // when the face has gone there is a skull where it was. It says nothing, and goes down with the rest
+  cast(p, s) { const f = s.idol; if (!f || !(f.dead > .3)) return []; const d = f.dead, here = S(.5, 2.4, d) * (1 - S(8, 13, d)) * (1 - S(.05, .6, f.gather)); return here < .01 ? [] : [{ relic: 'skull', x: f.x, y: f.y - .010 * d, h: f.h * .74, here, gain: .60, say: 0, blink: 0, turn: [.55 * Math.sin(d * .21 - .3) + s.mx * .15, .10 + .02 * d, .03 * d], open: S(2.2, 6, d) * .8, eyes: 1.4 * (1 - S(3, 9, d)), seed: 3 }]; },
   dust: { a: 5, n: .3, size: .8, gain: .10 },
   frag: `
 // uK: alive, seconds since the blow, how much ash is in the hand, whether it burns. uWho.xy: the middle of the face

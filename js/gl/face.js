@@ -2,15 +2,17 @@
 // Each picture (img/f) holds the light of a face on the left and, small on the right, how far every part of it stands forward.
 import { HEAD } from './common.js';
 import { MARKS } from '../faces.js';
+import { FLESH } from './relic.js';
 
-const V = `${HEAD}
-uniform sampler2D uFace;uniform ivec2 uGrid;uniform vec4 uBox,uEyes;uniform vec4 uMouth;uniform vec4 uLive;uniform vec2 uRes,uTurn;uniform vec3 uRoll;uniform float uAsp;uniform float uT,uEw,uFw,uSeed,uGhost;uniform vec3 uTint;out vec3 vC;
+const V = `${HEAD}${FLESH}
+uniform sampler2D uFace;uniform ivec2 uGrid;uniform vec4 uBox,uEyes;uniform vec4 uMouth;uniform vec4 uLive;uniform vec2 uRes,uTurn;uniform vec3 uRoll;uniform float uAsp;uniform float uBone,uT,uEw,uFw,uSeed,uGhost;uniform vec3 uTint;out vec3 vC;
 float r2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){int id=gl_VertexID;vec2 g=vec2(id%uGrid.x,id/uGrid.x);float a=r2(g+uSeed),b=r2(g+71.3),c=r2(g+17.9);
   vec2 u=(g+vec2(a,b))/vec2(uGrid);float L=textureLod(uFace,vec2(u.x*.6667,u.y),0.).r,D=textureLod(uFace,vec2(.6667+u.x*.3333,u.y*.5),0.).r;
   float here=uLive.x,say=uLive.y,blink=uLive.z;
   // eyelids: skin drawn down over the eye
   for(int i=0;i<2;i++){vec2 e=(u-(i==0?uEyes.xy:uEyes.zw))/vec2(uEw,uEw*.42);if(dot(e,e)<1.25&&e.y<blink*2.4-1.2)L=mix(L,.40-.16*e.y,smoothstep(1.25,.8,dot(e,e)))+.25*smoothstep(.25,.0,abs(e.y-(blink*2.4-1.2)))*step(.02,blink);}
+  float bone=bare(u,uBone,uT,uSeed);if(bone>.35)L=0.;
   if(L<.035){gl_Position=vec4(9.);gl_PointSize=1.;vC=vec3(0);return;}
   // the jaw is one piece; the neck gives way under it
   vec2 m=u-uMouth.xy;float jaw=smoothstep(uFw*1.05,uFw*.35,abs(m.x))*smoothstep(uMouth.w+.11,uMouth.w,u.y);float open=say*.034;
@@ -26,6 +28,7 @@ void main(){int id=gl_VertexID;vec2 g=vec2(id%uGrid.x,id/uGrid.x);float a=r2(g+u
   // now and then a cold breath runs down through them, and what it touches slips aside
   float br=fract(uT*.085+uSeed*.137)*1.9-.35,slip=exp(-pow((u.y-br)*17.,2.));p.x+=slip*.007*(uGhost>.5?-5.:1.);p.z+=slip*.03;
   p.xz+=vec2(.0045,.010)*sin(vec2(u.y*21.+uT*.9,u.y*13.-uT*.7+u.x*6.));
+  if(uBone>0.&&bone>-1.2){float k=smoothstep(-1.2,.3,bone);p+=vec3(sin(w+p.y*9.),1.2+cos(w),1.)*k*k*.05*c;L*=1.-.6*k;}
   p+=fly*gone*gone+.0014*vec3(sin(uT*1.7+a*40.),cos(uT*1.3+b*40.),0.);
   float cy=cos(uTurn.x),sy=sin(uTurn.x),cx=cos(uTurn.y),sx=sin(uTurn.y);p=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);p=vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);
   float z=1.9/(1.9-p.z);vec2 s=uBox.xy+p.xy*z*uBox.z*2.*vec2(uRes.y/uRes.x,1.);gl_Position=vec4(s,0.,1.);
@@ -39,7 +42,7 @@ void main(){int id=gl_VertexID;vec2 g=vec2(id%uGrid.x,id/uGrid.x);float a=r2(g+u
   // embers where they look from
   float eye=0.;for(int i=0;i<2;i++){vec2 e=(u-(i==0?uEyes.xy:uEyes.zw))*vec2(.75,1.);eye+=exp(-dot(e,e)/(uEw*uEw*.10));}eye*=(1.-blink)*(.55+.45*sin(uT*1.1+uSeed)+say*.6);
   float far=min(px,1.)*min(px,1.);
-  vC=(skin*(pow(L,1.45)*.92+.10*edge*L)*mix(.42,1.,cut)+uTint*wave*L*1.1+mix(uTint,vec3(1.,.9,.7),.35)*eye*.55+film*slip*L*.35)*(1.-gone)*uLive.w*far*1.3;if(uGhost>.5)vC=film*dot(vC,vec3(.4))*(.30+.38*say)*(.35+.65*smoothstep(-.2,.9,sin(u.y*6.+uT*.5)));}`;
+  vC=(skin*(pow(L,1.45)*.92+.10*edge*L)*mix(.42,1.,cut)+uTint*wave*L*1.1+mix(uTint,vec3(1.,.9,.7),.35)*eye*.55+film*slip*L*.35)*(1.-gone)*uLive.w*far*1.3;if(uBone>0.)vC=vC*smoothstep(.35,-.5,bone)+(uTint*.8+vec3(.5,.14,.02))*exp(-pow((bone+.05)*3.,2.))*(.08+.4*c)*L*uLive.w*far;if(uGhost>.5)vC=film*dot(vC,vec3(.4))*(.30+.38*say)*(.35+.65*smoothstep(-.2,.9,sin(u.y*6.+uT*.5)));}`;
 const F = `${HEAD}in vec3 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=vec4(vC*smoothstep(.5,.16,length(d)),0.);}`;
 
 export function createFaces(gl, make, wake) {
@@ -55,7 +58,7 @@ export function createFaces(gl, make, wake) {
         const e = load(f.id), m = MARKS[f.id]; if (!e.t || !m || f.here < .004) continue;
         const rows = Math.round(Math.min(fine * (f.asp ? 1.3 : 1), Math.max(160, f.h * res[1] * (f.asp ? 1.35 : 1.05)))), asp = f.asp || .75, cols = Math.round(rows * asp);
         gl.bindVertexArray(empty);
-        for (const g of [1, 0]) if (p.use({ uGhost: g, uFace: e.t, uBox: [f.x * 2 - 1, f.y * 2 - 1, f.h, 0], uEyes: [...m.el, ...m.er], uMouth: [...m.m, m.mw, m.ch], uLive: [f.here, f.say, f.blink, f.gain], uRes: res, uTurn: f.turn, uRoll: f.roll || [0, 0, 0], uAsp: asp, uT: t, uEw: m.ew, uFw: m.fw, uSeed: f.seed || 0, uTint: tint, uGrid: g ? [cols * .6 | 0, rows * .6 | 0] : [cols, rows] })) gl.drawArrays(gl.POINTS, 0, g ? (cols * .6 | 0) * (rows * .6 | 0) : cols * rows);
+        for (const g of [1, 0]) if (p.use({ uGhost: g, uFace: e.t, uBox: [f.x * 2 - 1, f.y * 2 - 1, f.h, 0], uEyes: [...m.el, ...m.er], uMouth: [...m.m, m.mw, m.ch], uLive: [f.here, f.say, f.blink, f.gain], uRes: res, uTurn: f.turn, uRoll: f.roll || [0, 0, 0], uAsp: asp, uT: t, uEw: m.ew, uFw: m.fw, uSeed: f.seed || 0, uBone: f.bone || 0, uTint: tint, uGrid: g ? [cols * .6 | 0, rows * .6 | 0] : [cols, rows] })) gl.drawArrays(gl.POINTS, 0, g ? (cols * .6 | 0) * (rows * .6 | 0) : cols * rows);
       }
       gl.disable(gl.BLEND);
     },

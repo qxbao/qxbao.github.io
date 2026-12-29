@@ -1,13 +1,16 @@
 // Weimar, 1900. A man in a chair, a window, dust in its light, eleven years. Then a child with a hoop crosses the dark
 // and does it for no reason, and every wheel this walk has shown turns up behind them.
+import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export default {
-  id: 'white', folk: ['sit', 'run'],
+  id: 'white', relics: ['skull'], folk: ['sit', 'run'],
   cam(p, s) {
     const m = S(.42, .6, p);
     return { ro: [s.mx * .3, s.my * .2 + .1, S(0, .4, p) * 1.2 - m * 1.2], ta: [s.mx * .1 - (s.tall ? 0 : 1.1 * m), s.tall ? 1.2 * m - 3.7 * (1 - m) : .1 * m, 8], f: s.tall ? .72 : .92, roll: S(.92, 1, p) * .5 };
   },
   knobs: (p) => [S(.40, .52, p), S(.5, .85, p), 0, 0],
+  // eleven years, by what they do to a face
+  cast(p, s) { const h = S(.02, .10, p) * (1 - S(.36, .46, p)); return h < .01 ? [] : [put(s, null, s.tall ? .16 : .67, s.tall ? .50 : .06, s.tall ? .66 : .98, { id: 'nietzsche', here: h, bone: .04 + .80 * S(.18, .42, p), gain: .8, turn: [-.22 + s.mx * .15, .05 + .10 * S(.1, .4, p)], blink: S(.1, .2, p) * .5, eyes: .5 * (1 - S(.2, .36, p)), seed: 9 })]; },
   look: (p) => ({ bloom: .85, echo: .1 + .35 * S(.5, .8, p), expo: 1, warm: 0, trip: .05 + .6 * S(.5, .85, p) }),
   dust: { a: 9, firm: 1, n: 1, size: .55, gain: 3 },
   frag: `

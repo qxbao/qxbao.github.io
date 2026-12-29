@@ -1,5 +1,6 @@
 // Four more scenes that are played: a room where everything lies, a mirror made of three pairs of eyes, a butterfly that may be the one dreaming, and a stone.
 // js/games-more.js decides what happens in them, in the same way as js/games.js does for night.js.
+import { put, beat, ease as SS } from './relics.js';
 import { act } from './night.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, { sin, cos, PI, min, max } = Math;
 const more = (...a) => { const m = new Float32Array(32); a.flat().forEach((v, i) => { m[i] = v; }); return m; };
@@ -51,8 +52,11 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float e
     float pu=pow(.5+.5*sin(h*34.-uT*1.6),14.);c+=(hue(.56+h*.55+w.x*.4+uT*.01)*(ss(.25,.8,h)*.34+rg*.85+thr(abs(fract(h*13.-uT*.08)-.5),.05)*.45)+vec3(.8,.92,1.)*pu*rg*1.1)*e4*hole;c+=hue(.62)*thr(r-.17-.05*w2.x,.004)*e4*.5;}
   return vec4(c,60.);}`, {
   folk: ['walk'], dust: { a: 11, firm: 1, n: 1, size: .6, gain: 5 },
+  relics: ['skull'],
   // whoever has the floor: the one who doubts, or the one who lies
-  cast(p, s) { const g = s.game?.doubt, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp; return [{ id: g?.face || 'descartes', x: .5 + (tall ? .30 : .60) * kx, y: .5 + (tall ? .07 : -.20) * ky, h: (tall ? .30 : .46) * ky, here: g?.here ?? 0, say: g?.say || 0, blink: g?.blink || 0, turn: [-.20 + s.mx * .2, .04], gain: 1, seed: 4 }]; },
+  cast(p, s) { const g = s.game?.doubt, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp; return [{ id: g?.face || 'descartes', x: .5 + (tall ? .30 : .60) * kx, y: .5 + (tall ? .07 : -.20) * ky, h: (tall ? .30 : .46) * ky, here: g?.here ?? 0, say: g?.say || 0, blink: g?.blink || 0, turn: [-.20 + s.mx * .2, .04], gain: 1, seed: 4,
+    // whatever he takes away from the world he takes away from himself; and the one who lies never had much of a face
+    bone: !g ? 0 : g.face === 'demon' ? .46 + .06 * Math.sin(s.t * .7) : .72 * Math.max(0, 1 - [0, 1, 2, 3, 4, 5].reduce((n, i) => n + (g.more?.[i] ?? 1), 0) / 6) * (1 - .6 * (g.k[0] || 0)) }]; },
 });
 
 /* ---- 1882. A room with no mirror in it, only three pairs of eyes. uK.xyz: how much of you each of them has made; uK.w: how far the end has gone. uWho: how it ended, who is looking, eyes shut, the door ---- */

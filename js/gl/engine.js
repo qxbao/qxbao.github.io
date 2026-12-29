@@ -4,6 +4,7 @@ import * as P from './post.js';
 import { createDust } from './dust.js';
 import { createFaces } from './face.js';
 import { createIdol } from './idol.js';
+import { createRelics } from './relic.js';
 import { person } from './body.js';
 import { CUT, cut } from './cuts.js';
 import { SCENES } from '../scenes/index.js';
@@ -53,7 +54,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   const quad = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const card = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
   const pr = {}; for (const k of ['AURA', 'DOWN', 'UP', 'COMPOSE', 'SCREEN', 'FADV', 'FSPLAT', 'FDIV', 'FJAC', 'FGRAD', 'FSMEAR', 'COPY']) pr[k] = make(QUAD, P[k]);
-  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), idol = createIdol(gl, make, wake);
+  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), idol = createIdol(gl, make, wake), relics = createRelics(gl, make, wake);
 
   /* ---- textures and targets ---- */
   function target(w, h, f = gl.RGBA16F, near = false, z = false) {
@@ -85,6 +86,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   /* ---- scenes, built when they are close ---- */
   const live = {}, cuts = {}, joint = (id) => { const k = CUT[id]; return k && (cuts[k] ||= make(QUAD, cut(k))); };
   function warm(id) {
+    SCENES[id]?.relics?.forEach((r) => relics.load(r));
     if (live[id]) return live[id].done;
     const S = SCENES[id], e = live[id] = { p: make(QUAD, HEAD + WORLD + S.frag), at: 0 };
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
@@ -174,11 +176,13 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
       dust.draw(quad, T.dust.b, { ...(S.quiet ? extra(S, s) : {}), uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }
-    const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) faces.load(c.id);
+    const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) { if (c.relic) relics.load(c.relic); if (c.id) faces.load(c.id); }
     VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
     if (S.idol && s.idol) { const f = s.idol; VEIL.set([f.x, f.y, f.h * H / m * 1.02, f.here * (f.dead > 0 ? Math.max(0, 1 - f.dead * .7) : 1 - f.blow * .25) * (mixed ? 0 : .97)], 8); }
-    kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
-    faces.draw(T.dust.b, [W, H], [...(people || []), ...kin.map((c) => ({ ...c, gain: c.gain * (mixed ? Math.abs(x - .5) * 2 : 1) }))], s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
+    if (!S.idol) kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
+    const all = [...(people || []), ...kin.map((c) => ({ ...c, gain: (c.gain ?? 1) * (mixed ? Math.abs(x - .5) * 2 : 1) }))];
+    faces.draw(T.dust.b, [W, H], all.filter((c) => !c.relic && !(c.bone >= 1)), s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
+    relics.draw(T.dust.b, [W, H], all.flatMap((c) => c.relic ? [c] : c.bone > 0 ? [{ ...c, relic: 'skull', open: Math.max(c.open || 0, c.say * .5) }] : []), s.t, tint, [.12, .16, .24, .34, .46, .64, .8, 1, 1][step]);
     if (S.idol) idol.draw(T.dust.b, [W, H], s.idol, s.t, tint, s.sun || LAMP, [240, 320, 420, 480, 560, 660, 760, 860, 960][step], mixed ? Math.abs(x - .5) * 2 : 1);
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
@@ -194,7 +198,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   }
   return {
     again(n) { round = n; },
-    frame, warm, gl, joint, meet: (id) => faces.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
+    frame, warm, gl, joint, meet: (id) => (id === 'skull' ? relics : faces).load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
     ready: (id) => !!live[id]?.p.ready(), bad: (id) => !!live[id]?.p.bad,
     get stats() { return { step: step - LOW, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, tired, name, memo: memo.length, idol: idol.count }; },
   };

@@ -1,4 +1,5 @@
 import { glide } from './glide.js';
+import { pulse } from './scenes/relics.js';
 import { graph, run, kana, map, wheel, gate, trail } from './demos.js';
 import { play, hull, paper } from './plays.js';
 import { button, pane, panes, words as label } from './glass.js';
@@ -68,6 +69,7 @@ const t = (k) => words[k] ?? EN[k] ?? k;
 /* ---------- sound: built only when someone asks for it ---------- */
 let audio = null;
 const sound = (k) => audio?.on && audio.hit(k);
+pulse.heard = (loud, bpm) => audio?.on && audio.beat(loud, bpm);
 const soundBtn = $('#sound');
 soundBtn.onclick = async () => {
   audio ||= (await import('./audio.js')).createAudio();
@@ -303,6 +305,7 @@ function tick(now) {
   // whoever is talking, and every piece of glass on the screen
   const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, vh, S.mx, S.my));
   if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += (1 - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / vh + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / vh, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
+  S.guest = Math.max(0, ...people.map((p) => p.here * Math.min(1, p.gain * 2)));                                     // a world makes room for whoever comes to talk
   if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
   // whoever was speaking stays behind in their own time
   if (b) for (const p of people) p.here *= x < .5 ? 1 - ease(clamp(x * 3.4)) : ease(clamp((x - .74) * 4));
@@ -427,7 +430,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); engine?.meet('skull'); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
 ['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts', 'map'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
