@@ -205,7 +205,7 @@ function marks(c, W, H, lit) {
   if (q > .02) {
     const x = W - m * .29, y = H / 2 - m * .24, w = m * .27, o = q * (.25 + .75 * clamp((Math.sin(S.t * .42) + .2) / .7)), lid = (h, s) => { c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - h * s, x + w, y); }; c.strokeStyle = lit;
     for (let i = 1; i < 8; i++) for (const s of [-1, 1]) { c.globalAlpha = q * .32 * (1 - i / 8); lid(m * (.34 * o + i * .035), s); c.stroke(); }
-    c.globalAlpha = q * .92; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - m * .34 * o, x + w, y); c.quadraticCurveTo(x, y + m * .34 * o, x - w, y); c.fillStyle = '#050308'; c.fill(); c.stroke(); c.clip();
+    c.globalAlpha = q * .92; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - m * .34 * o, x + w, y); c.quadraticCurveTo(x, y + m * .34 * o, x - w, y); c.fillStyle = '#050308'; c.fill(); c.clip(); for (let i = 1; i < 9; i++) for (const s of [-1, 1]) { c.globalAlpha = q * .22 * (i / 9); lid(m * .30 * o * i / 9, s); c.stroke(); }
     for (let i = 0; i < 150; i++) { const a = i * 2.39996, r = m * (.055 + .012 * Math.sin(i * 7)), R = m * (.115 + .03 * Math.sin(i * 3.3 + S.t * .5)); c.globalAlpha = q * (.25 + .4 * Math.abs(Math.sin(i * 5.1))); c.strokeStyle = i % 3 ? lit : '#f0407e'; c.beginPath(); c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a + .05) * R, y + Math.sin(a + .05) * R); c.stroke(); }
   }
   c.restore(); c.save(); const X = scar.at[0] * W, Y = (1 - scar.at[1]) * H;
