@@ -31,7 +31,7 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
   const el = (tag, cls, text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
   const say = el('div', 'dlg'), who = el('div', 'who'), q = el('h3', 'q'), chat = el('div', 'chat'), log = el('div', 'log'), opts = el('div', 'opts'), count = el('p', 'count');
   who.setAttribute('role', 'img'); log.setAttribute('role', 'log'); chat.append(log); say.append(q, chat, opts, count); say.dataset.calm = '.86'; root.replaceChildren(who, say); pane(chat, 20);
-  let quiet = 0, at = mine[k] || '', on = false, line = null, mouth = 0, wink = 2 + Math.random() * 3, clock = 0, back = 0;
+  let thread = false, quiet = 0, at = mine[k] || '', on = false, line = null, mouth = 0, wink = 2 + Math.random() * 3, clock = 0, back = 0;
   const come = Object.fromEntries(ids.map((id) => [id, 0]));
 
   const btn = (label, f, cls) => { const b = el('button', cls, label); b.type = 'button'; b.onclick = f; button(b); return b; };
@@ -50,14 +50,14 @@ export function talk(root, { t, mine, keep, isStill, onStep }) {
     else {
       out.push(el('p', 'name', t(`who.${cast[a]}`)), me(a), bubble(t(`${k}.${a}.o`), !!line && at.length === 1));
       if (at.length === 1) b = ['a', 'b'].map((s) => btn(t(`${k}.${a + s}`), () => go(a + s)));
-      else { const [end, price] = t(`${k}.${at}.e`).split('|'); out.push(me(at), bubble(end, !!line), bubble(price, !!line)); b = [btn(t('talk.back'), () => go(a))]; }
+      else { const [end, price] = t(`${k}.${at}.e`).split('|'); out.push(me(at), bubble(end, !!line), bubble(price, !!line)); if (thread) { const g = t(`gist.${k}`).split('|'); out.push(...g.map((x) => el('p', 'they gist', x))); } b = [btn(t('talk.back'), () => go(a))]; if (!thread) b.unshift(btn(t('gist.talk'), () => { finish(); thread = true; show(); log.querySelector('.gist').scrollIntoView({ block: 'center', behavior: isStill() ? 'instant' : 'smooth' }); (opts.querySelector('button') || root).focus({ preventScroll: true }); }, 'lead')); }
       b.push(btn(t('talk.top'), () => go(''), 'dim'));
     }
     log.replaceChildren(...out); opts.replaceChildren(...b); opts.classList.toggle('hold', !!line);
     const n = ((mine.seen || {})[k] || '').split(' ').filter(Boolean).length; count.textContent = n ? t('talk.seen').replace('{n}', n).replace('{m}', sides.length * 2) : '';
   }
   function go(p) {
-    at = p; if (p) mine[k] = p; else delete mine[k];
+    thread = false; at = p; if (p) mine[k] = p; else delete mine[k];
     if (p.length === 2) { const s = ((mine.seen ||= {})[k] || '').split(' '); if (!s.includes(p)) mine.seen[k] = [...s, p].filter(Boolean).join(' '); }
     keep(); show(true); onStep(k, p); (opts.querySelector('button') || root).focus({ preventScroll: true });
   }

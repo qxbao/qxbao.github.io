@@ -17,12 +17,14 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     const G = { id, box, run, tool, g: world[id] = g0, state: 'wait', on: false, mouth: 0, line: null, choices: null, wink: 2 };
     const part = (c) => Object.assign(document.createElement('span'), { className: c }), all_ = part('hear'), a = part(''), b = part('unsaid'); a.ariaHidden = b.ariaHidden = 'true'; said.append(all_, a, b);
     const paint = () => { const n = Math.floor(G.line.n), s = G.line.s; if (all_.textContent !== s) all_.textContent = s; a.textContent = s.slice(0, n); b.textContent = s.slice(n); };
-    G.set = (s) => { G.state = s; box.dataset.state = s; if (s !== 'told') end.textContent = ''; wake(); };
+    G.set = (s) => { box.classList.remove('plain'); G.state = s; box.dataset.state = s; if (s !== 'told') end.textContent = ''; wake(); };
     G.say = (f, name, slow = 0) => { const s = f(); G.line = { f, name, s, n: isStill() ? s.length : 0, wait: .15 + slow }; who.textContent = name ? t(`who.${name}`) : ''; who.hidden = !name; paint(); wake(); };
     G.ask = (list) => { G.choices = list; opts.replaceChildren(...list.map(([f, go, cls]) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.textContent = f(); button(b); go(b); return b; })); opts.hidden = !list.length; };
     G.tap = (f) => (b) => { b.onclick = () => { sound('choose'); f(b); wake(); }; };
+    // the thread: what this was about in plain words, then its dark side, then whatever could be done before
+    G.thread = (rest) => { const part = (i) => () => t(`gist.${id}`).split('|')[i], tell = (i, next) => (b) => { b.onclick = () => { sound('choose'); G.box.classList.add('plain'); G.say(part(i), null); G.ask(next); wake(); }; }; return [say_('gist.ask'), tell(0, [[say_('gist.dark'), tell(1, rest)], ...rest]), 'lead']; };
     // the last word is large, and there is always a way to try again
-    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const head = () => t(`${id}.e.${code}`).split('|')[0].replace('{x}', () => t(`who.${G.top}`)); end.textContent = head(); G.say(() => t(`${id}.e.${code}`).split('|')[1] + (rules.tail?.(code) || ''), null, .6); G.titled = () => { end.textContent = head(); }; G.ask([...extra, [say_('act.again'), G.tap(() => begin())]]); };
+    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const head = () => t(`${id}.e.${code}`).split('|')[0].replace('{x}', () => t(`who.${G.top}`)); end.textContent = head(); G.say(() => t(`${id}.e.${code}`).split('|')[1] + (rules.tail?.(code) || ''), null, .6); G.titled = () => { end.textContent = head(); }; { const rest = [...extra, [say_('act.again'), G.tap(() => begin())]]; G.ask([G.thread(rest), ...rest]); } };
     G.far = () => { G.line = null; all_.textContent = a.textContent = b.textContent = ''; who.hidden = true; tool.replaceChildren(); G.ask([]); };
     const begin = () => { G.far(); G.set('play'); rules.start(G); };
     first.onclick = () => { sound('choose'); begin(); };
@@ -155,8 +157,8 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     out(G) { if (G.over) return; G.over = .001; G.code2 = G.lines.filter((l) => l.held > 0).map((l) => l.r).join(''); for (const l of G.lines) if (l.held <= 0) { l.n = 3; this.melt(l); } G.ask([]); sound('fall'); if (isStill()) { G.g.k = [.9, 0, 1, 0]; this.done(G); } },
     done(G) {
       const c = G.code2.length === 2 ? G.code2 : G.code2.length ? 'one' : 'none', body = document.createElement('p'); body.className = 'sent'; G.keepLines = G.lines.map((l) => [l.r, l.n]); body.append(...G.lines.map((l) => Object.assign(document.createElement('span'), { textContent: t(`letters.${l.r}${l.n}`) }))); G.g.who[0] = 1; G.lines = [];
-      const go = (x) => [say_(`letters.${x}`), G.tap(() => { mine.letterTo = x; keep(); G.box.dataset.state = 'heard'; G.say(say_(`letters.${x}.r`), null); sound(x === 'burn' ? 'fall' : 'glass'); G.g.k[1] = x === 'burn' ? 1 : 0; const more = [[say_('act.again'), G.tap(() => { G.far(); G.set('play'); this.start(G); })]]; G.ask(more); })];
-      G.end(c, ['send', 'burn', 'keep'].map(go)); G.tool.replaceChildren(body); G.ask(G.choices.slice(0, 3));
+      const go = (x) => [say_(`letters.${x}`), G.tap(() => { mine.letterTo = x; keep(); G.box.dataset.state = 'heard'; G.say(say_(`letters.${x}.r`), null); sound(x === 'burn' ? 'fall' : 'glass'); G.g.k[1] = x === 'burn' ? 1 : 0; const more = [[say_('act.again'), G.tap(() => { G.far(); G.set('play'); this.start(G); })]]; G.ask([G.thread(more), ...more]); })];
+      G.end(c, ['send', 'burn', 'keep'].map(go)); G.tool.replaceChildren(body); G.ask(G.choices.slice(1, 4));
     },
     melt(l) { l.from = l.b.textContent; l.to = t(`letters.${l.r}${l.n}`); l.m = 0; if (isStill()) { l.m = 1; l.b.textContent = l.to; } },
     step(G, dt) {

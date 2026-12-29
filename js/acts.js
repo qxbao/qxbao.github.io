@@ -34,8 +34,10 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
   let line = null, wink = 3, mouth = 0, held = 0, step_ = -1, stirred = 0, spent = 0, bends = 0, dir = null, hold = false, tick = 0;
   // the pane is as large as the whole sentence from the start; the words only become visible
   const said = () => { const n = Math.floor(line.n), a = document.createElement('span'), b = document.createElement('span'); a.textContent = line.s.slice(0, n); b.textContent = line.s.slice(n); b.className = 'unsaid'; A.say.replaceChildren(a, b); };
-  const speak = (k, who = true) => { const s = t(k); line = { k, s, n: isStill() ? s.length : 0, wait: .25, who }; said(); A.name.hidden = !who; A.chat.classList.toggle('mute', !who); };
-  const state = (s) => { A.state = s; A.box.dataset.state = s; A.tx.textContent = t(s === 'dark' ? 'idol.gather' : 'idol.hold'); };
+  // a line, or one half of the thread: 'gist.idol#1'
+  const words_ = (k) => { const [a, i] = k.split('#'); return i ? t(a).split('|')[i] : t(a); };
+  const speak = (k, who = true) => { const s = words_(k); line = { k, s, n: isStill() ? s.length : 0, wait: .25, who }; said(); A.name.hidden = !who; A.chat.classList.toggle('mute', !who && !k.includes('#')); };
+  const state = (s) => { A.state = s; A.box.dataset.state = s; A.tx.textContent = t(s === 'dark' ? 'idol.gather' : s === 'lit' ? 'gist.ask' : 'idol.hold'); A.half = 0; };
   function die(by) {
     if (f.dead) return; f.blow = 1; f.dead = .001; hold = false; mine.idol = by; if (by === 'a') mine.idolS = Math.max(1, Math.round(held)); keep(); sound('fall'); state('dying'); line = null; A.say.textContent = ''; wake();
     if (isStill()) { f.dead = 12; S.sun = heat(.5); mine.sun = .5; f.gather = f.lit = 1; state('lit'); speak(by === 'a' ? 'idol.dead' : 'idol.past', false); }
@@ -44,6 +46,8 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
   const down = (e) => { if (A.state === 'alive' || A.state === 'dark') { hold = true; if (e?.clientX != null && A.state === 'alive') f.hit = [clamp((e.clientX / innerWidth - f.x) * innerWidth / (S.vh || innerHeight) / f.h / .75 + .5, .2, .8), clamp((e.clientY / (S.vh || innerHeight) - (1 - f.y)) / f.h + .5, .15, .85)]; if (e?.currentTarget === A.btn) f.hit = [.42, .42]; if (isStill()) die('a'); wake(); } };
   A.box.addEventListener('pointerdown', (e) => { if (!e.button && !e.target.closest(quiet)) down(e); });
   A.btn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) down(); } });
+  // once there is a sun again, the same button explains
+  A.btn.addEventListener('click', () => { if (A.state !== 'lit' || A.half > 1) return; speak(`gist.idol#${A.half++}`, false); A.box.dataset.state = A.half > 1 ? 'over' : 'lit'; A.tx.textContent = t('gist.dark'); sound('choose'); wake(); });
   A.btn.addEventListener('keyup', () => { hold = false; }); A.btn.addEventListener('blur', () => { hold = false; }); A.btn.addEventListener('contextmenu', (e) => e.preventDefault());
   for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { hold = false; });
 
@@ -66,7 +70,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
       f.dead += dt;
       if (A.state === 'dying') { f.hand[0] = to[0]; f.hand[1] = to[1]; if (f.dead > 2.1 && !line) speak(mine.idol === 'a' ? 'idol.dead' : 'idol.past', false); if (f.dead > 6.4) { state('dark'); speak('idol.dark', false); } }
       if (A.state === 'dark') { const v = Math.hypot((f.hand[0] - px) * W / H * .5, (f.hand[1] - py) * .5); if (v > .0006) { stirred += v; spent += dt; const a = Math.atan2(f.hand[1] - py, f.hand[0] - px); if (dir != null && Math.abs(Math.atan2(Math.sin(a - dir), Math.cos(a - dir))) > 1.1) { bends++; dir = a; } dir ??= a; } f.gather = clamp(stirred / (2.4 * Math.min(1, W / H * 1.1))); S.sun = heat(clamp((stirred / Math.max(.4, spent) - .25) / 2.2)); if (f.gather >= 1) light(); }
-      if (A.state === 'lit') f.lit = Math.min(1, f.lit + dt / 2.2);
+      if (A.state === 'lit') { f.lit = Math.min(1, f.lit + dt / 2.2); }
     }
     A.btn.style.setProperty('--hold', A.state === 'dark' ? f.gather : f.blow);
   }
@@ -136,7 +140,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
     // the act laid on a line from 0 to 1, for the film
     film(id) { if (id === 'god') return A.state === 'alive' ? .02 + .26 * f.blow : A.state === 'dying' ? .30 + .32 * clamp(f.dead / 6.4) : A.state === 'dark' ? .62 + .22 * f.gather : .84 + .15 * f.lit; if (id === 'abyss') return falling || done ? .45 + .55 * e.fall : .03 + .11 * e.open + .30 * e.stare; return null; },
     reset() { Object.assign(f, { blow: 0, dead: 0, gather: 0, lit: 0 }); state('alive'); step_ = -1; held = stirred = spent = bends = 0; dir = null; line = null; A.say.textContent = ''; B.again.onclick(); },
-    retext() { state(A.state); if (line) { line.s = t(line.k); line.n = line.s.length; said(); } if (done) verdict(); known(); B.line.textContent = ''; },
+    retext() { state(A.state); if (line) { line.s = words_(line.k); line.n = line.s.length; said(); } if (done) verdict(); known(); B.line.textContent = ''; },
     known,
   };
 }

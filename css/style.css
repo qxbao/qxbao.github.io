@@ -154,7 +154,7 @@ html:not(.optic):not(.dull) .pane::after{background-color:rgba(8,7,13,.80)}
 .game[data-state=told] .sent{font-size:clamp(20px,1.55vw,27px)}
 /* when He falls, the question loses its footing too */
 #idol:not([data-state=alive]) h2{opacity:0;filter:blur(12px);transform:translate3d(-6vw,-22vh,0) rotate(-17deg)}#idol:not([data-state=alive]) .act-text>p:not(.opts){opacity:0;transform:translate3d(9vw,16vh,0) rotate(24deg)}
-#idol[data-state=dying] .chat{opacity:0}#idol[data-state=dying] .opts,#idol[data-state=lit] .opts{opacity:0;visibility:hidden}
+#idol[data-state=dying] .chat{opacity:0}#idol[data-state=dying] .opts,#idol[data-state=over] .opts{opacity:0;visibility:hidden}
 #eye .act-text{grid-area:1/1;transition:opacity 1s;text-shadow:0 0 26px #000,0 0 8px #000}#eye:not([data-state=wait]) .act-text{opacity:0}
 .gaze{grid-area:1/1;place-self:center;translate:0 calc((100lvh - 100svh)/2);width:min(11.5em,72vw);text-align:center;font:var(--w) clamp(26px,2.5vw,42px)/1.18 var(--head);text-wrap:balance;opacity:0;text-shadow:0 0 18px #000,0 0 6px #000}.gaze.on{animation:gaze 3.3s both}
 @keyframes gaze{0%{opacity:0;filter:blur(14px);transform:scale(.86)}22%,78%{opacity:1;filter:none;transform:none}100%{opacity:0;filter:blur(10px);transform:scale(1.10)}}
@@ -344,3 +344,10 @@ dialog.lethe{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-he
 button,label,.act-stage,.talk,.ward,.para,.planks,.reel,.map,.run-demo,.graph,.gate,.keys,.lethe{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .map .techs{text-align:center}
 .reel figure:not(.front){mix-blend-mode:screen}.reel figure:not(.front) img{mask:radial-gradient(closest-side,#000 25%,transparent)}
+/* the guiding thread: a line of light with a spark running along it, and what to hold on to */
+.thread{position:relative;color:color-mix(in srgb,var(--lit) 78%,#fff)!important;padding-top:20px;max-width:31em}.act-text>.thread{max-width:25em}
+.thread::before{content:"";position:absolute;left:0;top:0;width:min(100%,15em);height:14px;background:radial-gradient(closest-side,#fff,var(--lit) 45%,transparent) 0 50%/64px 40px no-repeat,linear-gradient(90deg,var(--lit),color-mix(in srgb,var(--lit) 30%,transparent) 75%,transparent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpath d='M0 8C30 1 52 13 84 7S140 2 168 8s46 3 72-1' fill='none' stroke='%23000' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpath d='M0 8C30 1 52 13 84 7S140 2 168 8s46 3 72-1' fill='none' stroke='%23000' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;animation:thread 5.5s linear infinite}
+@keyframes thread{from{background-position:-70px 50%,0 0}to{background-position:calc(100% + 70px) 50%,0 0}}html.still .thread::before{animation:none}
+[data-scene=rope] .thread::before{left:auto;right:0;transform:scaleX(-1)}[data-scene=white] .thread::before{left:50%;translate:-50% 0}
+.game.plain .table h3{font-size:clamp(28px,2.6vw,44px)}.gist{color:color-mix(in srgb,var(--lit) 60%,#fff)}
+.lead{color:var(--lit)!important}

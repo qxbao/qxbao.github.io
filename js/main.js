@@ -10,6 +10,7 @@ import { ECHO } from './games-more.js';
 import { createGames } from './games.js';
 import { EN as PLAYED } from './lines-play.js';
 import { EN as DEEPER } from './lines-deep.js';
+import { EN as THREAD } from './lines-thread.js';
 import { DEEP } from './games-deep.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
 
@@ -49,7 +50,7 @@ const EN = {
   'back.hits': 'You struck the idol {n} times.', 'back.hit': 'You struck the idol once.', 'back.or': 'Trying to be unpredictable, you were guessed {p}% of the time.',
   'back.none': 'You answered nothing. That is also an answer, and an old one.',
   'idol.gather': 'Hold to gather the ash',
-  'idol.o0': 'You need me more than I need you.', 'idol.o0b': 'You killed me last time. And yet here I am.', 'idol.o1': 'Without me, who keeps the sun in its place?', 'idol.o2': 'Without me, which way is up?', 'idol.o3': 'You will have to answer for all of it yourself.', 'idol.o4': 'Very well.', 'idol.back': 'I thought so.',
+  'idol.o0': 'You need me more than I need you.', 'idol.o0b': 'You killed me last time. And yet here I am.', 'idol.o1': 'Without me, who tells you what is right and what is wrong?', 'idol.o2': 'Without me, when you suffer, what is it for?', 'idol.o3': 'You will have to answer for all of it yourself.', 'idol.o4': 'Very well.', 'idol.back': 'I thought so.',
   'idol.dead': 'God is dead. And it was you who killed Him.', 'idol.past': 'You never struck Him. You only walked past. That was enough.', 'idol.dark': 'It is dark now. Move your hand, gather the ash, and make another sun.',
   'idol.sun0': 'A red sun, made slowly. It is yours, so you will have to keep it burning.', 'idol.sun1': 'A golden sun, made without hurry. It is yours, so you will have to keep it burning.', 'idol.sun2': 'A white sun, made by a restless hand. It is yours, so you will have to keep it burning.', 'idol.sun3': 'A blue sun. The hottest ones burn out first. It is yours now.',
   'eye.sec': '{n} seconds', 'eye.min': '{n} minutes', 'eye.time': 'You have been here for {a}.', 'eye.rest': 'You stayed longest {a}: {b}.', 'eye.slow': 'At “{a}” you hesitated for {b}.', 'eye.changed': 'Times you changed your answer: {a}. You thought nobody saw.', 'eye.away': 'Times you left this page: {a}. It waited.', 'eye.backs': 'Times you turned back to look for something: {a}.', 'eye.moved': 'Your hand has travelled {a} metres to get here.', 'eye.idol.a': 'You killed a god with {a} of holding on.', 'eye.idol.b': 'You walked past a god, and He died of it.', 'eye.clash': 'You have contradicted yourself. You know where.', 'eye.now': 'And now you are sitting quite still.',
@@ -59,7 +60,7 @@ const EN = {
   'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.river': 'by the river', 'place.donkey': 'with the donkey', 'place.room': 'in the sealed room', 'place.arm': 'with the arm', 'place.prison': 'between two prisoners', 'place.machine': 'in front of the machine', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
   'known.gone': 'Erased',
   'back.idol.a': 'You killed a god, and then had to make your own sun.', 'back.idol.b': 'You killed a god by walking past.', 'back.eye.x': 'You held the gaze of the abyss. It still has no name for you.', 'back.eye.y': 'You held the gaze of the abyss. It called you: {x}.',
-  ...TALK, ...PLAYED, ...DEEPER,
+  ...TALK, ...PLAYED, ...DEEPER, ...THREAD,
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent || EN[e.dataset.t]; });
 $$('[data-ta]').forEach((e) => { EN[e.dataset.ta] ??= e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
