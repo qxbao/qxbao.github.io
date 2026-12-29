@@ -40,15 +40,17 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
     rest(G) { Object.assign(G, { list: [], gone: 0, lie: .35, want: 'descartes', up: 0, fooled: false, asked: 0, claim: null }); for (let i = 0; i < 6; i++) G.g.more[i] = 1; G.g.k = [0, 0, 0, 0]; G.g.who = [0, 0, 0, 0]; },
     voice(G, k, who, o) { G.want = who; G.up = 1; G.say(say_(k, o), who); },
     start(G) { this.rest(G); G.lie = .8; this.voice(G, 'doubt.o', 'descartes'); G.ask([[say_('doubt.go'), G.tap(() => { this.voice(G, 'doubt.how', 'descartes'); this.deal(G); })]]); },
+    // each keeps the room its longest disguise needs, so the lines never move while the words do
+    word(l) { const w = document.createElement('span'); l.w = document.createElement('em'); l.w.textContent = l.to; w.append(l.w); l.b.replaceChildren(w, ...(l.k === 'who' ? [0] : [0, 1, 2]).map((n) => { const i = document.createElement('i'); i.textContent = t(`doubt.w.${l.k}${n}`); return i; })); },
     deal(G) {
-      G.list = mix([...THINGS, 'who']).map((k, i) => { const b = document.createElement('button'); b.type = 'button'; const l = { k, b, n: 0, next: 1.4 + i * .5 + Math.random() * 2, m: 1, from: '', to: t(`doubt.w.${k}0`), over: false }; b.textContent = l.to; b.onpointerenter = () => { l.over = true; }; b.onpointerleave = () => { l.over = false; }; b.onclick = () => this.cross(G, l); return l; });
+      G.list = mix([...THINGS, 'who']).map((k, i) => { const b = document.createElement('button'); b.type = 'button'; const l = { k, b, n: 0, next: 1.4 + i * .5 + Math.random() * 2, m: 1, from: '', to: t(`doubt.w.${k}0`), over: false }; this.word(l); b.onpointerenter = () => { l.over = true; }; b.onpointerleave = () => { l.over = false; }; b.onclick = () => this.cross(G, l); return l; });
       const p = document.createElement('div'); p.className = 'sure'; p.append(...G.list.map((l) => l.b)); G.tool.replaceChildren(p); this.out(G);
     },
     out(G) { G.ask([[say_('doubt.trust'), G.tap(() => this.done(G, '3'))]]); },
     cross(G, l) {
       if (G.state !== 'play' || G.claim) return; wake();
-      if (l.k === 'who') { G.asked++; sound('glass'); l.b.classList.remove('back'); void l.b.offsetWidth; l.b.classList.add('back'); if (G.asked > 2) return this.done(G, '4'); return this.voice(G, `doubt.who${G.asked}`, G.asked > 1 ? 'demon' : 'descartes'); }
-      l.b.disabled = true; l.out = true; G.gone++; G.lie = Math.min(1.3, G.lie + .09); sound('plank'); this.voice(G, `doubt.x.${l.k}`, G.gone % 2 ? 'demon' : 'descartes');
+      if (l.k === 'who') { G.asked++; sound('glass'); l.b.classList.remove('struck'); void l.b.offsetWidth; l.b.classList.add('struck'); if (G.asked > 2) return this.done(G, '4'); return this.voice(G, `doubt.who${G.asked}`, G.asked > 1 ? 'demon' : 'descartes'); }
+      l.b.disabled = true; l.out = true; l.m = 1; l.w.textContent = l.to; G.gone++; G.lie = Math.min(1.3, G.lie + .09); sound('plank'); this.voice(G, `doubt.x.${l.k}`, G.gone % 2 ? 'demon' : 'descartes');
       if (G.gone === 3) return this.lied(G); if (G.gone === 6) this.done(G, G.fooled ? '2' : '1');
     },
     // it says you said the opposite of what you said
@@ -66,11 +68,11 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
       for (const l of G.list) {
         if (l.out) { g.more[LAYER[l.k]] = Math.max(0, g.more[LAYER[l.k]] - dt / 1.6); continue; } if (l.k === 'who') continue;
         // a word keeps still while it is watched
-        l.next -= dt * (l.over ? 0 : 1); if (l.next < 0 && l.m >= 1) { l.n = (l.n + 1) % 3; l.from = l.b.textContent; l.to = t(`doubt.w.${l.k}${l.n}`); l.m = 0; l.next = 2.4 + Math.random() * 3; }
-        if (l.m < 1) { l.m = Math.min(1, l.m + dt / .9); const n = Math.round(l.from.length + (l.to.length - l.from.length) * l.m); let s = ''; for (let i = 0; i < n; i++) s += l.m > ((i * .618) % 1) * .8 + .15 ? l.to[i] ?? '' : l.from[i] ?? ' '; l.b.textContent = l.m >= 1 ? l.to : s; }
+        l.next -= dt * (l.over ? 0 : 1); if (l.next < 0 && l.m >= 1) { l.n = (l.n + 1) % 3; l.from = l.w.textContent; l.to = t(`doubt.w.${l.k}${l.n}`); l.m = 0; l.next = 2.4 + Math.random() * 3; }
+        if (l.m < 1) { l.m = Math.min(1, l.m + dt / .9); const n = Math.round(l.from.length + (l.to.length - l.from.length) * l.m); let s = ''; for (let i = 0; i < n; i++) s += l.m > ((i * .618) % 1) * .8 + .15 ? l.to[i] ?? '' : l.from[i] ?? ' '; l.w.textContent = l.m >= 1 ? l.to : s; }
       }
     },
-    retext(G) { for (const l of G.list) { l.to = t(`doubt.w.${l.k}${l.n}`); l.m = 1; l.b.textContent = l.to; } },
+    retext(G) { for (const l of G.list) { l.to = t(`doubt.w.${l.k}${l.n}`); l.m = 1; this.word(l); } },
     film: (G) => (G.state === 'told' ? (G.code === '3' ? .77 + .2 * G.g.k[2] : .52 + .21 * G.g.k[2]) : .5 * G.gone / 6),
   });
 

@@ -103,12 +103,12 @@ const dream = act('dream', { k: [0, 0, 0, 0], who: [.2, .1, 0, 0], hand: [.26, .
 float ridge(float x){return .145*exp(-pow((x+.40)/.075,2.))+.030*exp(-pow((x+.455)/.016,2.))+.075*exp(-pow((x+.12)/.15,2.))+.050*exp(-pow((x-.10)/.10,2.))+.125*exp(-pow((x-.36)/.075,2.))+.05*exp(-pow((x-.62)/.06,2.));}
 float edge(float a){float up=ss(1.22,.86,a)*(.50+.50*ss(-.20,.80,a))*step(-.16,a)*ss(-.22,-.08,a),lo=ss(-1.52,-1.12,a)*(.55+.05*sin(a*19.)+.30*exp(-pow((a+1.08)/.085,2.)))*ss(.20,-.12,a);return max(up,lo);}
 // seen a little from the side, so that one wing is always nearer than the other
-vec4 wing(vec2 q,float sz,float beat,float sd){q=rot(.42)*q;float sg=q.x<0.?-1.:1.;q.x/=max(.16,abs(cos(beat+sg*.32)))*(1.-.16*sg);q.y+=abs(q.x)*.10*sin(beat);q/=sz;q.x=abs(q.x);float a=atan(q.y,q.x),r=length(q)+1e-4,R=edge(a),R2=edge(a+.02);float d=(r-R)/sqrt(1.+pow((R2-R)/.02/max(r,.2),2.))*sz,in_=ss(.0015,-.0015,d),u=r/max(R,.05);
+vec4 wing(vec2 q,float sz,float beat,float sd){q=rot(.42)*q;float sg=q.x<0.?-1.:1.;q.x/=max(.16,abs(cos(beat+sg*.32)))*(1.-.16*sg);q.y+=abs(q.x)*.10*sin(beat);q/=sz;q.x=abs(q.x);float a=atan(q.y,q.x),r=length(q)+1e-4,R=edge(a),R2=edge(a+.02);float gr=h2(floor(q*sz*430.)),d=(r-R)/sqrt(1.+pow((R2-R)/.02/max(r,.2),2.))*sz+(gr-.35)*.016,in_=ss(.0015,-.0015,d),u=r/max(R,.05);
   float n=a>-.10?9.:7.,v=abs(fract(a*n/1.5+.22*sin(r*5.))-.5);vec3 k=hue(.56+r*.34+a*.10+sd+uT*.02);vec3 c=k*(thr(v,.050)*(.30+.7*r)+thr(abs(fract((1.-u)*5.5+.10*cos(a*n*4.19))-.5),.085)*ss(.40,.75,u)*.75+.05);
   // small lights along the hem
   vec2 cell=vec2(fract(a*n/1.5)-.5,(u-.90)*4.2);c+=vec3(1.,.90,.74)*ss(.20,.08,length(cell*vec2(1.,1.4)))*.9;c+=k*thr(length(q-vec2(cos(.55),sin(.55))*.42)-.075*(1.+.3*sin(a*3.)),.016)*.5;
-  c+=mix(vec3(1.,.93,.82),k,.4)*thr(d/sz,.018)*1.1;float bd=length(vec2(q.x,(q.y+.08)*.13))-.030;in_=max(in_,ss(.008,-.008,bd));c=mix(c,vec3(1.,.86,.62)*(.10+thr(abs(fract(q.y*11.)-.5),.14)*.75),ss(.008,-.004,bd));
-  float an=thr(q.x-.03-.30*pow(max(q.y-.10,0.),1.5),.010)*step(.12,q.y)*step(q.y,.78)+ss(.030,.012,length(q-vec2(.198,.78)));c+=vec3(1.,.86,.64)*an*(1.-in_);return vec4(c,max(in_,sat(an)*.7));}
+  c+=mix(vec3(1.,.93,.82),k,.4)*thr(d/sz,.03)*.8;c*=.30+1.35*gr*gr+.25*step(.94,gr)*3.;float bd=length(vec2(q.x,(q.y+.08)*.13))-.030;in_=max(in_,ss(.008,-.008,bd));c=mix(c,vec3(1.,.86,.62)*(.10+thr(abs(fract(q.y*11.)-.5),.14)*.75),ss(.008,-.004,bd));
+  float an=thr(q.x-.03-.30*pow(max(q.y-.10,0.),1.5),.010)*step(.12,q.y)*step(q.y,.78)+ss(.030,.012,length(q-vec2(.198,.78)));an*=.25+1.1*gr;c+=vec3(1.,.86,.64)*an*(1.-in_);return vec4(c,max(in_,sat(an)*.7));}
 // a moon that is light with weather in it, not a ball with a picture on
 vec4 lune(vec2 q,float R){float d=length(q)/R;if(d>1.)return vec4(0);float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(q/R,z),m=n;m.xz*=rot(uT*.04);float a=fbm(m*1.3+3.),b=fbm(m*2.6+a*1.6+vec3(0,uT*.015,0));float l=ss(-.55,1.,dot(n,normalize(vec3(-.55,.42,.55))));
   // a million grains, crowded where the light falls
