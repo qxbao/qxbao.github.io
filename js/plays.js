@@ -61,8 +61,8 @@ const PLAYS = {
   room: { need: ['sit'], draw(c, t, ch, age, [man]) {
     const G = '你好吗我是谁在想什么懂不', on = ch === 'a' ? ease(age / 2) : 0, P = (x, y, z) => { const k = 1 / (1 + z * .32); return [260 + (x - 0) * 190 * k, 270 + y * 165 * k]; };
     const col = `hsl(${32 + on * (t * 30 % 360)} 90% 68%)`;
-    for (const z of [0, .5, 1]) line(c, [P(-1, -1, z), P(1, -1, z), P(1, 1, z), P(-1, 1, z)], '#ff9f5e', 1.3, .75 - z * .4, true);
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line(c, [P(x, y, 0), P(x, y, 1)], '#ff9f5e', 1.2, .5);
+    for (let i = 0; i < 5200; i++) { const f = i % 5, u = hash(i) * 2 - 1, v = hash(i + 9000) * 2 - 1, z = f === 4 ? 1 : hash(i + 5000), [X, Y] = f === 0 ? [-1, u] : f === 1 ? [1, u] : f === 2 ? [u, -1] : f === 3 ? [u, 1] : [u, v], [x, y] = P(X, Y, z), brick = f === 4 ? abs(sin(v * 19)) * (.5 + .5 * abs(sin((u + (floor(v * 6) % 2) * .16) * 10))) : abs(sin((f < 2 ? u : z * 2) * 19)), near = exp(-Math.hypot(X + 1, Y - .1, z * 1.2) * 1.3) + exp(-Math.hypot(X - 1, Y - .1, z * 1.2) * 1.3) * .8; c.fillStyle = X > .2 ? '#a8dcff' : '#ffae6e'; c.globalAlpha = (.10 + near * .95) * (.25 + .75 * brick); c.fillRect(x, y, 1.6, 1.6); }
+    for (const [X, col_] of [[-1, '#ffd9a8'], [1, '#b8f4ff']]) { line(c, [P(X, .02, .02), P(X, .02, .5), P(X, .2, .5), P(X, .2, .02)], col_, 1.6, .95, true); glow(c, ...P(X, .11, .25), 54, col_, .5); }
     grains(c, man, { x: 238, y: 432, s: 158, f: t * .1, cols: on ? ['#fff3d6', col] : ch === 'b' ? ['#9aa3b5', '#6d7688'] : ['#ffe9c8', '#ffb469'] });
     if (on) glow(c, 258, 190, 120, col, .35 * on);
     // the rule book: which sign answers which

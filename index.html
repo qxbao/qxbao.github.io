@@ -148,7 +148,7 @@
       <h3>bint</h3>
       <p class="big" data-t="bint.big">One task manager over four coding agents.</p>
       <p data-t="bint.p">Let one agent plan, another write and a third review. Every task carries its scope, its acceptance checks and the evidence that they passed.</p>
-      <ul class="facts">
+      <ul class="facts words">
         <li><b>4</b><span data-t="bint.f1">agents under one config: Claude Code, Codex, Antigravity and omp</span></li>
         <li><b data-t="bint.f2b">Isolated</b><span data-t="bint.f2">each task can run in its own Git worktree, in parallel</span></li>
         <li><b>TUI</b><span data-t="bint.f3">a full terminal interface, in Vietnamese and English</span></li>
@@ -188,7 +188,7 @@
       <figure><img src="img/clv-judgment.webp" srcset="img/clv-judgment-s.webp 720w, img/clv-judgment.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="The judgment screen after death" data-ta="clv.a4"><figcaption data-t="clv.c4">Then you are judged by the faith you kept.</figcaption></figure>
       <figure><img src="img/clv-afterlife.webp" srcset="img/clv-afterlife-s.webp 720w, img/clv-afterlife.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="The afterlife screen, with a role, stats and a quest journal" data-ta="clv.a5"><figcaption data-t="clv.c5">The afterlife has jobs too. Then you are born again.</figcaption></figure>
     </div>
-    <p class="reel-nav"><button type="button" data-d="-1" aria-label="Previous screen" data-ta="clv.prev">←</button><button type="button" data-d="1" aria-label="Next screen" data-ta="clv.next">→</button></p>
+    <p class="reel-nav"><button type="button" data-d="-1" aria-label="Previous screen" data-ta="clv.prev"><svg viewBox="0 0 46 16" aria-hidden="true"><path d="M45 8H2M9 1 2 8l7 7"/></svg></button><button type="button" data-d="1" aria-label="Next screen" data-ta="clv.next"><svg viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8h43M37 1l7 7-7 7"/></svg></button></p>
     <div data-calm><ul class="facts row">
       <li><b data-t="clv.n1">12,213</b><span data-t="clv.f1">hand-curated event cards</span></li>
       <li><b>1850–2150</b><span data-t="clv.f2">built on sourced history tables</span></li>
@@ -325,7 +325,7 @@
   <article class="piece oracle" id="oracle" data-calm>
     <h3 data-t="or.h">Try to be unpredictable</h3>
     <p data-t="or.p">Press left or right, in any order you like. Before each press the page has already made its guess. If you really cannot be guessed, it will be right about half the time.</p>
-    <p class="keys"><button type="button" data-k="0" data-t="or.l">Left</button><button type="button" data-k="1" data-t="or.r">Right</button></p>
+    <p class="keys"><button type="button" class="btn" data-k="0" data-t="or.l">Left</button><button type="button" class="btn" data-k="1" data-t="or.r">Right</button></p>
     <p class="score" aria-live="polite" data-t="or.none">No presses yet. The first guess is made.</p>
     <canvas class="tape" aria-hidden="true"></canvas>
   </article>
@@ -335,14 +335,14 @@
     <article data-calm>
       <h3 data-t="eng.h">AI workflow platform</h3>
       <div class="gate" id="flow" data-kind="job"><canvas aria-hidden="true"></canvas>
-      <p class="act"><button type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
+      <p class="act"><button class="btn" type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
       <p data-t="eng.p">Runs AI agents as long, multi-step jobs. If a machine dies halfway, the job picks up where it stopped, and risky steps wait for a person to approve them.</p>
       <p class="tags">Rust, React, PostgreSQL</p>
     </article>
     <article data-calm>
       <h3 data-t="mkt.h">AI marketing platform</h3>
       <div class="gate" id="posts" data-kind="posts"><canvas aria-hidden="true"></canvas>
-      <p class="act"><button type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
+      <p class="act"><button class="btn" type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
       <p data-t="mkt.p">Helps a business plan campaigns and prepare its ads and posts with AI agents. Nothing goes out until a person approves it.</p>
       <p class="tags">Rust, React</p>
     </article>

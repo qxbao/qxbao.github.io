@@ -65,7 +65,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
     } else {
       f.dead += dt;
       if (A.state === 'dying') { f.hand[0] = to[0]; f.hand[1] = to[1]; if (f.dead > 2.1 && !line) speak(mine.idol === 'a' ? 'idol.dead' : 'idol.past', false); if (f.dead > 6.4) { state('dark'); speak('idol.dark', false); } }
-      if (A.state === 'dark') { const v = Math.hypot((f.hand[0] - px) * W / H * .5, (f.hand[1] - py) * .5); if (v > .0006) { stirred += v; spent += dt; const a = Math.atan2(f.hand[1] - py, f.hand[0] - px); if (dir != null && Math.abs(Math.atan2(Math.sin(a - dir), Math.cos(a - dir))) > 1.1) { bends++; dir = a; } dir ??= a; } f.gather = clamp(stirred / 2.4); S.sun = heat(clamp((stirred / Math.max(.4, spent) - .25) / 2.2)); if (f.gather >= 1) light(); }
+      if (A.state === 'dark') { const v = Math.hypot((f.hand[0] - px) * W / H * .5, (f.hand[1] - py) * .5); if (v > .0006) { stirred += v; spent += dt; const a = Math.atan2(f.hand[1] - py, f.hand[0] - px); if (dir != null && Math.abs(Math.atan2(Math.sin(a - dir), Math.cos(a - dir))) > 1.1) { bends++; dir = a; } dir ??= a; } f.gather = clamp(stirred / (2.4 * Math.min(1, W / H * 1.1))); S.sun = heat(clamp((stirred / Math.max(.4, spent) - .25) / 2.2)); if (f.gather >= 1) light(); }
       if (A.state === 'lit') f.lit = Math.min(1, f.lit + dt / 2.2);
     }
     A.btn.style.setProperty('--hold', A.state === 'dark' ? f.gather : f.blow);

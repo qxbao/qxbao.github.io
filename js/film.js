@@ -3,13 +3,12 @@
 import { MARKS } from './faces.js';
 const { sin, cos, min, max, floor, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 
-const TALL = new Set(['rocken', 'white', 'god', 'abyss']);                             // filmed upright as well, because their middle is not where the subject is
 
 export function createFilm(before, order, wake) {
   const box = document.createElement('div'), veil = document.createElement('canvas'), c = veil.getContext('2d'), reels = new Map(); box.className = 'film'; box.setAttribute('aria-hidden', 'true'); veil.className = 'spirits'; veil.setAttribute('aria-hidden', 'true'); before.after(box, veil);
   const reel = (id) => {
     if (reels.has(id)) return reels.get(id);
-    const v = document.createElement('video'), r = { v, ok: false }, up = TALL.has(id) && innerHeight > innerWidth ? '-tall' : ''; v.muted = v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.style.opacity = 0; box.append(v); reels.set(id, r);
+    const v = document.createElement('video'), r = { v, ok: false }, up = innerHeight > innerWidth ? '-tall' : ''; v.muted = v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.style.opacity = 0; box.append(v); reels.set(id, r);
     // the whole film first: winding back and forth over a network is slow
     fetch(`img/v/${id}${up}.webm`).then((x) => x.ok ? x.blob() : Promise.reject()).then((b) => { v.src = URL.createObjectURL(b); v.onloadeddata = () => { r.ok = true; wake(); if (id === order[0]) document.documentElement.classList.add('filmed'); }; }, () => { reels.delete(id); v.remove(); });
     return r;
