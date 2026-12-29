@@ -24,7 +24,7 @@ float fbm2(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=mat2(1.6,1.
 `;
 
 export const WORLD = `${NOISE}
-uniform vec2 uRes,uM;uniform float uT,uP,uF,uQ,uLoop;uniform vec3 uRo;uniform mat3 uCam;uniform vec4 uK;
+uniform vec2 uRes,uM;uniform float uT,uP,uF,uQ,uLoop;uniform vec3 uRo,uSun;uniform vec2 uHand;uniform mat3 uCam;uniform vec4 uK,uWho;
 out vec4 o;
 #define PI 3.14159265
 #define sat(x) clamp(x,0.,1.)

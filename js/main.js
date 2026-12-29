@@ -4,6 +4,7 @@ import { play, hull } from './plays.js';
 import { button, pane, panes, words as label } from './glass.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
+import { createActs, createWatch } from './acts.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -40,6 +41,17 @@ const EN = {
   'back.prison.a': 'You stayed silent for a stranger.', 'back.prison.b': 'You talked. So did the other one.',
   'back.hits': 'You struck the idol {n} times.', 'back.hit': 'You struck the idol once.', 'back.or': 'Trying to be unpredictable, you were guessed {p}% of the time.',
   'back.none': 'You answered nothing. That is also an answer, and an old one.',
+  'idol.gather': 'Hold to gather the ash',
+  'idol.o0': 'You need me more than I need you.', 'idol.o0b': 'You killed me last time. And yet here I am.', 'idol.o1': 'Without me, who keeps the sun in its place?', 'idol.o2': 'Without me, which way is up?', 'idol.o3': 'You will have to answer for all of it yourself.', 'idol.o4': 'Very well.', 'idol.back': 'I thought so.',
+  'idol.dead': 'God is dead. And it was you who killed Him.', 'idol.past': 'You never struck Him. You only walked past. That was enough.', 'idol.dark': 'It is dark now. Move your hand, gather the ash, and make another sun.',
+  'idol.sun0': 'A red sun, made slowly. It is yours, so you will have to keep it burning.', 'idol.sun1': 'A golden sun, made without hurry. It is yours, so you will have to keep it burning.', 'idol.sun2': 'A white sun, made by a restless hand. It is yours, so you will have to keep it burning.', 'idol.sun3': 'A blue sun. The hottest ones burn out first. It is yours now.',
+  'eye.sec': '{n} seconds', 'eye.min': '{n} minutes', 'eye.time': 'You have been here for {a}.', 'eye.rest': 'You stayed longest {a}: {b}.', 'eye.slow': 'At “{a}” you hesitated for {b}.', 'eye.changed': 'Times you changed your answer: {a}. You thought nobody saw.', 'eye.away': 'Times you left this page: {a}. It waited.', 'eye.backs': 'Times you turned back to look for something: {a}.', 'eye.moved': 'Your hand has travelled {a} metres to get here.', 'eye.idol.a': 'You killed a god with {a} of holding on.', 'eye.idol.b': 'You walked past a god, and He died of it.', 'eye.clash': 'You have contradicted yourself. You know where.', 'eye.now': 'And now you are sitting quite still.',
+  'eye.blink1': 'You moved. It blinked.', 'eye.blink2': 'Again. It has more patience than you.', 'eye.blink3': 'It can wait. It has nothing else to do.',
+  'eye.v.aaa': 'The child|You believe you are free, you make your own meaning, and you would live it all again. Nietzsche had the same word for this person: a child. Children don’t pay rent yet.', 'eye.v.aab': 'The maker|You are free, you make your own meaning, and once is enough. You will leave something useful behind, and be correcting it on the last evening.', 'eye.v.aba': 'The walker|You ask for no meaning and still want the same road again. Camus would like to know where you bought the shoes.', 'eye.v.abb': 'The guest|Free, no meaning required, and once will do. You came, looked closely and went home. Very polite, as far as the universe is concerned.',
+  'eye.v.baa': 'The one who loves fate|You never could have stopped, you still make a meaning, and you want all of it back. He called that amor fati. It is easier to write than to live.', 'eye.v.bab': 'The storyteller|Everything was settled beforehand, and you tell it as your own story anyway, once. Nobody listening needs to know the ending came first.', 'eye.v.bba': 'The clock keeper|No freedom, no meaning, and one more time, please. You are slightly more frightening than this abyss.', 'eye.v.bbb': 'The abyss|No freedom, no meaning, and once is enough. It looked at you and took you for a mirror. And still you scrolled this far.', 'eye.v.x': 'The stranger|You left at least one of the three big questions unanswered: freedom, meaning, living it again. So the eye at the bottom doesn’t know what to call you yet.',
+  'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
+  'known.gone': 'Erased',
+  'back.idol.a': 'You killed a god, and then had to make your own sun.', 'back.idol.b': 'You killed a god by walking past.', 'back.eye.x': 'You held the gaze of the abyss. It still has no name for you.', 'back.eye.y': 'You held the gaze of the abyss. It called you: {x}.',
   ...TALK,
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent || EN[e.dataset.t]; });
@@ -60,12 +72,14 @@ soundBtn.onclick = async () => {
 
 /* ---------- what the visitor answers ---------- */
 const mine = load();
-const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
+const watch = createWatch(), S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
 function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); $$('[data-r]').forEach((p) => { const v = mine[p.dataset.r]; p.hidden = !v; p.textContent = v ? t(`${p.dataset.r}.r${v}`) : ''; }); }
-$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2, !!engine), p.draw(20, !!engine))); wake(); }; });
+$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; watch.answer(g.dataset.c, mine[g.dataset.c], b.dataset.v); mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2, !!engine), p.draw(20, !!engine))); wake(); }; });
 function readBack() {
   const out = [], n = mine.hits || 0;
   for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k][0]}`));
+  if (mine.idol) out.push(t(`back.idol.${mine.idol}`));
+  if (mine.eye) out.push(mine.eye === 'x' ? t('back.eye.x') : t('back.eye.y').replace('{x}', t(`eye.v.${mine.eye}`).split('|')[0].toLowerCase()));
   if (mine.donkey) out.push(t('back.donkey'));
   if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
@@ -105,12 +119,21 @@ const demos = {
 };
 const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2, !!engine); }); return { ...p, k, on: false }; });
 
+const was = Object.fromEntries(Object.keys(TREES).map((k) => [k, mine[k] || '']));
 // an argument can move the world it stands in: a god turns the statue, a cause strikes it
 const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: () => { save(mine); readBack(); }, onStep(k, p) {
+  watch.answer(k, was[k], p); was[k] = p || was[k];
   sound(p.length === 2 ? 'glass' : 'choose'); nudge(p.length === 2 ? 1 : .6);
   if (k === 'god') { arguing = true; S.stand = godly(); }
   if (k === 'cause' && p) { S.strike = 1; S.hit = null; }
 } }));
+
+/* the two scenes that wait for the visitor */
+const acts = createActs({ t, mine, keep: () => { save(mine); paintChoices(); readBack(); }, isStill, sound, S, watch, wake: () => wake(), clashes });
+
+/* the display face draws capitals as blackletter; a run of them, as in IDaaS or AI, is set in the reading face instead */
+const ACRO = /(?<![\p{L}\d])(?:[A-Z]{2,}[a-z]?[A-Z]*|[A-Z]+[a-z]+[A-Z]{1,2})(?![\p{L}\d])/gu;
+function acronyms() { $$('h2,h3,h4,.bridge,.planks span,.q').forEach((e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = []; while (w.nextNode()) if (!w.currentNode.parentElement.classList.contains('ac')) n.push(w.currentNode); for (const x of n) { const p = x.data.split(ACRO), m = x.data.match(ACRO); if (m) x.replaceWith(...p.flatMap((s, i) => (i < m.length ? [s, Object.assign(document.createElement('span'), { className: 'ac', textContent: m[i] })] : [s]))); } }); }
 
 /* questions arrive a word at a time */
 function split(e) {
@@ -121,17 +144,17 @@ async function setLang(lang) {
   words = lang === 'vi' ? { ...EN, ...(await import('./vi.js')).default } : EN;
   root.lang = lang;
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
-  $$('.ask h2').forEach(split);
+  $$('.ask h2').forEach(split); acronyms();
   $$('[data-ta]').forEach((e) => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t(e.dataset.ta)));
   $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt');
   $('#motion').setAttribute('aria-label', t('ui.pause'));
-  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); paintChoices(); tell(); readBack(); measure();
+  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); acts.retext(); paintChoices(); tell(); readBack(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
 /* ---------- where every scene begins and ends, measured only when the layout changes ---------- */
 const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, at: +el.dataset.at || 0, year: el.dataset.year, age: el.dataset.age, a: 0, b: 1, knee: 1 }));
-const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), x: 0, y: 0, w: 0, h: 0 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, end: !!el.closest('[data-scene=white]'), stage: el.closest('.act-stage'), on: 0, x: 0, y: 0, w: 0, h: 0 }));
 const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
 let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
@@ -184,6 +207,7 @@ function tick(now) {
   const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; }
   else { S.mx = S.my = 0; }
+  watch.at(me.id, dt); watch.road(y, vh); acts.step(still ? 0 : dt, vw, innerHeight, me.id);
   if (audio?.on) audio.set({ scene: me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
   // whoever is demonstrating decides where the camera stands, and lets go of it slowly
   const w = 1 - Math.exp(-dt * 3.4); if (still) { S.godw = S.stand == null ? 0 : 1; S.god = S.stand ?? S.god; } else { S.godw = (S.godw || 0) + ((S.stand == null ? 0 : 1) - (S.godw || 0)) * w; if (S.stand != null) S.god = (S.god || 0) + (S.stand - (S.god || 0)) * w; }
@@ -195,10 +219,10 @@ function tick(now) {
   const folks = []; folks.rooms = []; for (const d of plays) if (d.on && (d.people.length || d.busts.length)) { const r = d.canvas.getBoundingClientRect(), k = r.width / 520 / innerHeight, near = clamp(1.7 - Math.abs((r.top + r.height / 2) / innerHeight - .5) * 2.4); for (const o of d.busts) people.push({ ...o, x: (r.left + o.x * r.width / 520) / vw, y: 1 - (r.top + o.y * r.width / 520) / innerHeight, h: o.h * k, gain: o.gain * near }); folks.rooms.push([(r.left + r.width / 2) / vw, 1 - (r.top + r.height / 2) / innerHeight, r.height / innerHeight * 1.12, near]); for (const o of d.people) folks.push({ ...o, a: (o.a ?? 1) * 1.1, x: r.left / innerHeight + o.x * k, y: 1 - r.top / innerHeight - o.y * k, s: o.s * k, wet: o.wet == null ? -9 : 1 - r.top / innerHeight - o.wet * k }); }
   const glass = panes(vw, innerHeight, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
-  let q = 0; hush.fill(0); for (const c of hushed) { const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * .55 : c.k; }
+  let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
   let drawn = true;
   if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, S.tall ? Math.max(vh, innerHeight) : vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, folks });
-  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy)), pb: b ? clamp(within(b, sy)) : 0, t: S.t, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
+  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: acts.film(a.id) ?? clamp(within(a, sy)), pb: b ? acts.film(b.id) ?? clamp(within(b, sy)) : 0, t: S.t, sun: a.id === 'god' && !b ? S.idol : null, heat: S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
   running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
@@ -248,7 +272,7 @@ $('#break').onclick = () => {
 function again() {
   round++; store.set('round', String(round)); letGo(); push = 0;
   engine?.again(round); readBack();
-  S.hits = 0; S.planks = undefined; planks.value = 0; planks.style.setProperty('--v', '0%');
+  acts.reset(); S.hits = 0; S.planks = undefined; planks.value = 0; planks.style.setProperty('--v', '0%');
   scrollTo({ top: 0, behavior: 'instant' }); sy = 0;
 }
 $('#turn').onclick = again;
@@ -272,7 +296,7 @@ rail.addEventListener('pointerdown', (e) => {
 
 /* ---------- header, quick read ---------- */
 let mark = scrollY;
-addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8 && !bar.classList.contains('open')); mark = y; } }, { passive: true });
+addEventListener('scroll', () => { const y = scrollY; bar.classList.toggle('over', y > vh * .5); if (y < vh * 1.2) { const o = Math.max(0, 1 - y / (vh * .11)); for (const e of $$('.hero > :not(h1)')) { e.style.opacity = o; e.style.visibility = o ? '' : 'hidden'; } } if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8 && !bar.classList.contains('open')); mark = y; } }, { passive: true });
 const menu = (open) => { bar.classList.toggle('open', open); $('#menu').setAttribute('aria-expanded', String(open)); document.body.style.overflow = open ? 'hidden' : ''; };
 $('#menu').onclick = () => menu(!bar.classList.contains('open'));
 // a link goes to what the scene is about, past its spectacle
@@ -294,7 +318,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) d.ids.forEach((id) => engine?.meet(id)); if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
 ['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
@@ -304,7 +328,7 @@ $('#copy').onclick = async (e) => { const b = label(e.currentTarget); try { awai
 /* ---------- start: the light in the keyhole rises as things arrive ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
 const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
-$$('.ask h2').forEach(split); paintChoices(); readBack(); measure(); 
+$$('.ask h2').forEach(split); acronyms(); paintChoices(); readBack(); acts.known(); measure(); 
 const fonts = Promise.all([document.fonts.load('800 80px Grenze', 'Bao'), document.fonts.load('800 80px Grenze', 'ươảâ')]).catch(() => {});
 /* no graphics card, or one that cannot keep up: the same worlds as films, wound by the scroll */
 async function plain() {

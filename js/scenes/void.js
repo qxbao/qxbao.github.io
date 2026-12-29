@@ -14,7 +14,7 @@ export default {
 // uK: lamp x, lamp y, lamp strength
 float wv(vec2 x){return fbm2(x*.5+vec2(uT*.08,uT*.05));}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
-  float wipe=ss(.06,.25,uP),night=ss(.10,.27,uP),lamp=uK.z;vec3 col=vec3(0),warm=vec3(1.,.55,.20);
+  float wipe=ss(.06,.25,uP),night=ss(.10,.27,uP),lamp=uK.z;vec3 col=vec3(0),warm=uSun;
   vec3 Lp=ro+uCam*normalize(vec3(uK.xy*.5*uRes/min(uRes.x,uRes.y),uF))*4.4;
   vec3 sd=normalize(vec3(-.14,.13,1.));float ds=acos(clamp(dot(rd,sd),-1.,1.)),ang=atan(rd.y-sd.y,rd.x-sd.x);
   // the world with a horizon: everything lies in level lines and agrees

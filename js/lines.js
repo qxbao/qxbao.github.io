@@ -102,7 +102,7 @@ export const EN = {
   'who.descartes': 'Descartes',
   'nil.a.o': 'I agree. Nothing is simpler and easier than something. So there must be a reason strong enough to break that simplicity. I called it God.',
   'nil.aa.e': 'Then we stop the chain at the same link, you and I.|Now explain why that last reason exists. Or admit you excused it from the question everything else had to answer.',
-  'nil.ab.e': 'Russell said that on the radio in 1948: the universe is just there, and that is all. The dead hear everything.|So every link is explained by the one before it. And the chain? You have to live with nobody answering.',
+  'nil.ab.e': 'Russell said that on the radio in 1948: the universe is just there, and that is all. I have been dead a long time, but I still get the radio.|So every link is explained by the one before it. And the chain? You have to live with nobody answering.',
   'nil.b.o': '“Nothing” is a false idea. To think of it you think of something, then cross it out. Try it. You are still there, watching the empty place.',
   'nil.ba.e': 'The question goes, yes. The astonishment stays.|You switched off the fire alarm. You haven’t looked for the fire.',
   'nil.bb.e': 'Wittgenstein wrote almost the same: the mystical is not how the world is, but that it is.|So keep the wonder. You pay for it with the answer.',

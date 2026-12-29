@@ -34,7 +34,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     if(rd.y<0.){float tf=(-1.95-ro.y)/rd.y;vec3 p=ro+rd*tf;float b=12.-p.z;vec2 h=p.xy-vec2(4.3,1.1)+vec2(.60,.42)*b;if(tf<14.){float bd=thr(abs(fract(p.x*.9)-.5)/.9,.014+.002*tf);float lit=ss(.2,-.2,max(abs(h.x)-1.25,abs(h.y)-1.9));col+=k*vec3(.5,.56,.72)*bd*(.10+lit*.9)*exp(-tf*.05);}}}
   // the morning
   if(m>0.){float h=rd.y+.035;vec3 L=normalize(vec3(-.02,.13,1.));vec2 q=rd.xy/max(rd.z,.1)-vec2(uRes.x>uRes.y?.05:0.,uRes.x>uRes.y?.20:.34);float r=length(q);
-    vec3 c=mix(vec3(1.,.42,.16),vec3(.05,.10,.45),ss(-.02,.5,h))*.30*exp(-max(h,0.)*1.3)*uK.y;c+=vec3(1.4,.9,.42)*(.010/(r*r+.012)*.5+thr(r-.10,.003))*(.3+.7*uK.y);
+    vec3 c=mix(vec3(1.,.42,.16),vec3(.05,.10,.45),ss(-.02,.5,h))*.30*exp(-max(h,0.)*1.3)*uK.y;c+=mix(vec3(1.4,.9,.42),uSun*1.5,.8)*(.010/(r*r+.012)*.5+thr(r-.10,.003))*(.3+.7*uK.y);
     c+=wheel(q*(9.-2.5*uK.y),.030)*(.75+.1*sin(uT))*ss(-.03,.02,h);
     float yy=h*30.;c+=mix(vec3(1.,.62,.30),vec3(.45,.30,1.),ss(0.,.4,h))*thr(abs(fract(yy+.6*n2(vec2(rd.x*3.,h*8.+uT*.05)))-.5)/30.,.0012)*.25*uK.y*step(0.,h);
     if(h<0.){float t=(-1.75-ro.y)/min(rd.y,-.01);vec3 p=ro+rd*t;p.x+=uT*2.1;float hh=fbm2(p.xz*.32);float y=hh*7.+p.z*.55;float ln=thr(abs(fract(y)-.5)*.6,.020+.0030*t);

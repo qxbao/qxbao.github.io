@@ -4,6 +4,7 @@ import * as P from './post.js';
 import { createDust } from './dust.js';
 import { createFaces } from './face.js';
 import { createFigures } from './figure.js';
+import { createIdol } from './idol.js';
 import { person } from './body.js';
 import { SCENES } from '../scenes/index.js';
 
@@ -52,7 +53,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   const quad = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const card = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
   const pr = {}; for (const k of ['AURA', 'DOWN', 'UP', 'COMPOSE', 'SCREEN', 'FADV', 'FSPLAT', 'FDIV', 'FJAC', 'FGRAD', 'FSMEAR', 'COPY']) pr[k] = make(QUAD, P[k]);
-  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), figures = createFigures(gl, make);
+  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), figures = createFigures(gl, make), idol = createIdol(gl, make, wake);
 
   /* ---- textures and targets ---- */
   function target(w, h, f = gl.RGBA16F, near = false, z = false) {
@@ -89,6 +90,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
     const jobs = [wait];
     for (const id of S.folk || []) jobs.push(body(person, id).done);
+    if (S.idol) jobs.push(idol.load());
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));
     e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0] }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
@@ -116,11 +118,13 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   function lens(c) { const f = norm(sub(c.ta, c.ro)); let r = norm(cross([0, 1, 0], f)), u = cross(f, r); const cs = Math.cos(c.roll || 0), sn = Math.sin(c.roll || 0); const R = r.map((x, i) => x * cs + u[i] * sn), U = u.map((x, i) => u[i] * cs - r[i] * sn); return { ro: c.ro, fw: f, m: [...R, ...U, ...f], f: c.f }; }
 
   let hcur = 0, seenDust = null;
-  const Q = () => STEPS[step].q;
+  const Q = () => STEPS[step].q, LAMP = [1, .55, .20], half = (a) => { const m = Math.min(W, H); return [a[0] * .5 * W / m, a[1] * .5 * H / m]; };
+  // the colour of the visitor's own sun, where it is, and what they have answered
+  const extra = (S, s) => (S.idol && s.idol ? { uHand: half(s.idol.hand), uWho: [...half([s.idol.x * 2 - 1, s.idol.y * 2 - 1]), 0, 0] } : S.eye ? { uHand: s.eye?.look || [0, 0], uWho: s.who || [0, 0, 0, 0] } : {});
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0];
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k });
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, ...extra(S, s) });
     return { L, look: S.look(p, s), S, k };
   }
 
@@ -173,8 +177,10 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) faces.load(c.id);
     VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
     folks?.rooms.slice(0, 3 - (people?.length || 0)).forEach((r, i) => VEIL.set([r[0], r[1], r[2] * H / m, r[3] * .97], (i + (people?.length || 0)) * 4));
+    if (S.idol && s.idol) { const f = s.idol; VEIL.set([f.x, f.y, f.h * H / m * 1.02, f.here * (f.dead > 0 ? Math.max(0, 1 - f.dead * .7) : 1 - f.blow * .25) * (mixed ? 0 : .97)], 8); }
     kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
     faces.draw(T.dust.b, [W, H], [...(people || []), ...kin.map((c) => ({ ...c, gain: c.gain * (mixed ? Math.abs(x - .5) * 2 : 1) }))], s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
+    if (S.idol) idol.draw(T.dust.b, [W, H], s.idol, s.t, tint, s.sun || LAMP, [240, 320, 420, 480, 560, 660, 760, 860, 960][step], mixed ? Math.abs(x - .5) * 2 : 1);
     figures.draw(T.dust.b, [W, H], folks, s.t, lv());
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
@@ -182,7 +188,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     fluid(Math.min(dt, .033) || .001);
     const l = { ...main.look }; if (mixed && A && B) { const o = main === A ? B.look : A.look, w = main === A ? x : 1 - x; for (const k in l) l[k] = l[k] * (1 - w) + (o[k] ?? l[k]) * w; }
     pass(pr.COMPOSE, T.h[1 - hcur], { uS: src.t, uDust: T.dust.t, uBloom: T.d[0].t, uPrev: T.h[hcur].t, uSmear: F.s[0].t, uNoise: noise, uRes: [W, H], uLens: [l.focus || 1, (l.focus ? l.lens ?? .05 : 0)], uGlow: .16 * l.bloom, uEcho: Math.min(.93, l.echo * (dt > 0 ? 1.25 : 0)), uExpo: l.expo, uWarm: l.warm, uVel: vel, uT: s.t, uFlash: l.flash || 0, uTrip: l.trip || 0, 'uCalm[0]': calm, uHush: hush, uPull: vel * .10, 'uVeil[0]': VEIL }); hcur = 1 - hcur;
-    pass(pr.SCREEN, null, { uS: T.h[hcur].t, uMem: mem.t, uMemN: memo.length, uNoise: noise, uRes: [canvas.width, canvas.height], uSrc: [W, H], uT: s.t, uCrack: l.crack || 0, 'uCalm[0]': calm, uHush: hush, 'uPane[0]': glass?.at || CLEAR, 'uPaneK[0]': glass?.how || CLEAR, uPtr: glass?.ptr || [.5, 2], uFace: people?.length ? [people[0].x, people[0].y] : [.8, .6], uTint: tint, uPx: canvas.width / css[0], uSoft: T.d[1].t, uGrain: .022, uVig: l.vig ?? .42 });
+    pass(pr.SCREEN, null, { uS: T.h[hcur].t, uMem: mem.t, uMemN: memo.length, uNoise: noise, uRes: [canvas.width, canvas.height], uSrc: [W, H], uT: s.t, uCrack: l.crack || 0, 'uCalm[0]': calm, uHush: hush, 'uPane[0]': glass?.at || CLEAR, 'uPaneK[0]': glass?.how || CLEAR, uPtr: glass?.ptr || [.5, 2], uFace: S.idol && s.idol ? [s.idol.x, s.idol.y] : people?.length ? [people[0].x, people[0].y] : [.8, .6], uTint: tint, uPx: canvas.width / css[0], uSoft: T.d[1].t, uGrain: .022, uVig: l.vig ?? .42 });
     // keep a small picture of every place, for the day they all come back at once
     if (!mixed && p > .3 && p < .6 && !memo.includes(id) && id !== 'turin') { const k = memo.length; memo.push(id); on(mem); gl.viewport((k % 4) * 256, Math.floor(k / 4) * 256, 256, 256); pr.COPY.use({ uS: T.h[hcur].t }); quad(); }
     if (query) { gl.endQuery(clock.TIME_ELAPSED_EXT); wait.push(query); query = null; }
@@ -192,6 +198,6 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     again(n) { round = n; },
     frame, warm, gl, meet: (id) => faces.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
     ready: (id) => !!live[id]?.p.ready(), bad: (id) => !!live[id]?.p.bad,
-    get stats() { return { step: step - LOW, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, tired, name, memo: memo.length }; },
+    get stats() { return { step: step - LOW, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, tired, name, memo: memo.length, idol: idol.count }; },
   };
 }

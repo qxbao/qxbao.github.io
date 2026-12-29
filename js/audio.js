@@ -248,6 +248,14 @@ const BEDS = {
     };
   },
   // any place this file has not heard of yet
+  god({ k, out, keep }) {   // an organ that has held one chord since before anyone came in
+    const f = k.filter('lowpass', 700, .3, out), g = k.gain(.05, f); [38, 45, 50, 57, 62, 69].forEach((m, i) => { const o = keep(k.osc('organ', hz(m), g)); o.detune.value = (i % 2 ? 4 : -4); });
+    return { wet: .8, move(s, to) { to(f.frequency, 500 + 900 * s.p); } };
+  },
+  abyss({ k, out, keep }) {
+    const g = k.gain(.12, out); keep(k.osc('sine', 41, g)); keep(k.osc('sine', 41.6, g)); const f = k.filter('bandpass', 240, 2, k.gain(.25, out)); keep(k.noise(k.brown, f)); const w = k.gain(90, f.frequency); keep(k.osc('sine', .07, w));
+    return { wet: .7 };
+  },
   other({ k, out, keep }) {
     const f = k.filter('lowpass', 480, .3, out), g = k.gain(.05, f);
     [38, 45, 52].forEach((m) => keep(k.osc('triangle', hz(m), g)));
@@ -256,6 +264,9 @@ const BEDS = {
 };
 
 const HITS = {
+  fall(k, o, t) { k.tone(o, t, { f: 98, f2: 24, slide: 3, a: .01, d: 3.6, v: .4 }); k.burst(o, t, { type: 'lowpass', f: 500, d: 1.6, v: .5 }); for (let i = 0; i < 14; i++) k.metal(o, t + .1 + rnd(0, 1.6), rnd(140, 900), rnd(.01, .05), rnd(.6, 2)); },
+  sun(k, o, t) { [38, 50, 57, 62, 66, 69, 74].forEach((m, i) => k.tone(o, t + i * .16, { type: 'organ', f: hz(m), a: .5, d: 3.4, v: .035 })); },
+  blink(k, o, t) { k.burst(o, t, { type: 'lowpass', f: 260, d: .10, v: .6 }); k.tone(o, t, { f: 58, f2: 36, d: .35, v: .35 }); },
   glass(k, o, t) { k.burst(o, t, { type: 'highpass', f: 3500, d: .12, v: .22 }); for (let i = 0; i < 9; i++) k.tone(o, t + rnd(0, .32), { f: rnd(1900, 6400), d: rnd(.12, .5), v: rnd(.012, .04) }); },
   tick(k, o, t) { k.burst(o, t, { f: 2600, q: 8, d: .025, v: .2 }); },
   plank(k, o, t) { k.tone(o, t, { f: 190, f2: 120, d: .12, v: .24 }); k.burst(o, t, { f: 850, q: 3, d: .06, v: .25 }); },
