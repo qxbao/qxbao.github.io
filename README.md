@@ -1,6 +1,6 @@
 # qxbao.github.io
 
-Personal site. Plain HTML, CSS and JavaScript: no build step, no dependencies.
+Personal site: ten questions philosophy never closed, seen through one pair of ageing eyes from 1849 to 1900, with my work inside them. Plain HTML, CSS and JavaScript: no build step, no dependencies.
 
 Run it locally (the scripts are modules, so open it through a server, not by double-clicking the file):
 
@@ -12,16 +12,30 @@ npx serve .
 |---|---|
 | `index.html` | The page and its English text |
 | `js/vi.js` | Vietnamese text |
-| `js/scene.js` | Clock for sky and petals; lowers the sky's sharpness if a screen can't keep up |
-| `js/worker.js` | Runs that scene off the page's own thread on touch screens |
-| `js/sky.js` | The night sky, moon, mountains and dawn (WebGL, two passes) |
-| `js/petals.js` | Petals and wind (WebGL, one draw call; 2D canvas as fallback) |
-| `js/glide.js` | Turns mouse-wheel jumps into one continuous glide |
-| `js/demos.js` | The interactive demos and the stack map |
-| `js/toss.js` | qxprob's coin toss and the scarves in the wind |
-| `js/slash.js` | bgraph's sword stroke through the tests a change cannot reach |
-| `js/clones.js` | bint's shadow clones, from hand seal to stamp |
-| `js/duel.js` | What happens when you poke the samurai |
-| `js/main.js` | Loading screen, scroll, language, motion switch |
+| `js/main.js` | Scroll, scene changes, language, choices, start-up |
+| `js/scenes/` | One file per world: its camera, its shader, its dust |
+| `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
+| `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
+| `js/gl/body.js`, `img/b/` | People, a horse and a hand: baked anatomy, unpacked for the graphics card and for the small drawings |
+| `js/gl/post.js` | Scene change, brush strokes, lens, echo, cracks, wet paint |
+| `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
+| `js/audio.js` | Generated sound, and a theme by Nietzsche |
+| `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
+| `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
+| `js/thread.js` | Every button: a loop of light that closes when chosen |
 
-Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The tree, samurai and phoenix were generated with Gemini. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
+## Adding a world
+
+1. Copy a file in `js/scenes/`, give it an `id`, a `cam`, a `look` and a `scene()` shader.
+2. Add it to the list in `js/scenes/index.js`.
+3. Add `<section class="scene" data-scene="the id" data-year="…" data-age="…">` to `index.html`, where it belongs in the walk.
+
+Mark any element that holds words with `data-calm` (optionally a strength, `data-calm=".7"`) and the world goes quiet behind it.
+
+Useful while working: `?q=0` to `?q=6` fixes the quality level, `?stats` exposes `__world()` in the console.
+
+## Credits
+
+Fonts are under the SIL Open Font License, see `fonts/OFL.txt`. The two faces of the statue were generated with Gemini. The horse is made from [Horse Head](https://polyhaven.com/a/horse_head) by Poly Haven (CC0), the people and the hand from [MakeHuman](https://static.makehumancommunity.org/) (CC0), and they walk and run with data from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/), created with funding from NSF EIA-0196217. The theme is the opening of *Hymnus an das Leben* by Friedrich Nietzsche, read from the first printed score. Screenshots of C'est la vie are CC BY-NC-SA 4.0.
+
+The previous version of this site is at the Git tag `samurai`.
