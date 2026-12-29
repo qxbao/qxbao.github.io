@@ -5,14 +5,15 @@ export default {
   id: 'tragedy',
   assets: ['apollo', 'dionysus'],
   cam(p, s) {
-    const a = (S(.3, .6, p) + s.mx * .05 * (1 + 2 * S(.2, .5, p))) * Math.PI / 2, r = 14;
-    const side = s.tall ? 0 : 2.1 * (1 - S(.0, .14, p) * .35);
-    const ro = [-Math.sin(a) * r, 3.3 + s.my * .3 - S(.8, 1, p) * 2.2, -Math.cos(a) * r];
-    return { ro, ta: [-Math.cos(a) * side, 3.1 - S(.8, 1, p) * 1.4, Math.sin(a) * side], f: s.tall ? 1.25 : 1.62, roll: Math.sin(s.t * .3) * .05 * S(.4, .7, p) };
+    const w = s.godw || 0, a = (S(.3, .6, p) * (1 - w) + (s.god || 0) * w + s.mx * .05 * (1 + 2 * S(.2, .5, p))) * Math.PI / 2, r = 14;
+    const side = s.tall ? 0 : 2.1 * (1 - S(.0, .14, p) * .35) + (s.tall ? 0 : w * .55);
+    const ro = [-Math.sin(a) * r, 3.3 + s.my * .3 - S(.8, 1, p) * 2.2 * (1 - w), -Math.cos(a) * r];
+    return { ro, ta: [-Math.cos(a) * side, 3.1 - w * (s.tall ? 2.4 : 1.5) - S(.8, 1, p) * 1.4 * (1 - w), Math.sin(a) * side], f: s.tall ? 1.25 : 1.62, roll: Math.sin(s.t * .3) * .05 * S(.4, .7, p) * (1 - w) };
   },
-  knobs: (p) => [S(.3, .75, p), 0, 0, 0],
+  // each agent on the page sends the camera to where that agent stands
+  knobs: (p, s) => { const w = s.godw || 0; return [S(.3, .75, p) * (1 - w) + (s.god || 0) * w, 0, 0, 0]; },
   look: (p) => ({ bloom: .9, echo: .12 + .55 * S(.35, .65, p), expo: 1.05, warm: 0, trip: .1 + 1.1 * S(.4, .7, p) }),
-  dust: { a: 3, firm: 1, n: 1, size: .72, gain: 5.5, stir: (p) => S(.62, .95, p) },
+  dust: { a: 3, firm: 1, n: 1, size: .72, gain: 5.5, stir: (p, s) => S(.62, .95, p) * (1 - (s.godw || 0)) },
   frag: `
 // calm: gold and lapis, ruled lines. drunk: crimson and violet, nothing straight
 vec3 tone(float x){return mix(mix(vec3(1.,.72,.32),vec3(.10,.24,1.),fract(x)),hue(.36+.35*sin(x*3.)),uK.x);}

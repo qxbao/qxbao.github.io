@@ -8,7 +8,7 @@ export default {
     return { ro: [s.mx * .3, s.my * .2 + .1, S(0, .4, p) * 1.2 - m * 1.2], ta: [s.mx * .1 - (s.tall ? 0 : 1.1 * m), s.tall ? 1.2 * m : .1 * m, 8], f: s.tall ? .72 : .92, roll: S(.92, 1, p) * .5 };
   },
   knobs: (p) => [S(.40, .52, p), S(.5, .85, p), 0, 0],
-  look: (p) => ({ bloom: .85, echo: .1 + .35 * S(.5, .8, p), expo: 1, warm: 0, trip: .05 + .6 * S(.5, .85, p), flash: S(.94, 1, p) * .6 }),
+  look: (p) => ({ bloom: .85, echo: .1 + .35 * S(.5, .8, p), expo: 1, warm: 0, trip: .05 + .6 * S(.5, .85, p) }),
   dust: { a: 9, firm: 1, n: 1, size: .55, gain: 3 },
   frag: `
 // uK: the morning, and how far it has come
