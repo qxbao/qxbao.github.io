@@ -119,11 +119,11 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   let hcur = 0, seenDust = null;
   const Q = () => STEPS[step].q, LAMP = [1, .55, .20], half = (a) => { const m = Math.min(W, H); return [a[0] * .5 * W / m, a[1] * .5 * H / m]; };
   // the colour of the visitor's own sun, where it is, and what they have answered
-  const extra = (S, s) => (S.idol && s.idol ? { uHand: half(s.idol.hand), uWho: [...half([s.idol.x * 2 - 1, s.idol.y * 2 - 1]), 0, 0] } : S.eye ? { uHand: s.eye?.look || [0, 0], uWho: s.who || [0, 0, 0, 0] } : {});
+  const extra = (S, s) => (S.idol && s.idol ? { uHand: half(s.idol.hand), uWho: [...half([s.idol.x * 2 - 1, s.idol.y * 2 - 1]), 0, 0] } : S.eye ? { uHand: s.eye?.look || [0, 0], uWho: s.who || [0, 0, 0, 0] } : S.more ? S.more(s) : {});
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0];
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, ...extra(S, s) });
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, ...extra(S, s) });
     return { L, look: S.look(p, s), S, k };
   }
 
