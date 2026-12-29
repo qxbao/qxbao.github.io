@@ -129,6 +129,7 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
   });
 
   /* ============ the stone: it always comes down, and what you do then is the only thing that is yours ============ */
+  const roll = () => innerHeight > innerWidth ? 4.25 : 3.8;                                                      // it turns as far as it travels
   table('stone', { k: [0, 0, 0, 0], who: [0, 0, 0, 0], here: 0 }, {
     rest(G) { Object.assign(G, { h: 0, v: 0, st: 0, falls: 0, walks: 0, push: false, down: false, slow: false, up: 0, chose: true, roll: 0 }); G.g.k = [0, 0, 0, 0]; G.g.who = [0, 0, 0, 0]; S.roll = null; },
     start(G) { this.rest(G); G.up = 1; G.say(say_(first('again') === 'a' ? 'stone.o.a' : first('again') === 'b' ? 'stone.o.b' : 'stone.o'), 'camus'); if (isStill()) return G.ask([['walk', '1'], ['leave', '2'], ['more', '3'], ['drop', '4']].map(([k, c]) => [say_(`stone.${k}`), G.tap(() => this.done(G, c))])); this.ways(G); },
@@ -142,11 +143,11 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
     done(G, c) { G.push = G.byHand = false; S.roll = null; G.g.who[0] = +c; mine.stoneN = G.falls; G.up = c === '1' || c === '4' ? .0 : .8; sound(c === '1' ? 'sun' : c === '4' ? 'fall' : 'glass'); G.end(c); if (isStill()) G.g.k[2] = 1; },
     step(G, dt) {
       const g = G.g, k = g.k; g.here = isStill() ? G.up : near(g.here, G.up, 1.6, dt); g.who[1] = G.falls; if (G.state === 'told') { k[1] = near(k[1], 0, 3, dt); k[2] = Math.min(1, k[2] + dt / 3.2); k[3] += dt * (G.code === '3' ? .8 : .12); return; }
-      if (G.state !== 'play') { k[0] = .20 + .06 * Math.sin((G.w = (G.w || 0) + dt) * .45); k[3] = k[0] * 4.4; return; }
+      if (G.state !== 'play') { k[0] = .20 + .06 * Math.sin((G.w = (G.w || 0) + dt) * .45); k[3] = k[0] * roll(); return; }
       const on = !G.down && G.near && (G.push || (G.byHand && ptr.down)), h0 = G.h;
       if (G.down) { G.v -= dt * (G.slow ? .02 : .5); G.v = Math.max(G.v, G.slow ? -.17 : -1.4); G.h += G.v * dt; if (G.h <= 0) return this.landed(G); }
       else { G.st = clamp(G.st + dt * (on ? .20 + .30 * G.h : -.55), 0, 1.05); G.h = clamp(G.h + dt * (on ? .21 * (1 - .45 * G.h) * (1 - .6 * ss(.8, 1, G.st)) : G.h > 0 ? -.035 - .10 * G.h : 0), 0, 1); if (G.h > .95) this.fall(G); else if (G.st >= 1 && on) { G.push = false; G.byHand = false; G.v = -.1; G.h -= .02; sound('plank'); G.st = .5; } if (G.falls && !G.down && G.high !== G.h >= .5 && !on) this.ways(G); }
-      k[0] = G.h; k[1] = near(k[1], on ? .25 + .75 * G.st : 0, 8, dt); k[3] += (G.h - h0) * 4.4; S.roll = G.near ? G.h : null; g.who[2] = near(g.who[2], G.down ? 1 : 0, 4, dt);
+      k[0] = G.h; k[1] = near(k[1], on ? .25 + .75 * G.st : 0, 8, dt); k[3] += (G.h - h0) * roll(); S.roll = G.near ? G.h : null; g.who[2] = near(g.who[2], G.down ? 1 : 0, 4, dt);
     },
     film: (G) => (G.state === 'told' ? (G.code === '1' || G.code === '3' ? .47 + .23 * G.g.k[2] : .74 + .23 * G.g.k[2]) : .44 * clamp(G.g.k[0])),
   });

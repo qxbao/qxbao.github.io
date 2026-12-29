@@ -5,7 +5,9 @@ export default {
   id: 'rope', folk: ['rope'],
   cam(p, s) {
     const z = p * 64, w = Math.sin(s.t * .9) * .05;
-    return { ro: [w + s.mx * .35, .62 + s.my * .3, z], ta: [w * .4 + s.mx * 1.1, .10 + s.my * .8, z + 7], f: s.tall ? .62 : .78, roll: Math.sin(s.t * .62) * .05 + S(.35, .5, p) * Math.PI * .5 + S(.7, .85, p) * Math.PI * .5 };
+    // on a phone the words take the lower half, so the eye looks down and the walker rises above them
+    const r = Math.sin(s.t * .62) * .05 + S(.35, .5, p) * Math.PI * .5 + S(.7, .85, p) * Math.PI * .5, dy = s.tall ? 3.5 : 0;
+    return { ro: [w + s.mx * .35, .62 + s.my * .3, z], ta: [w * .4 + s.mx * 1.1 + dy * Math.sin(r), .10 + s.my * .8 - dy * Math.cos(r), z + 7], f: s.tall ? .62 : .78, roll: r };
   },
   look: (p) => ({ bloom: .85, echo: .25, expo: 1.0, warm: 0, trip: .25 + .5 * S(.3, .8, p) }),
   dust: { a: 6, firm: 1, n: 1, size: .6, gain: 5 },

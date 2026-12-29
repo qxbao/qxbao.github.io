@@ -9,7 +9,7 @@ uniform sampler2D uFolk0,uTri0,uFolk1,uTri1;uniform vec2 uKeys;
 vec3 gN=vec3(0,0,1);float gTrail=0.;
 vec3 corner(sampler2D s,ivec3 v,vec3 b,int y){return texelFetch(s,ivec2(v.x,y),0).xyz*b.x+texelFetch(s,ivec2(v.y,y),0).xyz*b.y+texelFetch(s,ivec2(v.z,y),0).xyz*b.z;}
 vec3 who(sampler2D s,sampler2D tr,float k,vec4 h,float ph,float A){int i=int(fract(h.w*571.3)*16384.);ivec3 v=ivec3(texelFetch(tr,ivec2(i&127,i>>7),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);
-  float f=fract(ph)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);vec3 p=mix(corner(s,v,b,f0),corner(s,v,b,f1),f);gN=normalize(mix(corner(s,v,b,f0+n),corner(s,v,b,f1+n),f)+1e-7);
+  float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);vec3 p=mix(corner(s,v,b,f0),corner(s,v,b,f1),f);gN=normalize(mix(corner(s,v,b,f0+n),corner(s,v,b,f1+n),f)+1e-7);
   gTrail=0.;float e=fract(h.w*211.7);p-=gN*.006*h.z;                                    // some of whoever moves is left behind
   if(e<.30){float l=fract(e*31.+uT*(.18+.25*h.z));gTrail=l;p+=gN*l*.10+vec3(-l*l*(.30+1.5*A),l*l*.22+.07*l*sin(l*7.+h.x*20.+uT),.10*l*sin(l*6.+h.y*20.));}return p;}
 // light catches a body at its edge, seen along v, and a little on the side the light is
@@ -99,7 +99,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
 #elif uShape==14
   { // 1888: a stone with fire in it, whoever is behind it, and what falls off
     float H=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),R=UP?.098:.140;
-    vec2 A=UP?vec2(-.11,.07):vec2(.15,-.26),B=UP?vec2(.23,.31):vec2(.63,.085);
+    vec2 A=UP?vec2(-.11,.20):vec2(.26,-.24),B=UP?vec2(.23,.44):vec2(.67,.07);
 #define WAY(h) vec2(mix(A.x,B.x,h),mix(A.y,B.y,(h)*(.86+.14*max(h,0.))))
     vec2 tn=normalize(WAY(H+.02)-WAY(H-.02)),nr=vec2(-tn.y,tn.x),P=WAY(H)+nr*R*.96+uK.y*uK.y*.002*vec2(sin(uT*41.),cos(uT*37.)),O=UP?vec2(0.,.22):vec2(.30,0.),P0=P;
     P=mix(P,O+.24*vec2(cos(-uT*.5),sin(-uT*.5)),e3);P+=e4*e4*vec2(-.10,-.85);P=mix(P,O,e1);float R1=R*(1.+e1*.9);
@@ -109,7 +109,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
       if(g.w<.10){float l=fract(g.w*83.+uT*(.12+.2*g.x));b+=vec3(-l*.5+.4*sin(l*5.+g.y*20.)*l,l*l*1.1*(e1>.1?1.:-.35)+l*.7*g.z,0.);lum=10.+(1.-l)*(1.-l)*1.6;}return AT(P)+b*r*R1*8.;}
     if(h.w<.80){float S=R/.85,fall=uWho.z,off=(1.-fall)*(1.-e),dx=B.x-A.x,sl=tn.y/tn.x;vec3 m;vec2 q;
       // while it goes up: both hands flat on it, and every step as long as the way it has rolled. the pose was made for one slope and leans with this one
-      if(h.y*.98+.01<off){m=who(uFolk0,uTri0,uKeys.x,g,uK.w*.709,.12*uK.y);lum=rim(vec3(0,0,1))*2.6+.10;m.x+=.012*uK.y*sin(uT*31.+m.y*4.);m.y+=m.x*(sl-.7265);q=WAY(H)+nr*.86*S-tn*R*.99+m.xy*S;}
+      if(h.y*.98+.01<off){m=who(uFolk0,uTri0,uKeys.x,g,uK.w*.909,.12*uK.y);lum=rim(vec3(0,0,1))*2.6+.10;m.x+=.012*uK.y*sin(uT*31.+m.y*4.);m.y+=m.x*(sl-.7265);q=WAY(H)+nr*.90*S-tn*R*.99+m.xy*S;}
       // when it is let go he is out of its way, and walks down behind it
       else{float up=mix(-.30,.30,smoothstep(.0,1.,fall)),X=min(H+(e>0.&&fall<.5?mix(-.36,-.50,e2)-(H+.02)*e2:up)*(UP?.9:1.),1.),dir=fall>.5||e2>.5?-1.:1.;m=who(uFolk1,uTri1,uKeys.y,g,fall>.5?-uK.w*.62:uT*(e3>0.?.52:.14),.2);lum=rim(vec3(0,0,1))*2.6+.10;m.x*=dir;vec2 F=WAY(X);float ln=.10*dir;m.xy=mat2(cos(ln),-sin(ln),sin(ln),cos(ln))*m.xy;q=F+m.xy*S*(1.-.25*e1)+vec2(0.,.004);
         if(e3>0.){float an=-uT*.5+1.1;vec2 u=vec2(cos(an),sin(an));vec2 z=O+.24*u+vec2(u.y,-u.x)*m.x*S-u*(m.y*S-.05);q=mix(q,z,e3);}}
@@ -160,7 +160,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     lum=(rim(vec3(0,0,1))*1.7+.10)*smoothstep(.30,.75,R)*(1.-.60*gone)*(1.-.18*rw);lum=min(lum,9.)+10.*(gone>.5?1.:bk>.5&&uWho.z>.01?2.:0.);return AT(C)+vec3((at+v.xy*s)*8.,v.z*s*4.);}
 #elif uShape==20
   { // a child who might be, made of days; and stars that nobody has missed
-    vec2 A=UP?vec2(-.13,.30):vec2(.09,.10),B=UP?vec2(.16,.20):vec2(.55,.04),M=mix(A,B,.5);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5);
+    vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04),M=mix(A,B,.5);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5);
     vec3 o=normalize(h33(h.xyz*41.7)-.5+1e-4);float r=sqrt(g.x)*(UP?.165:.205)*(1.+e2*2.4),w=a+uT*.015;vec3 still=vec3(cos(w)*r,sin(w)*r*.94,o.z*.1);float sl=.18+.9*pow(g.y,6.);
     if(h.w>.70){lum=min(sl*(1.-e1),9.)+30.;return AT(mix(B,M,e2))+still*8.;}
     float s=(UP?.185:.235)/1.35*(1.+.55*e1);vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.55,.5);vec3 q=vec3(m.xy*s-vec2(0.,(UP?.095:.125)*(1.+.55*e1)),m.z*s*.5);lum=(rim(vec3(0,0,1))*1.7+.10)*(.45+.55*uK.x+.5*e1);float tone=0.;

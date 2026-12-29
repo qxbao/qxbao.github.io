@@ -146,10 +146,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.24):vec2(.24,.0);float s=
 
 /* ---- 1888. A slope, a stone, and a light that pushes. uK: how high, how hard it is, how far the end has gone, how far the stone has turned. uWho: how it ended, how often it has fallen, falling now ---- */
 const stone = act('stone', { k: [.0, 0, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ echo: .24 + .3 * k[2], trip: .24 + .25 * k[1] + .35 * k[2] }),
-  (q, t) => { const c = q < .45 ? 0 : q < .72 ? 1 : 4, h = q < .45 ? q / .45 : c === 1 ? .2 : .75, e = q < .45 ? 0 : q < .72 ? S(.47, .70, q) : S(.74, .97, q); return { k: [h, q < .45 ? .3 + .4 * h : 0, e, h * 4.4], who: [c, q < .45 ? 1 : 3, 0, 0], here: 0 }; }, `
-vec2 way(float h){vec2 a=UP?vec2(-.11,.07):vec2(.15,-.26),b=UP?vec2(.23,.31):vec2(.63,.085);return vec2(mix(a.x,b.x,h),mix(a.y,b.y,h*(.86+.14*max(h,0.))));}
+  (q, t, tall) => { const c = q < .45 ? 0 : q < .72 ? 1 : 4, h = q < .45 ? q / .45 : c === 1 ? .2 : .75, e = q < .45 ? 0 : q < .72 ? S(.47, .70, q) : S(.74, .97, q); return { k: [h, q < .45 ? .3 + .4 * h : 0, e, h * (tall ? 4.25 : 3.8)], who: [c, q < .45 ? 1 : 3, 0, 0], here: 0 }; }, `
+vec2 way(float h){vec2 a=UP?vec2(-.11,.20):vec2(.26,-.24),b=UP?vec2(.23,.44):vec2(.67,.07);return vec2(mix(a.x,b.x,h),mix(a.y,b.y,h*(.86+.14*max(h,0.))));}
 float peak(float x,float f){float a=1.-abs(n2(vec2(x*1.15+f*3.7,7.+f))*2.-1.),b=1.-abs(n2(vec2(x*2.7,3.+f))*2.-1.),c=1.-abs(n2(vec2(x*6.3,11.+f))*2.-1.);return a*a*.62+b*b*a*.34+c*c*b*.15+n2(vec2(x*31.,f))*.03;}
-float hill(float x){vec2 a=UP?vec2(-.11,.07):vec2(.15,-.26),b=UP?vec2(.23,.31):vec2(.63,.085);float h=(x-a.x)/(b.x-a.x);float y=mix(a.y,b.y,h*(.86+.14*max(h,0.)));if(h<-.75)y+=(b.y-a.y)*(-.75-h)*.62;float o=x-b.x;if(o>0.)y=b.y-o*o*9.-o*.6;return y+.003*sin(x*41.)+.005*(n2(vec2(x*14.,2.))-.5);}
+float hill(float x){vec2 a=UP?vec2(-.11,.20):vec2(.26,-.24),b=UP?vec2(.23,.44):vec2(.67,.07);float h=(x-a.x)/(b.x-a.x);float y=mix(a.y,b.y,h*(.86+.14*max(h,0.)));if(h<-.75)y+=(b.y-a.y)*(-.75-h)*.62;float o=x-b.x;if(o>0.)y=b.y-o*o*9.-o*.6;return y+.003*sin(x*41.)+.005*(n2(vec2(x*14.,2.))-.5);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float R=UP?.098:.140,h=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);vec2 p=uv+uM*.008;vec2 b=way(1.),tn=normalize(way(h+.02)-way(h-.02)),nr=vec2(-tn.y,tn.x),P=way(h)+nr*R*.96;
   vec2 O=UP?vec2(0.,.22):vec2(.30,.0);P=mix(P,O+.24*vec2(cos(-uT*.5),sin(-uT*.5)),e3);P+=e4*vec2(-.10,-.85)*e4;P=mix(P,O,e1);float R1=R*(1.+e1*.9);
   vec3 moon=vec3(.70,.80,1.),gold=vec3(1.,.72,.36),c=vec3(0);float d=p.y-hill(p.x),day=max(e1,e4*.5);

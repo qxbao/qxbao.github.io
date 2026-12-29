@@ -154,7 +154,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
 /* ---- the one who has not been asked. uK: which of the two is looked at (this one, that one), the end, a breath. uWho: the ending, a good day or a bad one, how much of it is left ---- */
 const unborn = act('unborn', { k: [.5, .5, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ bloom: .95, echo: .28 + .2 * k[2], trip: .25 + .35 * w[2] + .3 * k[2] }),
   (q, t) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, d = q < .5 ? 1 + (Math.floor(q / .125) % 2) : 0, a = e ? .5 : q < .5 ? 1 : 1 - S(.5, .58, q); return { k: [a, 1 - a, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e, d, d ? Math.sin((q % .125) / .125 * Math.PI) : 0, 0] }; }, `${NEB}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 A=UP?vec2(-.13,.30):vec2(.09,.10),B=UP?vec2(.16,.20):vec2(.55,.04);float e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),la=uK.x,lb=uK.y,dy=uWho.y,dk=uWho.z;A=mix(A,mix(A,B,.5),e1);B=mix(B,mix(A,B,.5),e2);
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04);float e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),la=uK.x,lb=uK.y,dy=uWho.y,dk=uWho.z;A=mix(A,mix(A,B,.5),e1);B=mix(B,mix(A,B,.5),e2);
   vec3 gold=vec3(1.,.74,.42),rose=vec3(1.,.36,.42),blue=vec3(.34,.54,1.),moon=vec3(.76,.86,1.),c=vec3(0);vec2 a=uv-A,b=uv-B;float ra=length(a)+1e-4,rb=length(b)+1e-4;
   // the border between them is where neither has happened
   float ed=(ra-(UP?.20:.27)*(1.+e1*2.2-e2*.95))-(rb-(UP?.20:.27)*(1.+e2*2.2-e1*.95))+.05*(fbm2(uv*3.+uT*.05)-.5);float L=ss(.05,-.05,ed);
