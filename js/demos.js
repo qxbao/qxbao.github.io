@@ -9,15 +9,6 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-function wire(svg, from, to, hot, delay = 0, lead = `M${from[0].toFixed(1)} ${from[1].toFixed(1)}`) {
-  const p = document.createElementNS(NS, 'path');
-  const mx = (from[0] + to[0]) / 2;
-  p.setAttribute('d', `${lead}C${mx.toFixed(1)} ${from[1].toFixed(1)} ${mx.toFixed(1)} ${to[1].toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`);
-  p.setAttribute('pathLength', '1');
-  if (hot) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${delay}s`); }
-  svg.append(p);
-  return p;
-}
 // layout position inside root, unaffected by transforms
 function box(node, root) {
   let x = 0, y = 0, n = node;
@@ -54,15 +45,23 @@ export function graph(t, isStill, world) {
     svg.replaceChildren();
     strands = {};
     const P = Object.fromEntries(Object.entries(node).map(([k, n]) => [k, box(n, root)]));
+    // a wire is a sheaf of threads. One that goes past the modules keeps to the gap between two of them
+    const mods = Object.keys(USES).map((k) => P[k]), gaps = mods.slice(1).map((m, i) => (m.m + mods[i].m) / 2), mid = (Math.min(...mods.map((m) => m.l)) + Math.max(...mods.map((m) => m.r))) / 2;
     const link = (a, b, on, d) => {
-      // two modules sit in one column, so that wire loops out to the left
-      if (USES[a] && USES[b]) {
-        const p = document.createElementNS(NS, 'path'), x = P[a].l;
-        p.setAttribute('d', `M${x} ${P[a].m}C${x - 44} ${P[a].m} ${x - 44} ${P[b].m} ${x} ${P[b].m}`);
-        p.setAttribute('pathLength', '1');
-        if (on) { p.setAttribute('class', 'hot'); p.style.setProperty('--d', `${d}s`); }
-        svg.append(p);
-      } else if (!gone.has(b)) { const p = wire(svg, [P[a].r, P[a].m], [P[b].l, P[b].m], on, d); if (TESTS[b]) strands[b] = p; }
+      if (gone.has(b)) return;
+      const A = P[a], B = P[b], f = (n) => n.toFixed(1), y0 = A.m, y1 = B.m;
+      const way = (k) => {
+        const o = k * 5;
+        if (USES[a] && USES[b]) return `M${f(A.l)} ${f(y0)}C${f(A.l - 48 - o)} ${f(y0 + o)} ${f(A.l - 48 - o)} ${f(y1 - o)} ${f(B.l)} ${f(y1)}`;
+        const x0 = A.r, x1 = B.l, leg = (x, y, u, v, p, q) => `C${f((x + u) / 2)} ${f(y + p)} ${f((x + u) / 2)} ${f(v + q)} ${f(u)} ${f(v)}`;
+        if (USES[a] || USES[b]) return `M${f(x0)} ${f(y0)}${leg(x0, y0, x1, y1, o * 1.6, o)}`;
+        const g = gaps.reduce((s, y) => (Math.abs(y - (y0 + y1) / 2) < Math.abs(s - (y0 + y1) / 2) ? y : s)) + o * .5;
+        return `M${f(x0)} ${f(y0)}${leg(x0, y0, mid, g, o, 0)}${leg(mid, g, x1, y1, 0, o)}`;
+      };
+      const s = document.createElementNS(NS, 'g'); s.setAttribute('class', on ? 'hot' : ''); s.style.setProperty('--d', `${d}s`);
+      for (const k of on ? [-2, -1, 1, 2, 0] : [-1, 0, 1]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', way(k)); p.setAttribute('pathLength', '1'); if (on && !k) p.setAttribute('class', 'core'); s.append(p); }
+      if (on) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', way(0)); p.setAttribute('pathLength', '1'); p.setAttribute('class', 'spark'); s.append(p); }
+      svg.append(s); if (TESTS[b]) strands[b] = s;
     };
     const lit = (n) => n === current || (!res.full && hot.has(n));
     const edges = [];
@@ -169,37 +168,56 @@ export function wheel(isStill) {
 
 /* ---- a person approves: nothing gets past the line until the visitor says so ---- */
 export function gate(root, t, isStill, world) {
-  const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 150, innerWidth > 900 ? 1.7 : 1), EYE = 372, Y = 75, FINE = innerWidth > 900 ? .62 : 1, MORE = innerWidth > 900 ? 2 : 1;
+  const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 230, innerWidth > 900 ? 1.5 : 1), EYE = 372, Y = 115;
   let on = false, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
   const tell = () => { const s = say ? t(say).replace('{n}', posts.filter((q) => !q.ok).length).replace('{m}', passed) : ''; if (now.textContent !== s) now.textContent = s; };
-  const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, dot = (c, px, py, a, s = 1.6) => { if (a > .02) { c.globalAlpha = Math.min(1, a); c.fillRect(px, py, s * FINE, s * FINE); } };
-  // the eye: shut until someone says yes. Lids, lashes and iris are all grains
+  const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
+  const curve = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  // everything on the sheet runs towards the eye, and out again on the other side
+  function field(c) {
+    for (let i = 0; i < 15; i++) {
+      const s = (i - 7) / 7, sway = Math.sin(clock * .35 + i * 1.7) * 5, near = 1 - Math.abs(s) * .6;
+      line(c, curve(26, (u) => { const v = u * (EYE - 70), q = 1 - u; return [v, Y + s * (112 * q ** 1.3 + 5) + sway * q * Math.sin(u * 5 + i)]; }), i % 3 ? '#4a7fd0' : '#8a6cff', .7, .20 * near);
+      line(c, curve(18, (u) => [EYE + 70 + u * 82, Y + s * (118 * u ** 1.2 + 5) + sway * u]), i % 3 ? '#ffb070' : '#ff7f9a', .7, (.12 + .5 * open) * near);
+    }
+  }
+  // the eye: shut until someone says yes. Lids laid one over another, an iris cut in rays
   function eye(c) {
-    const o = 4 + open * 50, w = 66, lid = (a) => (1 - a * a) ** 1.25 * o, look = Math.sin(clock * .7) * 5 * open; c.fillStyle = '#ffc98a';
-    for (let i = 0; i < 1500 * MORE; i++) { const a = h(i) * 2 - 1, s = i % 3 ? -1 : 1, off = h(i + 9) ** 3 * (s < 0 ? 15 : 8); dot(c, EYE + a * w, Y + s * (lid(a) + off) + 1.5 * a * a * 6, (.95 - off * .055) * (1 - Math.abs(a) ** 6)); }
-    for (let i = 0; i < 620; i++) { const a = Math.floor(h(i) * 23) / 11.5 - .96, q = h(i + 40), l = 20 * (1 - a * a * .4); dot(c, EYE + a * w * (1 + q * .22), Y - lid(a) + (open < .5 ? 1 : -1) * (q * l) * (open < .5 ? 1 - open * 2 : open * 2 - 1) - Math.sin(q * 3 + clock) * .6, .75 * (1 - q)); }
-    if (open < .04) return; glow(c, EYE + look, Y, 70 * open, '#ffc98a', .42 * open);
-    for (let i = 0; i < 1900 * MORE; i++) { const ray = Math.floor(h(i) * 90) / 90 * 6.2832, q = Math.sqrt(h(i + 70)), r = 9 + q * 23, px = Math.cos(ray + q * .16 * Math.sin(ray * 5)) * r + look, py = Math.sin(ray + q * .16 * Math.sin(ray * 5)) * r; if (Math.abs(py) > lid(px / w) - 1) continue; c.fillStyle = q > .8 ? '#ff8d4a' : q < .3 ? '#fff3d8' : '#ffc98a'; dot(c, EYE + px, Y + py, (.35 + .65 * Math.abs(Math.sin(ray * 17))) * open); }
-    c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) dot(c, EYE + look - 9 + h(i) * 6, Y - 11 + h(i + 5) * 5, open);
+    const o = 5 + open * 44, w = 78, look = Math.sin(clock * .7) * 5 * open, lid = (a) => (1 - a * a) ** 1.25 * o;
+    for (let k = 0; k < 9; k++) for (const s of [-1, 1]) {
+      const g = 1 + k * .055, up = k * (s < 0 ? 4.6 : 3.2) * (1 + .12 * Math.sin(clock * .9 + k));
+      line(c, curve(30, (u) => { const a = u * 2 - 1; return [EYE + a * w * g, Y + s * (lid(a) + up * (1 - a * a) ** .8) + 2 * a * a * 4]; }), k ? (k % 3 === 2 ? '#ff8d6a' : '#ffc98a') : '#fff0d2', k ? .8 : 1.7, k ? .62 * (1 - k / 10) : 1);
+    }
+    for (let i = 0; i < 21; i++) { const a = i / 10 - 1, dir = open * 2 - 1, l = (15 + 9 * (1 - a * a)) * dir, x = EYE + a * w * .94, y = Y - lid(a * .94); line(c, [[x, y], [x + a * 5, y - l * .55], [x + a * 13 + Math.sin(clock + i) * .8, y - l]], '#ffd9a4', .8, .5); }
+    if (open < .04) return; glow(c, EYE + look, Y, 95 * open, '#ffb060', .5 * open);
+    const x0 = EYE + look, inside = (x, y) => Math.abs(y) < lid(Math.max(-1, Math.min(1, (x + look) / w))) - 1.5;
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, r1 = 33 - 5 * h(i), P = []; for (let k = 0; k <= 6; k++) { const r = 10 + (r1 - 10) * k / 6, t_ = a + .10 * Math.sin(k * .9 + clock * .8 + i), x = Math.cos(t_) * r, y = Math.sin(t_) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); } if (P.length > 1) line(c, P, i % 4 ? '#ffb765' : '#fff1cf', .8, (.35 + .6 * h(i + 5)) * open); }
+    for (const r of [9, 34, 37]) { let P = []; const put = () => { if (P.length > 1) line(c, P, r < 10 ? '#fff6e0' : '#ff9a55', r < 10 ? 1.5 : 1, .9 * open); P = []; }; for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.2832, x = Math.cos(a) * r, y = Math.sin(a) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); else put(); } put(); }
   }
-  // a long job: three strands wound round each other, frayed where they broke
-  function strand(c, a, b, col, al, fray = 0) {
-    c.fillStyle = col; const n = Math.min(4200, (b - a) * 9) * MORE;
-    for (let i = 0; i < n; i++) { const q = a + h(i + 3) * (b - a), k = i % 3, z = q * .062 + k * 2.094 + clock * .7, f = fray * Math.max(0, 1 - (b - q) / 80) ** 2, near = .5 + .5 * Math.cos(z), th = (h(i + 11) - .5) * (4 + near * 5); dot(c, q, Y + Math.sin(z) * (15 + f * 18) + th + f * (k - 1) * 44 + f * (h(i + 21) - .5) * 30, al * (.16 + .84 * near * near) * (1 - Math.abs(th) / 7) * (1 - f * .4), near > .7 ? 1.9 : 1.4); }
+  // a long job: threads wound round each other, and pulled apart where they broke
+  function strand(c, a, b, cols, al, fray = 0) {
+    for (let k = 0; k < 9; k++) {
+      const at = (q) => { const f = fray * Math.max(0, 1 - (b - q) / 90) ** 2, z = q * .052 + k * .698 + clock * .7; return [q, Y + Math.sin(z) * (24 + 3 * Math.sin(q * .02 + clock * .4)) + f * (k - 4) * 15 + f * Math.sin(q * .16 + k * 2 + clock * 2) * 6, Math.cos(z)]; };
+      for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => at(q + (e - q) * u)), n = .5 + .5 * P[2][2]; c.strokeStyle = cols[k % cols.length]; c.lineWidth = .7 + n * 1.1; c.globalAlpha = al * (.14 + .86 * n * n); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); if (n > .8 && al > .6) { c.lineWidth = 6; c.globalAlpha = al * .13; c.stroke(); } }
+    }
   }
-  // a post: a page seen from the side, with a picture and a few lines. Once out it comes apart and is everywhere
+  // a post: a sheet hung in the air, a view cut on it in lines, and a few words. Once out it is in several places, then everywhere
   function page(c, q) {
-    const g = Math.max(0, (q.x - EYE) / 150), al = Math.min(1, (q.x + 10) / 50), yaw = .62 + .10 * Math.sin(clock * 1.1 + q.id), cs = Math.cos(yaw), sn = Math.sin(yaw), hue = (q.id * 67) % 360, sun = [h(q.id) * 30 - 15, -24 + h(q.id + 4) * 12]; if (g >= 1) return;
-    for (let i = 0; i < 820 * MORE; i++) {
-      const u = h(i) * 60 - 30, v = h(i + 17) * 84 - 42, edge = Math.max(Math.abs(u) / 30, Math.abs(v) / 42) > .955; let a = .06;
-      if (edge) a = .85; else if (v < 4) { const ridge = -8 + 7 * Math.sin(u * .13 + q.id * 2) + 3 * Math.sin(u * .4 + q.id), disc = Math.hypot(u - sun[0], v - sun[1]) < 8; a = disc ? 1 : v > ridge ? .75 : .16 + .010 * (v + 42); c.fillStyle = q.ok ? '#ffc98a' : `hsl(${hue + (v > ridge ? 40 : disc ? 180 : 0)} 80% 74%)`; } else { const row = (v - 8) / 7.4, r = Math.floor(row); a = row - r < .34 && u < -30 + [54, 46, 52, 28, 40][Math.max(0, r)] ? .95 : .05; }
-      if (edge || v >= 4) c.fillStyle = q.ok ? '#ffc98a' : '#e4f5ff';
-      const s = 1 / (1 + u * sn * .008), an = i * 2.39996, far = g * g * (60 + 150 * h(i + 31)); dot(c, q.x + u * cs * s + Math.cos(an) * far, Y + v * s + Math.sin(an) * far * .8 + Math.sin(clock * 1.3 + q.id) * 2.5, a * al * (1 - g), 1.5);
+    const g = Math.max(0, (q.x - EYE) / 150), al = Math.min(1, (q.x + 10) / 50) * (1 - g); if (g >= 1) return;
+    const HUE = (q.id * 67 + 190) % 360, warm = q.ok, ink = warm ? '#ffd59a' : '#dff0ff', pic = warm ? '#ffb765' : `hsl(${HUE} 85% 72%)`, pic2 = warm ? '#ff8d6a' : `hsl(${(HUE + 60) % 360} 85% 74%)`, sun = [h(q.id) * 34 - 17, -30 + h(q.id + 4) * 10];
+    const copies = g > 0 ? 5 : 1;
+    for (let n = 0; n < copies; n++) {
+      const an = (n - 2) * .62, far = g * 95, yaw = .55 + .14 * Math.sin(clock * 1.1 + q.id) + n * .3 * g, cs = Math.cos(yaw), sn = Math.sin(yaw), z = 1 - g * .45, ox = copies > 1 ? Math.cos(an) * far * .5 : 0, oy = copies > 1 ? Math.sin(an) * far : 0;
+      const to = (u, v) => { const s = z / (1 + u * sn * .007); return [q.x + ox + u * cs * s, Y + oy + v * s + Math.sin(clock * 1.3 + q.id) * 3]; }, draw = (P, col, w, a) => line(c, P.map((p) => to(...p)), col, w, a * al);
+      const box = [[-38, -56], [38, -56], [38, 56], [-38, 56], [-38, -56]]; draw(box, ink, 1.3, .95); draw(box.map(([u, v]) => [u * 1.10, v * 1.07]), pic, .7, .35);
+      for (let k = 0; k < 9; k++) { const y = -4 - k * 1.6; draw(curve(14, (u) => { const x = u * 70 - 35; return [x, Math.min(4, y + k * 2.4 - (9 - k) * (1.1 + Math.sin(x * .11 + q.id * 2) + .4 * Math.sin(x * .31 + q.id + clock * .5)))]; }), k % 2 ? pic : pic2, .8, .8 - k * .05); }
+      for (const r of [6, 9, 12.5]) draw(ring(sun[0], sun[1], r, r, 28), r < 7 ? '#fff3d8' : pic2, r < 7 ? 1.3 : .7, r < 7 ? 1 : .45);
+      [60, 50, 58, 30].forEach((l, k) => draw([[-32, 15 + k * 9], [-32 + l, 15 + k * 9]], ink, k ? 1.1 : 2, k ? .6 : .95));
     }
   }
   function paint() {
-    const c = from();
-    if (job) { const dead = state === 'dead'; strand(c, 16, 504, '#5f7f99', .30); strand(c, 16, Math.max(17, x), dead ? '#ff8fb0' : '#86dcff', 1.1, dead ? 1 : 0); if (knot) line(c, ring(170, Y, 9, 27, 40), '#fff', 1.3, .8, true); if (dead) line(c, ring(x, Y, 8 + since * 50), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 40, '#e8f8ff', 1); }
+    const c = from(); field(c);
+    if (job) { const dead = state === 'dead'; strand(c, 0, 520, ['#6d8fd0', '#7f74d8'], .30); strand(c, 0, Math.max(1, x), dead ? ['#ff8fb0', '#ff6f7f'] : ['#86dcff', '#b9f0ff', '#8fa0ff'], 1, dead ? 1 : 0); if (knot) for (const r of [0, 4, 8]) line(c, ring(170, Y, 11 + r, 34 + r, 40), '#fff', 1.2 - r * .08, .85 - r * .08, true); if (dead) line(c, ring(x, Y, 8 + since * 50), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 40, '#e8f8ff', 1); }
     else for (const q of posts) page(c, q);
     eye(c);
   }
@@ -214,13 +232,13 @@ export function gate(root, t, isStill, world) {
   function stepPosts(dt) {
     due -= dt; if (due <= 0 && posts.filter((q) => !q.ok).length < 5) { add(-8); due = 1.6; }
     const going = posts.some((q) => q.ok && q.x < EYE + 60); open += ((going ? 1 : 0) - open) * (1 - Math.exp(-dt * 6));
-    let line_ = 0; for (const q of posts) { if (q.ok) { if (open > .5 || q.x > EYE - 40) q.x += dt * 130; } else q.x = Math.min(EYE - 108 - line_++ * 66, q.x + dt * 80); } while (posts[0]?.x > EYE + 152) posts.shift(); say = 'gate.q';
+    let line_ = 0; for (const q of posts) { if (q.ok) { if (open > .5 || q.x > EYE - 40) q.x += dt * 130; } else q.x = Math.min(EYE - 128 - line_++ * 92, q.x + dt * 80); } while (posts[0]?.x > EYE + 152) posts.shift(); say = 'gate.q';
   }
-  const ready = () => { btn.disabled = job ? state !== 'wait' : !posts.some((q) => !q.ok && q.x > EYE - 120); };
+  const ready = () => { btn.disabled = job ? state !== 'wait' : !posts.some((q) => !q.ok && q.x > EYE - 140); };
   const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); paint(); ready(); tell(); if (on) beat = requestAnimationFrame(step); };
   btn.onclick = () => { if (job) { state = 'pass'; say = ''; } else { const q = posts.find((s) => !s.ok); if (!q) return; q.ok = true; passed++; } world(); if (isStill()) still(); else { ready(); tell(); } };
   // with motion off the picture stands at the eye, and one press takes it to the end
-  function still() { knot = true; if (job) { const y = state === 'pass'; x = y ? 504 : EYE - 78; open = y ? 1 : 0; state = y ? 'end' : 'wait'; say = y ? 'gate.done' : 'gate.wait'; } else { posts.length = 0; [0, 1, 2].forEach((k) => add(EYE - 108 - k * 66)); say = 'gate.q'; } paint(); ready(); tell(); }
+  function still() { knot = true; if (job) { const y = state === 'pass'; x = y ? 504 : EYE - 78; open = y ? 1 : 0; state = y ? 'end' : 'wait'; say = y ? 'gate.done' : 'gate.wait'; } else { posts.length = 0; [0, 1, 2].forEach((k) => add(EYE - 128 - k * 92)); say = 'gate.q'; } paint(); ready(); tell(); }
   ready();
   return { play() { if (on) return; if (isStill()) return still(); on = true; last = performance.now(); beat = requestAnimationFrame(step); }, stop() { on = false; cancelAnimationFrame(beat); }, retext: tell };
 }
@@ -276,7 +294,7 @@ export function map(t, world, isStill) {
       if (s === 4) { const k = Math.floor(h * N), a = at(k), b = at(k, Math.PI); x = a[0] + (b[0] - a[0]) * g; y = a[1]; z = a[2] + (b[2] - a[2]) * g; } else { [x, y, z] = at(q, s < 2 ? 0 : Math.PI); const w = (g - .5) ** 3 * 8; x += w * 22 * (1 + z * .4); y += Math.sin(i + clock) * 4 + w * 9; }
       const d = (z + 1) / 2; c.globalAlpha = (s === 4 ? .34 : .95) * (.14 + d * d); c.fillStyle = s < 2 ? '#ffc27a' : s === 4 ? '#ffd9b0' : i % 3 ? '#8f7bff' : '#ff6fae'; const k = .8 + d * 1.3; c.fillRect(x, y, k, k); }
     const i = names.indexOf(on), a = at(i), b = at(i, Math.PI); line(c, [a.slice(0, 2), b.slice(0, 2)], '#ffcf8a', 1.4, .8);
-    B.forEach((e, j) => { const [x, y, z] = at(j), d = (z + 1) / 2, me = j === i; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y - row / 2).toFixed(1)}px,0) translateX(-50%) scale(${(me ? 1.22 : .70 + d * .34).toFixed(3)})`; e.style.opacity = me ? 1 : (.26 + .74 * d * d).toFixed(3); e.style.zIndex = me ? 9 : Math.round(d * 8); });
+    B.forEach((e, j) => { const [x, y, z] = at(j), d = (z + 1) / 2, me = j === i; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y - row / 2).toFixed(1)}px,0) translateX(-50%) scale(${(me ? 1.22 : .84 + d * .20).toFixed(3)})`; e.style.opacity = me ? 1 : (.58 + .42 * d * d).toFixed(3); e.style.zIndex = me ? 9 : Math.round(d * 8); });
     // the threads, and the list at the height of its word
     const uh = uses.offsetHeight, to = Math.max(0, Math.min(H - uh, a[1] - uh / 2)); uy = dt && !still ? uy + (to - uy) * (1 - Math.exp(-dt * 6)) : to; uses.style.transform = `translate3d(0,${uy.toFixed(1)}px,0)`;
     const x0 = a[0] + B[i].offsetWidth * .61, ul = uses.offsetLeft;
