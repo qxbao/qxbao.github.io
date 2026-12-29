@@ -1,6 +1,6 @@
 import { glide } from './glide.js';
 import { graph, run, kana, map, wheel, gate, trail } from './demos.js';
-import { play, hull } from './plays.js';
+import { play, hull, paper } from './plays.js';
 import { button, pane, panes, words as label } from './glass.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
@@ -118,7 +118,7 @@ const demos = {
   kana: kana(t, isStill), map: map(t, () => nudge(.5), () => isStill()), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
   flow: gate($('#flow'), t, isStill, () => { sound('choose'); nudge(1); }), posts: gate($('#posts'), t, isStill, () => { sound('key'); nudge(.7); }),
 };
-const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2, !!engine); }); return { ...p, k, on: false }; });
+const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c); return { ...p, k, on: false }; });
 
 const was = Object.fromEntries(Object.keys(TREES).map((k) => [k, mine[k] || '']));
 // an argument can move the world it stands in: a god turns the statue, a cause strikes it
@@ -196,7 +196,7 @@ function tick(now) {
   const far = Math.max(1, root.scrollHeight - innerHeight), ty = clamp(y / far) * (innerHeight - grip);
   thumb.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`; tag.style.transform = `translate3d(0,${clamp(ty + grip / 2 - 50, 84, innerHeight - 120).toFixed(1)}px,0)`;
   for (const a of asks) { if (y < a.top - vh || y > a.top + a.h) continue; const q = (y - a.top) / Math.max(1, a.h - vh); a.el.classList.toggle('in', q > .06 && q < .97); a.el.style.setProperty('--o', clamp((1 - q) * 6).toFixed(3)); }
-  if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock, !!engine); }
+  if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock); }
 
   // which world, or which two
   let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1;
@@ -219,13 +219,11 @@ function tick(now) {
   const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, vh, S.mx, S.my));
   if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += (1 - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / vh + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / vh, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
   if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
-  // the small people beside the thought experiments: from their drawing's own measure to the screen's
-  const folks = []; folks.rooms = []; for (const d of plays) if (d.on && d.people.length) { const r = d.canvas.getBoundingClientRect(), k = r.width / 520 / vh, near = clamp(1.7 - Math.abs((r.top + r.height / 2) / vh - .5) * 2.4); folks.rooms.push([(r.left + r.width / 2) / vw, 1 - (r.top + r.height / 2) / vh, r.height / vh * 1.12, near]); for (const o of d.people) folks.push({ ...o, a: (o.a ?? 1) * 1.1, x: r.left / vh + o.x * k, y: 1 - r.top / vh - o.y * k, s: o.s * k, wet: o.wet == null ? -9 : 1 - r.top / vh - o.wet * k }); }
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
   let drawn = true;
-  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, folks });
+  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people });
   if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: acts.film(a.id) ?? told(a.id) ?? clamp(within(a, sy)), pb: b ? acts.film(b.id) ?? told(b.id) ?? clamp(within(b, sy)) : 0, t: S.t, sun: a.id === 'god' && !b ? S.idol : null, heat: S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
@@ -321,7 +319,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+const live = new IntersectionObserver((es) => es.forEach((e) => { if (e.target === planks) { planks.on = e.isIntersecting; return; } if (e.target === bird.el) { bird.on = e.isIntersecting; if (bird.on) engine?.meet('chicken'); return; } const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.isIntersecting && d?.ids) { watch.ask(d.k); d.ids.forEach((id) => engine?.meet(id)); } if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { watch.ask(p.k); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
 ['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts', 'map'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root)); live.observe(planks); live.observe(bird.el);
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
@@ -335,7 +333,7 @@ $$('.ask h2').forEach(split); acronyms(); paintChoices(); readBack(); acts.known
 const fonts = Promise.all([document.fonts.load('800 80px Grenze', 'Bao'), document.fonts.load('800 80px Grenze', 'ươảâ')]).catch(() => {});
 /* no graphics card, or one that cannot keep up: the same worlds as films, wound by the scroll */
 async function plain() {
-  root.classList.add('dull'); root.classList.remove('lit', 'optic'); if (film) return;
+  root.classList.add('dull'); root.classList.remove('lit', 'optic'); paper.fine = .62; if (film) return;
   const { createFilm } = await import('./film.js'); film = createFilm($('#world'), scenes.map((s) => s.id), wake); wake();
 }
 async function world() {

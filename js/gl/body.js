@@ -3,16 +3,6 @@
 const got = {}, get = (id) => got[id] ||= fetch(`img/b/${id}.body`).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const breath = () => new Promise((r) => setTimeout(r));                                                        // long sums are cut up, so no frame waits for them
 
-/* the same people for the small drawings on the page: spots spread evenly over the skin, each with the way it faces */
-const small = {};
-export const spots = (id, want = 2600) => small[id] ||= (async () => {
-  const { n, k, P, T } = await unpack(id), at = new Float32Array(want * k * 6); let r = 7; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
-  for (let i = 0; i < want; i++) { const t = Math.floor((i + .5) / want * 16384) * 4; let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const w = [1 - a - b, a, b];
-    for (let f = 0; f < k; f++) { const o = (f * want + i) * 6; for (let c = 0; c < 3; c++) for (let q = 0; q < 3; q++) { const v = (f * n + T[t + c]) * 4 + q; at[o + q] += P[v] * w[c]; at[o + 3 + q] += P[v + n * k * 4] * w[c]; }
-      const l = Math.hypot(at[o + 3], at[o + 4], at[o + 5]) || 1; at[o + 3] /= l; at[o + 4] /= l; at[o + 5] /= l; } }
-  return { n: want, k, at };
-})();
-
 /* A person: one row of corners per moment, their facing in the rows after, and triangles listed as often as they are large. */
 const flat = {}, unpack = (id) => flat[id] ||= unroll(id);
 async function unroll(id) {

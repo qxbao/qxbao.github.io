@@ -1,59 +1,80 @@
-// Small drawings that run: the parts of the work that are easier seen than read. They are drawn with the same grains and lines as the world behind them,
-// and what the visitor answers changes what happens next.
-import { spots } from './gl/body.js';
+// Small drawings that run: the parts of the work that are easier seen than read, in the same grains and lines as the world behind them.
 
 const W = 520, TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, exp } = Math;
 const hash = (n) => { const x = sin(n * 127.1) * 43758.5453; return x - floor(x); };
-const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
+
+/* A sheet to draw light on, w by h in its own units. Grains and glows are added up in an array and laid down in one go when the drawing is done, since asking a
+   canvas for thousands of small squares is far too slow without a graphics card. Everything on it is added light, so the order never matters. */
+export const paper = { fine: 1 };                                      // how fine the sheets are: less on a machine that has to draw by hand
+const inks = new Map(), drop = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); drop.canvas.width = drop.canvas.height = 1;
+const ink = (s) => { let v = inks.get(s); if (!v) { drop.fillStyle = s; drop.fillRect(0, 0, 1, 1); v = [...drop.getImageData(0, 0, 1, 1).data.slice(0, 3)]; if (inks.size > 600) inks.clear(); inks.set(s, v); } return v; };
+export function sheet(canvas, w, h, k = 1) {
+  const g = canvas.getContext('2d'), pad = document.createElement('canvas'), pg = pad.getContext('2d'); let d = 0, A = null, img = null, X = 0, Y = 0, R = 0, G = 0, B = 0, name = '', due = false;
+  function lay() {
+    due = false; const D = img.data;
+    for (let i = 0, j = 0; i < A.length; i += 3, j += 4) { const r = A[i], v = A[i + 1], b = A[i + 2], m = r > v ? (r > b ? r : b) : v > b ? v : b; if (m < 1) { D[j + 3] = 0; continue; } const f = m > 255 ? 1 : 255 / m; D[j] = r * f; D[j + 1] = v * f; D[j + 2] = b * f; D[j + 3] = m; }
+    pg.putImageData(img, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(pad, 0, 0);
+  }
+  const c = {
+    globalAlpha: 1, lineWidth: 1, strokeStyle: '#fff', get fillStyle() { return name; }, set fillStyle(s) { if (s !== name) { name = s; [R, G, B] = ink(s); } },
+    beginPath() { g.beginPath(); }, closePath() { g.closePath(); }, moveTo(x, y) { g.moveTo(x, y); }, lineTo(x, y) { g.lineTo(x, y); }, quadraticCurveTo(a, b, x, y) { g.quadraticCurveTo(a, b, x, y); },
+    stroke() { g.strokeStyle = c.strokeStyle; g.lineWidth = c.lineWidth; g.globalAlpha = min(1, max(0, c.globalAlpha)); g.stroke(); },
+    fillRect(x, y, a, b) {
+      const o = min(1, c.globalAlpha); if (!(o > .004)) return; const x0 = x * d, y0 = y * d, x1 = x0 + max(1, a * d), y1 = y0 + max(1, b * d); if (x0 < 0 || y0 < 0 || x1 >= X || y1 >= Y) return;
+      for (let v = y0 | 0; v < y1; v++) { const e = (min(v + 1, y1) - max(v, y0)) * o; for (let u = x0 | 0, q = (v * X + u) * 3; u < x1; u++, q += 3) { const f = e * (min(u + 1, x1) - max(u, x0)); A[q] += R * f; A[q + 1] += G * f; A[q + 2] += B * f; } }
+    },
+    glow(x, y, r, col, o) {
+      if (!(o > .004)) return; o = min(1, o); const [r_, g_, b_] = ink(col), cx = x * d, cy = y * d, l = r * d, u0 = max(0, floor(cx - l)), u1 = min(X, cx + l), v1 = min(Y, cy + l);
+      for (let v = max(0, floor(cy - l)); v < v1; v++) for (let u = u0, q = (v * X + u) * 3; u < u1; u++, q += 3) { const s = 1 - Math.sqrt((u - cx) ** 2 + (v - cy) ** 2) / l; if (s > 0) { const f = s * s * o * (1.6 - .6 * s); A[q] += r_ * f; A[q + 1] += g_ * f; A[q + 2] += b_ * f; } }
+    },
+  };
+  return () => {
+    const n = min(min(2, devicePixelRatio || 1) * k, Math.sqrt(1.3e6 / (w * h))) * paper.fine; if (n !== d) { d = n; X = canvas.width = pad.width = max(1, Math.round(w * d)); Y = canvas.height = pad.height = max(1, Math.round(h * d)); A = new Float32Array(X * Y * 3); img = pg.createImageData(X, Y); } else A.fill(0);
+    g.setTransform(d, 0, 0, d, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
+    if (!due) { due = true; queueMicrotask(lay); } return c;
+  };
+}
 
 /* a line of light: a wide faint stroke under a thin bright one */
 export function line(c, pts, col, w = 1.4, a = 1, shut = false) {
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); if (shut) c.closePath();
-  c.strokeStyle = col; c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = col;
   c.globalAlpha = a * .16; c.lineWidth = w * 6; c.stroke(); c.globalAlpha = a; c.lineWidth = w; c.stroke();
 }
 export const ring = (x, y, rx, ry = rx, n = 60, f = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + f; return [x + cos(a) * rx, y + sin(a) * ry]; });
-export const glow = (c, x, y, r, col, a = 1) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
-
-/* a body made of grains, bright where its skin turns away from you. go() may move a grain once it is on the paper */
-let cast = null;                                                      // while a list is here, people go to the renderer and only the lines are drawn
-function grains(c, b, o) {
-  if (cast) { cast.push(o); return; }
-  if (!b) return;
-  const { x, y, s, yaw = 0, tilt = 0, f = 0, a = 1, cols = ['#ffe9c8', '#ffb469'], go, size = 1.5, keep = 1 } = o;
-  const ff = (((f % 1) + 1) % 1) * b.k, i0 = floor(ff) % b.k, i1 = (i0 + 1) % b.k, m = ff - floor(ff), cy = cos(yaw), sy = sin(yaw), ct = cos(tilt), st = sin(tilt), A = b.at;
-  for (let band = 0; band < 2; band++) {
-    c.fillStyle = cols[band];
-    for (let i = band; i < b.n; i += 2) {
-      if (keep < 1 && hash(i) > keep) continue;
-      const p = (i0 * b.n + i) * 6, q = (i1 * b.n + i) * 6, L = (k) => A[p + k] + (A[q + k] - A[p + k]) * m;
-      const X = L(0), Y = L(1), Z = L(2), nx = L(3), ny = L(4), nz = L(5), d = nz * cy - nx * sy, e = 1 - abs(d), lit = .10 + e * e * 1.0 + max(0, ny * .22);
-      let u = (X * cy + Z * sy) * s, v = -Y * s; const r = u; u = r * ct - v * st; v = r * st + v * ct; u += x; v += y; let al = lit * a;
-      if (go) { const g = go(u, v, i, al); if (!g) continue; [u, v, al] = g; }
-      if (al < .02) continue; c.globalAlpha = min(1, al); c.fillRect(u, v, size, size);
-    }
-  }
-}
+export const glow = (c, x, y, r, col, a = 1) => c.glow(x, y, r, col, a);
 
 const PLAYS = {
-  /* ---- one person, and everywhere that person has an account ---- */
-  one: { need: ['raise'], draw(c, t, ch, age, [man]) {
-    const X = 260, Y = 262;
-    for (let i = 0; i < 120; i++) { const a = i / 120 * TAU + t * .03, r = [168, 204, 240][i % 3], x = X + cos(a) * r, y = Y + sin(a) * r, ph = (t * .22 + hash(i)) % 1, hit = max(0, 1 - abs(ph - .55) * 7), col = ['#8fe6d6', '#ffc27d', '#f7ead0'][i % 3];
-      c.strokeStyle = col; c.lineCap = 'round'; c.globalAlpha = .10 + hit * .3; c.lineWidth = 1; c.beginPath(); c.moveTo(X + cos(a) * 62, Y + sin(a) * 100); c.quadraticCurveTo(X + cos(a + .25) * r * .66, Y + sin(a + .25) * r * .66, x, y); c.stroke();
-      if (ph < .55) { const u = ph / .55, m = (1 - u) ** 2, n = 2 * u * (1 - u), o = u * u; c.globalAlpha = .9; c.fillStyle = col; c.fillRect(m * (X + cos(a) * 62) + n * (X + cos(a + .25) * r * .66) + o * x - 1, m * (Y + sin(a) * 100) + n * (Y + sin(a + .25) * r * .66) + o * y - 1, 2.4, 2.4); }
-      // the account: the same person, very small
-      c.globalAlpha = .45 + hit * .55; c.lineWidth = 2.2; c.beginPath(); c.arc(x, y + 5, 4.4, Math.PI, TAU); c.stroke(); c.fillStyle = col; c.beginPath(); c.arc(x, y - 3.6, 2.3 + hit, 0, TAU); c.fill(); }
-    glow(c, X, Y, 130, '#8fe6d6', .16 + .05 * sin(t * 1.4)); grains(c, man, { x: X, y: Y + 98, s: 112, yaw: -Math.PI / 2 + sin(t * .4) * .5, f: 0, a: 1.3, size: 1.3, cols: ['#eafff9', '#8fe6d6'] });
+  /* ---- one person, and everywhere that person has an account: the lines of one finger run on into all of them ---- */
+  one: { draw(c, t) {
+    const X = 260, Y = 260, TIP = (a, k) => { const s = sin(a), r = (6 + k * 7.6); return [X + cos(a) * r * .80 + sin(a * 2 + k * .5) * 1.8, Y + 6 + s * r * (s < 0 ? 1.02 : 1.18) + (s > 0 ? cos(a * 3 + k) * 2.4 : 0)]; };
+    glow(c, X, Y, 170, '#2f8f9a', .20 + .05 * sin(t * 1.1));
+    // the ridges, broken and joined as real ones are, with a light going round each
+    for (let i = 0; i < 6400; i++) {
+      const k = floor(hash(i) * 14), a = hash(i + 7) * TAU, gap = sin(a * (3 + k % 4) + k * 2.1) + .5 * sin(a * 11 + k * 5); if (gap < -.86) continue;
+      const [x, y] = TIP(a, k + (hash(i + 13) - .5) * .42), run = max(0, 1 - abs(((a / TAU + t * .05 * (k % 2 ? 1 : -1) + k * .19) % 1 + 1) % 1 - .5) * 5);
+      c.globalAlpha = min(1, (.20 + .8 * run) * (.5 + .5 * hash(i + 3)) * (k > 11 ? .7 : 1)); c.fillStyle = run > .6 ? '#f2fffb' : k % 5 === 3 ? '#ffc27d' : '#8fe6d6'; c.fillRect(x, y, 1.5, 1.5);
+    }
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * TAU, q = [184, 212, 240][i % 3], b = a + .62 + .05 * sin(t * .5 + i), S = TIP(a, 13.4), E = [X + cos(b) * q, Y + sin(b) * q], M = [X + cos(a + .16) * q * .86, Y + sin(a + .16) * q * .86], ph = (t * .16 + hash(i)) % 1, hit = max(0, 1 - abs(ph - .8) * 6), col = ['#8fe6d6', '#ffc27d', '#a9b4ff'][i % 3];
+      c.strokeStyle = col; c.lineWidth = .9; c.globalAlpha = .20 + hit * .5; c.beginPath(); c.moveTo(...S); c.quadraticCurveTo(...M, ...E); c.stroke();
+      if (ph < .8) for (let j = 0; j < 7; j++) { const u = max(0, ph / .8 - j * .018), v = 1 - u; c.globalAlpha = 1 - j / 7; c.fillStyle = j ? col : '#fff'; c.fillRect(v * v * S[0] + 2 * v * u * M[0] + u * u * E[0] - 1, v * v * S[1] + 2 * v * u * M[1] + u * u * E[1] - 1, 2, 2); }
+      // the account: the same print, very small
+      glow(c, ...E, 9 + hit * 13, col, .25 + hit * .6); c.fillStyle = col; for (let j = 0; j < 20; j++) { const w = j * 2.4, r = 1 + j * .24; c.globalAlpha = .45 + hit * .55; c.fillRect(E[0] + cos(w) * r - .5, E[1] + sin(w) * r * 1.2 - .5, 1.1, 1.1); }
+    }
   } },
-  /* ---- a turn of the coil is a minute ---- */
-  race: { need: [], draw(c, t) {
-    const X = 260, Y = 262, R = 214, A = (m) => -Math.PI / 2 + m / 60 * TAU * 3.2, P = (m, r) => [X + cos(A(m)) * r, Y + sin(A(m)) * r], now = (t * 1.5) % 19, m = min(15, now);
-    const wedge = (to, r0, r1, col, n, a) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const q = hash(i + r0) * 15, d = q <= to; const r = r0 + (r1 - r0) * Math.sqrt(hash(i + 3 + r1)) + sin(t * 1.4 + i) * 1.4, [x, y] = P(q, r); c.globalAlpha = (d ? a : .34) * (.35 + .65 * hash(i + 11)) * (d ? .55 + 1.1 * exp(-(to - q) * .9) : 1); c.fillRect(x, y, 1.7, 1.7); } };
-    wedge(m, 128, R, '#a9b6d6', 3400, .8);
-    { const to = min(2, now), lit = now >= 2 ? .75 + .25 * sin(t * 2.4) : 1; c.fillStyle = '#86dcff'; for (let i = 0; i < 1500; i++) { const q = hash(i + 31) * 2, [x, y] = P(q, 34 + 84 * Math.sqrt(hash(i + 37)) + sin(t * 1.8 + i)); c.globalAlpha = (q > to ? .35 : 1) * (.4 + .6 * hash(i + 41)) * lit; c.fillRect(x, y, 2, 2); } if (now >= 2) glow(c, ...P(1, 84), 74, '#86dcff', .42 * lit); }
-    for (let k = 0; k <= 15; k++) { const big = k === 2 || k === 15; line(c, [P(k, R + 8), P(k, R + (big ? 30 : 16))], k === 2 ? '#86dcff' : '#cfd8ee', big ? 2 : 1.1, big ? 1 : .5); }
-    line(c, [P(m, 0), P(m, R + 4)], '#fff', 1.6, .95); glow(c, ...P(m, R + 4), 26, '#fff', .8); glow(c, X, Y, 20, '#fff', .5);
+  /* ---- one road for both builds, from the rim down into the hole: the new one has already stopped after two minutes, the old one goes on falling ---- */
+  race: { draw(c, t) {
+    const X = 260, Y = 262, now = (t * 1.5) % 19, m = min(15, now), won = now >= 2, beat = won ? .75 + .25 * sin(t * 2.4) : 1;
+    const R = (q) => 226 * (1 - q / 15.6) ** .86, A = (q) => -2.5 + q / 15 * TAU * 3.4, at = (q, o = 0) => { const r = R(q) + o * (4 + R(q) * .19), a = A(q); return [X + cos(a) * r, Y + sin(a) * r * .93]; };
+    for (let i = 0; i < 15000; i++) {
+      const q = 15 * hash(i) ** 1.25, first = q <= 2, o = (hash(i + 5) - .5) * 2, s = o * abs(o) ** .2, d = q <= m, near = d ? exp(-(m - q) * 1.6) : 0, wave = .55 + .45 * sin(q * 9 - t * 3 + o * 3), [x, y] = at(q, s);
+      c.fillStyle = first ? (hash(i + 9) > .7 ? '#eafaff' : '#5fd0ff') : q < 7 ? '#c08bff' : q < 11 ? '#ff7fa8' : '#ff9a5a';
+      c.globalAlpha = min(1, (first ? (d ? .95 * beat : .3) : (d ? .52 + near : .26)) * wave * (1 - abs(o) ** 3)); const z = first ? 2 : 1.5; c.fillRect(x, y, z, z);
+    }
+    line(c, [at(2, -1.15), at(2, 1.15)], '#fff', 2.4, 1);
+    if (won) { glow(c, ...at(2), 60, '#86dcff', .75 * beat); glow(c, ...at(1), 90, '#3aa8ff', .22 * beat); }
+    glow(c, ...at(m), 12 + R(m) * .12, '#fff', 1);
   } },
 };
 /* the planks of the ship, as the visitor changes them: old wood in embers, new in light, and the one being changed is between the two */
@@ -73,13 +94,8 @@ export function hull(input) {
   };
 }
 
-/* a sheet to draw light on, w by h in its own units */
-export function sheet(canvas, w, h) { const c = canvas.getContext('2d'), d = min(2, devicePixelRatio || 1); canvas.width = w * d; canvas.height = h * d; return () => { c.setTransform(d, 0, 0, d, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; return c; }; }
 
-export function play(canvas, answer) {
-  const k = PLAYS[canvas.dataset.play], c = canvas.getContext('2d'), dpr = min(2, devicePixelRatio || 1), who = [];
-  canvas.width = canvas.height = W * dpr; let asked = false, was, at = -9;
-  const load = () => { if (!asked) { asked = true; k.need.forEach((id, i) => spots(id).then((b) => { who[i] = b; canvas.dispatchEvent(new Event('ready')); }, () => {})); } };
-  return { canvas, people: [], load, draw(t, lit) { load(); cast = lit ? (this.people = []) : null; const ch = answer(); if (ch !== was) { at = was === undefined ? -9 : t; was = ch; }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W); c.globalCompositeOperation = 'lighter'; k.draw(c, t, ch, t - at, who); if (cast) { const id = k.need[0]; cast.forEach((o) => { o.id ||= id; o.cols ||= ['#ffe9c8', '#ffb469']; }); cast = null; } } };
+export function play(canvas) {
+  const k = PLAYS[canvas.dataset.play], from = sheet(canvas, W, W);
+  return { canvas, draw(t) { k.draw(from(), t); } };
 }

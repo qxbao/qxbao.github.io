@@ -3,7 +3,6 @@ import { QUAD, HEAD, WORLD } from './common.js';
 import * as P from './post.js';
 import { createDust } from './dust.js';
 import { createFaces } from './face.js';
-import { createFigures } from './figure.js';
 import { createIdol } from './idol.js';
 import { person } from './body.js';
 import { SCENES } from '../scenes/index.js';
@@ -53,7 +52,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   const quad = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const card = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
   const pr = {}; for (const k of ['AURA', 'DOWN', 'UP', 'COMPOSE', 'SCREEN', 'FADV', 'FSPLAT', 'FDIV', 'FJAC', 'FGRAD', 'FSMEAR', 'COPY']) pr[k] = make(QUAD, P[k]);
-  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), figures = createFigures(gl, make), idol = createIdol(gl, make, wake);
+  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), idol = createIdol(gl, make, wake);
 
   /* ---- textures and targets ---- */
   function target(w, h, f = gl.RGBA16F, near = false, z = false) {
@@ -158,7 +157,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
 
   /* ---- one frame ---- */
   const WARM = [1, .82, .48], CLEAR = new Float32Array(56), VEIL = new Float32Array(12), NONE = new Float32Array(16), HUSH = new Float32Array(4);
-  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH, glass = null, tint = WARM, people = null, folks = null }) {
+  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH, glass = null, tint = WARM, people = null }) {
     if (gl.isContextLost()) return false;
     resize(css[0], css[1], dpr);
     if (!pr.COMPOSE.ready() || !pr.SCREEN.ready() || !pr.COPY.ready()) return false;
@@ -172,16 +171,14 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
     if (S.words) dust.words(...S.words(s.tall));
     if (dust.ready(S.dust.a)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
-      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(folks?.rooms || []).map((r) => r[3]), ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
+      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }
     const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) faces.load(c.id);
     VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
-    folks?.rooms.slice(0, 3 - (people?.length || 0)).forEach((r, i) => VEIL.set([r[0], r[1], r[2] * H / m, r[3] * .97], (i + (people?.length || 0)) * 4));
     if (S.idol && s.idol) { const f = s.idol; VEIL.set([f.x, f.y, f.h * H / m * 1.02, f.here * (f.dead > 0 ? Math.max(0, 1 - f.dead * .7) : 1 - f.blow * .25) * (mixed ? 0 : .97)], 8); }
     kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
     faces.draw(T.dust.b, [W, H], [...(people || []), ...kin.map((c) => ({ ...c, gain: c.gain * (mixed ? Math.abs(x - .5) * 2 : 1) }))], s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
     if (S.idol) idol.draw(T.dust.b, [W, H], s.idol, s.t, tint, s.sun || LAMP, [240, 320, 420, 480, 560, 660, 760, 860, 960][step], mixed ? Math.abs(x - .5) * 2 : 1);
-    figures.draw(T.dust.b, [W, H], folks, s.t, lv());
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 4; i >= 0; i--) pass(pr.UP, T.d[i], { uS: T.d[i + 1].t, uPx: [1 / T.d[i + 1].w, 1 / T.d[i + 1].h], uAmt: .82 }); gl.disable(gl.BLEND);

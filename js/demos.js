@@ -100,23 +100,27 @@ export const STEPS = [
   { at: 1, log: 'run.l4', back: 1 }, { at: 2, log: 'run.l5', ok: 1 }, { at: 2, log: 'run.l6', ok: 1, done: 1 },
 ];
 export function run(t, isStill, world) {
-  const root = $('#run'), st = $$('.stand', root), now = $('.now', root), picks = $$('.pick', root), begin_ = sheet($('.orbit', root), 600, 150);
+  const root = $('#run'), st = $$('.stand', root), now = $('.now', root), picks = $$('.pick', root), begin_ = sheet($('.orbit', root), 600, 320, 1.4);
   let i = -1, timer = 0, on = false, u = 0, beat = 0, last = 0, clock = 0; const tail = [];
   // three places to stand on one curve; work goes round the front, and what fails comes back by the other side
-  const at = (q, back) => [60 + q * 240, 62 + Math.sin(q / 2 * Math.PI) * (back ? -44 : 62)];
+  const at = (q, back) => [96 + q * 204, 168 + Math.sin(q / 2 * Math.PI) * (back ? -46 : 40)], H = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }; let whole = .3, glad = 0;
   function paint() {
-    const c = begin_(), s = STEPS[Math.max(0, i)], col = s.bad ? '#ff7f7f' : s.done ? '#9fe8b8' : '#ff9a78';
-    line(c, Array.from({ length: 41 }, (_, k) => at(k / 20)), '#ff9a78', 1.2, .45); line(c, Array.from({ length: 41 }, (_, k) => at(k / 20, 1)), '#b06cff', 1, .22);
-    [0, 1, 2].forEach((k) => { const [x, y] = at(k), hot = Math.max(0, 1 - Math.abs(u - k) * 2.5); line(c, ring(x, y, 11 + hot * 5 + Math.sin(clock * 2 + k) * 1.2), hot ? col : '#ffd9c8', 1.4, .35 + hot * .65, true); });
-    for (let k = 0; k < 900; k++) { const r1 = (Math.sin(k * 127.1) * 43758.5) % 1, r2 = (Math.sin(k * 311.7) * 23421.6) % 1, n = k % 3, [x, y] = at(n), hot = Math.max(0, 1 - Math.abs(u - n) * 1.6), a = k * 2.4 + clock * (.5 + Math.abs(r1)), r = 15 + 20 * Math.abs(r2) * (.5 + hot); c.fillStyle = hot > .2 ? col : '#ffd9c8'; c.globalAlpha = (.16 + .7 * hot) * (1 - Math.abs(r2) * .7); c.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r * .72, 1.4, 1.4); }
-    { const h = tail.at(-1) || at(0); c.fillStyle = '#fff'; for (let k = 0; k < 260; k++) { const p = tail[Math.floor(tail.length * (1 - (k / 260) ** 2 * .9))] || h, a = k * 2.4 + clock * 3, r = 3 + 11 * ((k * .618) % 1); c.globalAlpha = .75 * (1 - k / 300); c.fillRect(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, 1.5, 1.5); } }
-    tail.forEach((p, k) => glow(c, p[0], p[1], 4 + 16 * k / tail.length, col, (k / tail.length) ** 2 * .7)); const [x, y] = tail.at(-1) || at(0); glow(c, x, y, 9, '#fff', 1);
+    const c = begin_(), s = STEPS[Math.max(0, i)], col = s.bad ? '#ff5f78' : s.done ? '#9fe8b8' : '#ffb27a';
+    for (const [back, tint, al] of [[0, '#ff9a78', .5], [1, '#b06cff', .32]]) { c.fillStyle = tint; for (let k = 0; k < 700; k++) { const q = (H(k + back * 900) * 2 + clock * (back ? -.05 : .05) + 2) % 2, [x, y] = at(q, back), o = (H(k + 77) - .5) ** 3 * 60; c.globalAlpha = al * H(k + 5); c.fillRect(x, y + o, 1.3, 1.3); } }
+    // where each one stands: a flower of light that opens when the work comes to it
+    [0, 1, 2].forEach((n) => { const [x, y] = at(n), hot = Math.max(0, 1 - Math.abs(u - n) * 1.7), R = 52 + hot * 56, turn = clock * (n % 2 ? -.18 : .18);
+      for (let k = 0; k < 1900; k++) { const lay = k % 4, a = H(k + n * 50) * 6.2832, p = Math.abs(Math.cos(a * (3 + n) + lay * .55)) ** .6, r = R * (.34 + lay * .17) * (.62 + .5 * p) + (H(k + 9) - .5) * 3; c.fillStyle = hot > .3 ? (lay > 2 ? '#b06cff' : col) : '#d8a89c'; c.globalAlpha = (.13 + .62 * hot) * (1 - lay * .17) * (.35 + .65 * H(k + 3)); c.fillRect(x + Math.cos(a + turn) * r, y + Math.sin(a + turn) * r * .94, 1.3, 1.3); } });
+    // the work itself: a knot. An outline at first, tied while it is built, thrown apart when it fails, shining when it is proved
+    const [x, y] = tail.at(-1) || at(0), ca = Math.cos(clock * .7), sa = Math.sin(clock * .7), loose = 1 - whole; glow(c, x, y, 104, col, .28 + glad * .3);
+    for (let k = 0; k < 4200; k++) { const a = H(k) * 6.2832, b = H(k + 21) * 6.2832, w = 2 + Math.cos(3 * a), tb = .52, X = (w + tb * Math.cos(b)) * Math.cos(2 * a), Z = (w + tb * Math.cos(b)) * Math.sin(2 * a), Y = Math.sin(3 * a) * 1.15 + tb * Math.sin(b), rx = X * ca + Z * sa, rz = Z * ca - X * sa, ry = Y * .85 + rz * .42, d = .5 + (rz * .85 - Y * .42) / 6.4, f = loose * (6 + 74 * H(k + 31) ** 2), g = k * 2.4 + clock;
+      c.fillStyle = d > .62 ? '#fff6e6' : k % 3 ? col : '#c08bff'; c.globalAlpha = Math.max(0, Math.min(1, (.12 + d * d * 1.05) * (.45 + whole * .6) * (1 - loose * .35))); c.fillRect(x + rx * 21 + Math.cos(g) * f, y + ry * 21 + Math.sin(g) * f, 1.5, 1.5); }
+    tail.forEach((p, k) => glow(c, p[0], p[1], 4 + 14 * k / tail.length, col, (k / tail.length) ** 2 * .3));
   }
-  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; const to = STEPS[Math.max(0, i)].at; u += (to - u) * (1 - Math.exp(-dt * 3)); tail.push(at(u, STEPS[Math.max(0, i)].back)); if (tail.length > 26) tail.shift(); paint(); if (on) beat = requestAnimationFrame(step); };
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; const to = STEPS[Math.max(0, i)].at; u += (to - u) * (1 - Math.exp(-dt * 3)); const s_ = STEPS[Math.max(0, i)]; whole += ((s_.done || s_.ok ? 1 : s_.bad ? .12 : s_.at ? .86 : .5) - whole) * (1 - Math.exp(-dt * 1.8)); glad += ((s_.done ? 1 : 0) - glad) * (1 - Math.exp(-dt * 2)); tail.push(at(u, STEPS[Math.max(0, i)].back)); if (tail.length > 26) tail.shift(); paint(); if (on) beat = requestAnimationFrame(step); };
   function show(n) { i = n; const s = STEPS[n]; world([0, 1, .5][s.at]); root.classList.toggle('fail', !!s.bad); root.classList.toggle('done', !!s.done); st.forEach((e, k) => e.classList.toggle('at', k === s.at)); retext(); }
   const then = (ms, f) => { timer = setTimeout(f, ms); };
   function next() { if (!on) return; show((i + 1) % STEPS.length); then(i === STEPS.length - 1 ? 4600 : 2700, next); }
-  function begin() { clearTimeout(timer); if (!on) return; if (isStill()) { show(STEPS.length - 1); u = 2; tail.splice(0, 99, at(2)); paint(); return; } i = -1; next(); }
+  function begin() { clearTimeout(timer); if (!on) return; if (isStill()) { show(STEPS.length - 1); u = 2; whole = glad = 1; tail.splice(0, 99, at(2)); paint(); return; } i = -1; next(); }
   function retext() { if (i >= 0) now.textContent = t(STEPS[i].log).replace('{a}', words(picks[STEPS[i].at]).textContent); }
   picks.forEach((b) => { b.onclick = () => { const w = words(b); w.textContent = AGENTS[(AGENTS.indexOf(w.textContent) + 1) % AGENTS.length]; retext(); }; });
   $('#replay').onclick = () => { on = true; begin(); };
@@ -165,28 +169,28 @@ export function wheel(isStill) {
 
 /* ---- a person approves: nothing gets past the line until the visitor says so ---- */
 export function gate(root, t, isStill, world) {
-  const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 230), EYE = 372, Y = 115;
+  const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 150, innerWidth > 900 ? 1.7 : 1), EYE = 372, Y = 75, FINE = innerWidth > 900 ? .62 : 1, MORE = innerWidth > 900 ? 2 : 1;
   let on = false, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
   const tell = () => { const s = say ? t(say).replace('{n}', posts.filter((q) => !q.ok).length).replace('{m}', passed) : ''; if (now.textContent !== s) now.textContent = s; };
-  const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, dot = (c, px, py, a, s = 1.6) => { if (a > .02) { c.globalAlpha = Math.min(1, a); c.fillRect(px, py, s, s); } };
+  const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }, dot = (c, px, py, a, s = 1.6) => { if (a > .02) { c.globalAlpha = Math.min(1, a); c.fillRect(px, py, s * FINE, s * FINE); } };
   // the eye: shut until someone says yes. Lids, lashes and iris are all grains
   function eye(c) {
     const o = 4 + open * 50, w = 66, lid = (a) => (1 - a * a) ** 1.25 * o, look = Math.sin(clock * .7) * 5 * open; c.fillStyle = '#ffc98a';
-    for (let i = 0; i < 1500; i++) { const a = h(i) * 2 - 1, s = i % 3 ? -1 : 1, off = h(i + 9) ** 3 * (s < 0 ? 15 : 8); dot(c, EYE + a * w, Y + s * (lid(a) + off) + 1.5 * a * a * 6, (.95 - off * .055) * (1 - Math.abs(a) ** 6)); }
+    for (let i = 0; i < 1500 * MORE; i++) { const a = h(i) * 2 - 1, s = i % 3 ? -1 : 1, off = h(i + 9) ** 3 * (s < 0 ? 15 : 8); dot(c, EYE + a * w, Y + s * (lid(a) + off) + 1.5 * a * a * 6, (.95 - off * .055) * (1 - Math.abs(a) ** 6)); }
     for (let i = 0; i < 620; i++) { const a = Math.floor(h(i) * 23) / 11.5 - .96, q = h(i + 40), l = 20 * (1 - a * a * .4); dot(c, EYE + a * w * (1 + q * .22), Y - lid(a) + (open < .5 ? 1 : -1) * (q * l) * (open < .5 ? 1 - open * 2 : open * 2 - 1) - Math.sin(q * 3 + clock) * .6, .75 * (1 - q)); }
     if (open < .04) return; glow(c, EYE + look, Y, 70 * open, '#ffc98a', .42 * open);
-    for (let i = 0; i < 1900; i++) { const ray = Math.floor(h(i) * 90) / 90 * 6.2832, q = Math.sqrt(h(i + 70)), r = 9 + q * 23, px = Math.cos(ray + q * .16 * Math.sin(ray * 5)) * r + look, py = Math.sin(ray + q * .16 * Math.sin(ray * 5)) * r; if (Math.abs(py) > lid(px / w) - 1) continue; c.fillStyle = q > .8 ? '#ff8d4a' : q < .3 ? '#fff3d8' : '#ffc98a'; dot(c, EYE + px, Y + py, (.35 + .65 * Math.abs(Math.sin(ray * 17))) * open); }
+    for (let i = 0; i < 1900 * MORE; i++) { const ray = Math.floor(h(i) * 90) / 90 * 6.2832, q = Math.sqrt(h(i + 70)), r = 9 + q * 23, px = Math.cos(ray + q * .16 * Math.sin(ray * 5)) * r + look, py = Math.sin(ray + q * .16 * Math.sin(ray * 5)) * r; if (Math.abs(py) > lid(px / w) - 1) continue; c.fillStyle = q > .8 ? '#ff8d4a' : q < .3 ? '#fff3d8' : '#ffc98a'; dot(c, EYE + px, Y + py, (.35 + .65 * Math.abs(Math.sin(ray * 17))) * open); }
     c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) dot(c, EYE + look - 9 + h(i) * 6, Y - 11 + h(i + 5) * 5, open);
   }
   // a long job: three strands wound round each other, frayed where they broke
   function strand(c, a, b, col, al, fray = 0) {
-    c.fillStyle = col; const n = Math.min(4200, (b - a) * 9);
+    c.fillStyle = col; const n = Math.min(4200, (b - a) * 9) * MORE;
     for (let i = 0; i < n; i++) { const q = a + h(i + 3) * (b - a), k = i % 3, z = q * .062 + k * 2.094 + clock * .7, f = fray * Math.max(0, 1 - (b - q) / 80) ** 2, near = .5 + .5 * Math.cos(z), th = (h(i + 11) - .5) * (4 + near * 5); dot(c, q, Y + Math.sin(z) * (15 + f * 18) + th + f * (k - 1) * 44 + f * (h(i + 21) - .5) * 30, al * (.16 + .84 * near * near) * (1 - Math.abs(th) / 7) * (1 - f * .4), near > .7 ? 1.9 : 1.4); }
   }
   // a post: a page seen from the side, with a picture and a few lines. Once out it comes apart and is everywhere
   function page(c, q) {
     const g = Math.max(0, (q.x - EYE) / 150), al = Math.min(1, (q.x + 10) / 50), yaw = .62 + .10 * Math.sin(clock * 1.1 + q.id), cs = Math.cos(yaw), sn = Math.sin(yaw), hue = (q.id * 67) % 360, sun = [h(q.id) * 30 - 15, -24 + h(q.id + 4) * 12]; if (g >= 1) return;
-    for (let i = 0; i < 820; i++) {
+    for (let i = 0; i < 820 * MORE; i++) {
       const u = h(i) * 60 - 30, v = h(i + 17) * 84 - 42, edge = Math.max(Math.abs(u) / 30, Math.abs(v) / 42) > .955; let a = .06;
       if (edge) a = .85; else if (v < 4) { const ridge = -8 + 7 * Math.sin(u * .13 + q.id * 2) + 3 * Math.sin(u * .4 + q.id), disc = Math.hypot(u - sun[0], v - sun[1]) < 8; a = disc ? 1 : v > ridge ? .75 : .16 + .010 * (v + 42); c.fillStyle = q.ok ? '#ffc98a' : `hsl(${hue + (v > ridge ? 40 : disc ? 180 : 0)} 80% 74%)`; } else { const row = (v - 8) / 7.4, r = Math.floor(row); a = row - r < .34 && u < -30 + [54, 46, 52, 28, 40][Math.max(0, r)] ? .95 : .05; }
       if (edge || v >= 4) c.fillStyle = q.ok ? '#ffc98a' : '#e4f5ff';
@@ -249,9 +253,9 @@ export const USED = {
 const PLACES = ['bgraph', 'bint', 'C’est la vie', 'qxbao.dev', '@id', '@erp', '@brand', '@engine', '@mkt', 'babayaga', 'InstaSnap', 'qxprob', 'qldt-hanu-mcp', 'MMA AI', 'VirtualX', 'GA-Webapp'];
 /* what I am made of: the words wind down one strand, dust down the other; the chosen one comes round to the front and lets go of threads to where it was used */
 export function map(t, world, isStill) {
-  const root = $('#map'), cv = $('.strand', root), techs = $('.techs', root), uses = $('.uses', root), c = cv.getContext('2d'), names = Object.keys(USED), N = names.length, TURN = .62;
+  const root = $('#map'), cv = $('.strand', root), techs = $('.techs', root), uses = $('.uses', root), names = Object.keys(USED), N = names.length, TURN = .62;
   const B = names.map((k) => { const b = el('button', '', k); b.type = 'button'; b.onclick = b.onfocus = () => { touched = true; pick(k); }; techs.append(b); return b; }), L = Object.fromEntries(PLACES.map((p) => { const li = el('li'); uses.append(li); return [p, li]; }));
-  let on = 'Go', touched = false, W = 0, H = 0, row = 31, R = 100, X = 0, dpr = 1, rot = 0, want = 0, beat = 0, last = 0, clock = 4, since = 0, lead = 0, uy = 0, seen = [], hold = 0;
+  let from = null, on = 'Go', touched = false, W = 0, H = 0, row = 31, R = 100, X = 0, rot = 0, want = 0, beat = 0, last = 0, clock = 4, since = 0, lead = 0, uy = 0, seen = [], hold = 0;
   const label = () => { for (const p of PLACES) L[p].textContent = p[0] === '@' ? t(`map.${p.slice(1)}`) : p; };
   const at = (i, off = 0) => { const a = i * TURN + rot + off, z = Math.sin(a); return [X + Math.cos(a) * R, (i + .5) * row, z]; };
   function pick(k) {
@@ -261,12 +265,12 @@ export function map(t, world, isStill) {
     const a = Math.PI * .5 - i * TURN; want = a + Math.round((rot - a) / 6.2832) * 6.2832; hold = 1; if (W) world(); if (!beat) paint(0);
   }
   function size() {
-    W = root.clientWidth; H = root.clientHeight; row = techs.clientHeight / N; const w = techs.clientWidth; R = Math.min(230, w * .36); X = w * .5; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
+    W = root.clientWidth; H = root.clientHeight; row = techs.clientHeight / N; const w = techs.clientWidth; R = Math.min(230, w * .36); X = w * .5; from = sheet(cv, W, H);
   }
   function paint(dt) {
     if (!W) return; clock += dt; since += dt; const still = isStill();
     if (still) { rot = want; lead = 1; } else { hold *= Math.exp(-dt * (touched ? .02 : .16)); rot += (want + .22 * Math.sin(clock * .5) - rot) * (1 - Math.exp(-dt * 3.2)); lead = 1 - Math.exp(-since * 2.4); }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+    const c = from();
     // two strands of grains and the steps between them
     for (let i = 0; i < 5200; i++) { const h = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, g = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1, s = i % 5, q = ((h * N + clock * .10 * (s === 4 ? 0 : 1)) % N) - .5; let x, y, z;
       if (s === 4) { const k = Math.floor(h * N), a = at(k), b = at(k, Math.PI); x = a[0] + (b[0] - a[0]) * g; y = a[1]; z = a[2] + (b[2] - a[2]) * g; } else { [x, y, z] = at(q, s < 2 ? 0 : Math.PI); const w = (g - .5) ** 3 * 8; x += w * 22 * (1 + z * .4); y += Math.sin(i + clock) * 4 + w * 9; }

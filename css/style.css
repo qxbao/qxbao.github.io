@@ -210,6 +210,7 @@ button.node{min-height:44px}button.node{text-decoration:underline;text-decoratio
 .uses{align-self:start;display:grid;gap:10px;font:500 clamp(23px,2.1vw,36px)/1.15 var(--read);color:var(--lit);will-change:transform}.uses li:not(.hot){display:none}.uses li{animation:in .6s var(--out) both;animation-delay:var(--d,0s);text-shadow:0 0 26px rgba(0,0,0,.9)}
 .also,.edu{color:var(--soft)}.edu b,.also span{color:var(--text)}
 .coils{display:flex;flex-wrap:wrap;justify-content:space-between;gap:22px 40px;max-width:520px}.coils .play{width:100%}.coils p{margin:0;font:var(--w) clamp(28px,2.6vw,44px)/1 var(--head)}.coils p:nth-of-type(2){color:var(--lit)}.coils span{font-size:.62em;color:var(--soft)}
+.gates{grid-template-columns:minmax(0,1fr);gap:9vh}.gates article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(30px,6vw,110px);align-items:start}.gates h3{grid-column:1/-1}.gates .gate{display:grid;grid-area:2/1/5/-1;grid-template:subgrid/subgrid;margin:0}.gates canvas{grid-column:1/-1;margin:0 0 18px}.gates .act{grid-area:2/1/4/2;align-self:start}.gates .act .now{font-size:1.15em}.gates article>p{grid-column:2;margin-top:0;position:relative}.gates article>.tags{margin-top:.8em}
 .gate{margin:10px 0 24px}.gate canvas{width:100%;height:auto}.act{display:flex;gap:18px;align-items:center;min-height:48px}.act button{flex:none}.act .now{line-height:1.35}
 .oracle{max-width:900px}.keys{display:flex;gap:12px;max-width:620px;margin:30px 0 22px!important}.keys .lt.btn{flex:1;touch-action:manipulation}.keys .lt.btn .tx{flex:1;padding:12px 18px 14px;text-align:center;font:500 clamp(26px,2vw,34px)/1.1 var(--head)}
 .score{font:var(--w) clamp(22px,1.9vw,30px)/1.3 var(--head);min-height:2.6em}.tape{width:100%;height:auto}
@@ -254,7 +255,8 @@ html.still .ask .wd,html.still .ask p{opacity:1;filter:none;transform:none}html.
 @media (max-width:900px){
   .bar nav{position:fixed;inset:0;height:100svh;background:#120a16;color:var(--text);flex-direction:column;justify-content:center;align-items:center;font:600 38px/1 var(--head);visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}.bar.open nav{visibility:visible;opacity:1}
   .bar .mark,.bar .tools{position:relative;z-index:1}.bar.open{color:var(--text)!important}#menu{display:grid;gap:7px;align-content:center}#menu i{width:24px;height:2px;background:currentColor;transition:transform .3s}.open #menu i:first-child{transform:translateY(4.5px) rotate(45deg)}.open #menu i:last-child{transform:translateY(-4.5px) rotate(-45deg)}
-  .duo,.two{grid-template-columns:minmax(0,1fr)}.duo.flip .copy{order:0}.duo{min-height:0}.map{grid-template-columns:52% 48%;--row:29px}.techs{font-size:18px}.uses{font-size:20px;gap:9px}
+  .duo,.two,.gates article{grid-template-columns:minmax(0,1fr)}.gates .gate{display:block;grid-area:auto}.gates article>p{grid-column:1}.gates .act{margin-bottom:16px}.gates canvas{width:calc(100% + var(--gut)*2);margin:0 calc(var(--gut)*-1) 12px}
+  .duo.flip .copy{order:0}.duo{min-height:0}.map{grid-template-columns:52% 48%;--row:29px}.techs{font-size:18px}.uses{font-size:20px;gap:9px}
   .back,.last,.hello,.turn{max-width:none}
   .talk{grid-template-columns:minmax(0,1fr);min-height:0;gap:0}.who{order:0;height:58svh;margin:0}.chat{margin:0}.talk.on .who{height:36svh}
   .egg{grid-template-columns:minmax(0,1fr);justify-items:center}.egg .who{grid-column:1;width:100%;height:50svh}.egg button{grid-column:1}#egg{grid-row:3;justify-self:center;margin-top:18px}

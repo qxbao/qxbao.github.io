@@ -17,7 +17,7 @@ npx serve .
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
-| `js/gl/figure.js`, `js/gl/body.js`, `img/b/` | People who walk, sit and raise an arm: baked anatomy, unpacked for the graphics card |
+| `js/gl/body.js`, `img/b/` | People who walk, sit and run: baked anatomy, unpacked for the graphics card |
 | `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll (VP9 with an alpha channel, so that browsers decode them in software: some cards fail when wound back and forth), and the same heads on a plain canvas |
 | `js/gl/post.js` | Scene change, brush strokes, lens, echo, cracks, wet paint |
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
