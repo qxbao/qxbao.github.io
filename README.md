@@ -17,7 +17,7 @@ npx serve .
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
-| `js/gl/body.js`, `img/b/` | People who walk, sit and run: baked anatomy, unpacked for the graphics card |
+| `js/gl/body.js`, `img/b/` | People who walk, push, sit and run: baked anatomy, unpacked for the graphics card |
 | `js/gl/relic.js` | The skull, the heart and the ribs: scanned meshes drawn as grains, and the line where a face gives way to the bone under it |
 | `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll (VP9 with an alpha channel, so that browsers decode them in software: some cards fail when wound back and forth), and the same heads on a plain canvas |
 | `js/gl/cuts.js`, `js/cutouts.js` | The way from one world to the next, a cut of its own for each: broken glass, a shutter, a curtain, burning paper, a door. The first file is for the graphics card, the second cuts the same shapes out of the films |

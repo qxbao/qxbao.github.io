@@ -99,21 +99,21 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
 #elif uShape==14
   { // 1888: a stone with fire in it, whoever is behind it, and what falls off
     float H=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),R=UP?.098:.140;
-    vec2 A=UP?vec2(-.17,.035):vec2(.07,-.30),B=UP?vec2(.13,.375):vec2(.55,.22);
-#define WAY(h) vec2(mix(A.x,B.x,h),mix(A.y,B.y,(h)*.72+.28*(h)*(h)))
+    vec2 A=UP?vec2(-.11,.07):vec2(.15,-.26),B=UP?vec2(.23,.31):vec2(.63,.085);
+#define WAY(h) vec2(mix(A.x,B.x,h),mix(A.y,B.y,(h)*(.86+.14*max(h,0.))))
     vec2 tn=normalize(WAY(H+.02)-WAY(H-.02)),nr=vec2(-tn.y,tn.x),P=WAY(H)+nr*R*.96+uK.y*uK.y*.002*vec2(sin(uT*41.),cos(uT*37.)),O=UP?vec2(0.,.22):vec2(.30,0.),P0=P;
     P=mix(P,O+.24*vec2(cos(-uT*.5),sin(-uT*.5)),e3);P+=e4*e4*vec2(-.10,-.85);P=mix(P,O,e1);float R1=R*(1.+e1*.9);
     if(h.w<.46){vec3 b=normalize(h33(h.xyz*61.7)-.5+1e-4);float c=cos(uK.w),s=sin(uK.w);b.z=-abs(b.z);vec3 o_=b;o_.xy=mat2(c,s,-s,c)*o_.xy;
       float f=n3(o_*2.1+3.)*.65+n3(o_*5.+9.)*.25,cr=abs(n3(o_*2.7+20.)-.5)+.5*abs(n3(o_*6.+40.)-.5),hot=smoothstep(.120,.03,cr);float r=.80+.42*f-.06*hot;vec3 nn=normalize(b+(n3(o_*7.)-.5)*.9);
       lum=.14+1.6*pow(clamp(dot(nn,normalize(vec3(.75,.35,-.35))),0.,1.),1.6)+1.0*pow(1.-abs(b.z),4.);lum=min(lum,9.);if(hot>.35)lum=10.+hot*(1.8+1.6*uK.y+2.5*e1);else if(e1>.0)lum=mix(lum,1.6+2.2*f,e1)+20.*step(h.x,e1);
       if(g.w<.10){float l=fract(g.w*83.+uT*(.12+.2*g.x));b+=vec3(-l*.5+.4*sin(l*5.+g.y*20.)*l,l*l*1.1*(e1>.1?1.:-.35)+l*.7*g.z,0.);lum=10.+(1.-l)*(1.-l)*1.6;}return AT(P)+b*r*R1*8.;}
-    if(h.w<.80){float fall=uWho.z,sz=(UP?.185:.285)*8./1.78*(1.-.25*e1);float bk=(UP?.205:.300)*(1.+.35*fall);vec2 F=WAY(H-bk/(B.x-A.x)*.92);if(H-bk/(B.x-A.x)*.92<0.){float o=H-bk/(B.x-A.x)*.92;F=A+vec2(o*(B.x-A.x),o*(B.y-A.y)*.30);}
-      float dir=mix(1.,-1.,e2);F.x-=e2*.55;F.y=mix(F.y,A.y-.02,e2);float ph=e2>.01||e3>.01?uT*.8:uK.w*.42;vec3 m=who(uFolk0,uTri0,uKeys.x,g,ph,.35*uK.y);lum=(rim(vec3(0,0,1))*2.6+.10);
-      m.x*=dir;float push=(1.-fall)*(1.-e)*(.35+.65*uK.y),ln=.18+.42*push;
-      // arms and shoulders go into it
-      if(m.y>.95&&m.y<1.5)m.x+=push*.34*smoothstep(.95,1.3,m.y)*smoothstep(1.55,1.35,m.y)*step(.0,m.x+.12);m.xy=mat2(cos(ln),-sin(ln),sin(ln),cos(ln))*m.xy;
-      vec2 q=F+m.xy*sz/8.+vec2(0.,.004);if(e3>0.){float an=-uT*.5+1.1;vec2 u=vec2(cos(an),sin(an));vec2 z=O+.24*u*1.0+vec2(u.y,-u.x)*m.x*sz/8.-u*(m.y*sz/8.-.05);q=mix(q,z,e3);}
-      lum*=(1.-e4*.0)*(1.-e2*.35);lum=min(lum,9.)+(g.w<.22*uK.y?10.:30.);return vec3(q*8.,8.+m.z*sz);}
+    if(h.w<.80){float S=R/.85,fall=uWho.z,off=(1.-fall)*(1.-e),dx=B.x-A.x,sl=tn.y/tn.x;vec3 m;vec2 q;
+      // while it goes up: both hands flat on it, and every step as long as the way it has rolled. the pose was made for one slope and leans with this one
+      if(h.y*.98+.01<off){m=who(uFolk0,uTri0,uKeys.x,g,uK.w*.709,.12*uK.y);lum=rim(vec3(0,0,1))*2.6+.10;m.x+=.012*uK.y*sin(uT*31.+m.y*4.);m.y+=m.x*(sl-.7265);q=WAY(H)+nr*.86*S-tn*R*.99+m.xy*S;}
+      // when it is let go he is out of its way, and walks down behind it
+      else{float up=mix(-.30,.30,smoothstep(.0,1.,fall)),X=min(H+(e>0.&&fall<.5?mix(-.36,-.50,e2)-(H+.02)*e2:up)*(UP?.9:1.),1.),dir=fall>.5||e2>.5?-1.:1.;m=who(uFolk1,uTri1,uKeys.y,g,fall>.5?-uK.w*.62:uT*(e3>0.?.52:.14),.2);lum=rim(vec3(0,0,1))*2.6+.10;m.x*=dir;vec2 F=WAY(X);float ln=.10*dir;m.xy=mat2(cos(ln),-sin(ln),sin(ln),cos(ln))*m.xy;q=F+m.xy*S*(1.-.25*e1)+vec2(0.,.004);
+        if(e3>0.){float an=-uT*.5+1.1;vec2 u=vec2(cos(an),sin(an));vec2 z=O+.24*u+vec2(u.y,-u.x)*m.x*S-u*(m.y*S-.05);q=mix(q,z,e3);}}
+      lum*=1.-e2*.35;lum=min(lum,9.)+(g.w<.22*uK.y?10.:30.);return vec3(q*8.,8.+m.z*S*8.);}
     if(h.w<.88){float l=fract(h.w*61.+uT*(.5+.5*g.x));vec2 F=P0-nr*R*.96;vec2 q=F+(-tn*l*(.25+.3*g.y)+nr*(l*.22*g.z-l*l*.20))*(.4+.6*uK.y)+(-tn*.1+vec2(0,-.05))*l*uWho.z;lum=10.+(1.-l)*(1.-l)*(uK.y*2.6+uWho.z*1.6)*(1.-e);return AT(q);}
     vec3 q=near(h,vec3(9.,6.,8.),vec3(uT*.35,.2*sin(uT*.3+h.w*9.),0.));q.y+=.5*sin(q.x*.5+uT*.4);lum=.22+20.*step(.5,g.x);return q;}
 #elif uShape==15

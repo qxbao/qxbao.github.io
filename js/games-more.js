@@ -142,11 +142,11 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
     done(G, c) { G.push = G.byHand = false; S.roll = null; G.g.who[0] = +c; mine.stoneN = G.falls; G.up = c === '1' || c === '4' ? .0 : .8; sound(c === '1' ? 'sun' : c === '4' ? 'fall' : 'glass'); G.end(c); if (isStill()) G.g.k[2] = 1; },
     step(G, dt) {
       const g = G.g, k = g.k; g.here = isStill() ? G.up : near(g.here, G.up, 1.6, dt); g.who[1] = G.falls; if (G.state === 'told') { k[1] = near(k[1], 0, 3, dt); k[2] = Math.min(1, k[2] + dt / 3.2); k[3] += dt * (G.code === '3' ? .8 : .12); return; }
-      if (G.state !== 'play') { k[0] = .10 + .04 * Math.sin((G.w = (G.w || 0) + dt) * .5); k[3] = k[0] * 7; return; }
+      if (G.state !== 'play') { k[0] = .20 + .06 * Math.sin((G.w = (G.w || 0) + dt) * .45); k[3] = k[0] * 4.4; return; }
       const on = !G.down && G.near && (G.push || (G.byHand && ptr.down)), h0 = G.h;
       if (G.down) { G.v -= dt * (G.slow ? .02 : .5); G.v = Math.max(G.v, G.slow ? -.17 : -1.4); G.h += G.v * dt; if (G.h <= 0) return this.landed(G); }
       else { G.st = clamp(G.st + dt * (on ? .20 + .30 * G.h : -.55), 0, 1.05); G.h = clamp(G.h + dt * (on ? .21 * (1 - .45 * G.h) * (1 - .6 * ss(.8, 1, G.st)) : G.h > 0 ? -.035 - .10 * G.h : 0), 0, 1); if (G.h > .95) this.fall(G); else if (G.st >= 1 && on) { G.push = false; G.byHand = false; G.v = -.1; G.h -= .02; sound('plank'); G.st = .5; } if (G.falls && !G.down && G.high !== G.h >= .5 && !on) this.ways(G); }
-      k[0] = G.h; k[1] = near(k[1], on ? .25 + .75 * G.st : 0, 8, dt); k[3] += (G.h - h0) * 7; S.roll = G.near ? G.h : null; g.who[2] = G.down ? 1 : 0;
+      k[0] = G.h; k[1] = near(k[1], on ? .25 + .75 * G.st : 0, 8, dt); k[3] += (G.h - h0) * 4.4; S.roll = G.near ? G.h : null; g.who[2] = near(g.who[2], G.down ? 1 : 0, 4, dt);
     },
     film: (G) => (G.state === 'told' ? (G.code === '1' || G.code === '3' ? .47 + .23 * G.g.k[2] : .74 + .23 * G.g.k[2]) : .44 * clamp(G.g.k[0])),
   });

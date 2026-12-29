@@ -146,10 +146,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.24):vec2(.24,.0);float s=
 
 /* ---- 1888. A slope, a stone, and a light that pushes. uK: how high, how hard it is, how far the end has gone, how far the stone has turned. uWho: how it ended, how often it has fallen, falling now ---- */
 const stone = act('stone', { k: [.0, 0, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ echo: .24 + .3 * k[2], trip: .24 + .25 * k[1] + .35 * k[2] }),
-  (q, t) => { const c = q < .45 ? 0 : q < .72 ? 1 : 4, h = q < .45 ? q / .45 : c === 1 ? .2 : .75, e = q < .45 ? 0 : q < .72 ? S(.47, .70, q) : S(.74, .97, q); return { k: [h, q < .45 ? .3 + .4 * h : 0, e, h * 7 + t * .02], who: [c, q < .45 ? 1 : 3, 0, 0], here: 0 }; }, `
-vec2 way(float h){vec2 a=UP?vec2(-.17,.035):vec2(.07,-.30),b=UP?vec2(.13,.375):vec2(.55,.22);return vec2(mix(a.x,b.x,h),mix(a.y,b.y,h*.72+.28*h*h));}
+  (q, t) => { const c = q < .45 ? 0 : q < .72 ? 1 : 4, h = q < .45 ? q / .45 : c === 1 ? .2 : .75, e = q < .45 ? 0 : q < .72 ? S(.47, .70, q) : S(.74, .97, q); return { k: [h, q < .45 ? .3 + .4 * h : 0, e, h * 4.4], who: [c, q < .45 ? 1 : 3, 0, 0], here: 0 }; }, `
+vec2 way(float h){vec2 a=UP?vec2(-.11,.07):vec2(.15,-.26),b=UP?vec2(.23,.31):vec2(.63,.085);return vec2(mix(a.x,b.x,h),mix(a.y,b.y,h*(.86+.14*max(h,0.))));}
 float peak(float x,float f){float a=1.-abs(n2(vec2(x*1.15+f*3.7,7.+f))*2.-1.),b=1.-abs(n2(vec2(x*2.7,3.+f))*2.-1.),c=1.-abs(n2(vec2(x*6.3,11.+f))*2.-1.);return a*a*.62+b*b*a*.34+c*c*b*.15+n2(vec2(x*31.,f))*.03;}
-float hill(float x){vec2 a=UP?vec2(-.17,.035):vec2(.07,-.30),b=UP?vec2(.13,.375):vec2(.55,.22);float h=(x-a.x)/(b.x-a.x);float y=mix(a.y,b.y,h*.72+.28*h*h);if(h<0.)y=a.y+(b.y-a.y)*h*.30;float o=x-b.x;if(o>0.)y=b.y-o*o*9.-o*.6;return y+.006*sin(x*41.)+.010*(n2(vec2(x*14.,2.))-.5);}
+float hill(float x){vec2 a=UP?vec2(-.11,.07):vec2(.15,-.26),b=UP?vec2(.23,.31):vec2(.63,.085);float h=(x-a.x)/(b.x-a.x);float y=mix(a.y,b.y,h*(.86+.14*max(h,0.)));if(h<-.75)y+=(b.y-a.y)*(-.75-h)*.62;float o=x-b.x;if(o>0.)y=b.y-o*o*9.-o*.6;return y+.003*sin(x*41.)+.005*(n2(vec2(x*14.,2.))-.5);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float R=UP?.098:.140,h=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);vec2 p=uv+uM*.008;vec2 b=way(1.),tn=normalize(way(h+.02)-way(h-.02)),nr=vec2(-tn.y,tn.x),P=way(h)+nr*R*.96;
   vec2 O=UP?vec2(0.,.22):vec2(.30,.0);P=mix(P,O+.24*vec2(cos(-uT*.5),sin(-uT*.5)),e3);P+=e4*vec2(-.10,-.85)*e4;P=mix(P,O,e1);float R1=R*(1.+e1*.9);
   vec3 moon=vec3(.70,.80,1.),gold=vec3(1.,.72,.36),c=vec3(0);float d=p.y-hill(p.x),day=max(e1,e4*.5);
@@ -174,9 +174,9 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float R=UP?.098:.140,h=uK.x,e=uK.z,n=uWho.x,
     if(e1>0.){vec2 u=q/(dd+1e-4);float f=fbm2(rot(log(dd+.05)*.8-uT*.05)*u*2.4+vec2(log(dd+.05)*1.3-uT*.2,0.)),rg=pow(1.-abs(f*2.-1.),7.);c+=(gold*(rg*1.3+pow(n2(u*8.+uT*.08),4.)*1.3)+hue(.02+f*.2)*ss(.4,.8,f)*.3)*exp(-dd*1.7)*e1*ss(R1*.9,R1*1.2,dd);}
     if(e4>0.){float al=dot(q,normalize(vec2(.10,.85))),ac=dot(q,normalize(vec2(.85,-.10)));float f=fbm2(vec2(ac/R1*3.,al*4.+uT*1.4));c+=mix(gold,hue(.05-al*.3),.4)*pow(1.-abs(f*2.-1.),4.)*exp(-pow(ac/R1/(1.-.4*al),2.)*1.6)*step(0.,al)*exp(-al*2.)*e4*1.6;}}
   // where a shoulder meets it
-  {float y=uK.y*(1.-e);vec2 F=P-tn*R*.92+nr*.012;float dd=length(p-F);c+=mix(gold,vec3(1.,.28,.10),y*.7)*(.0012*y)/(dd*dd+.0011);}
+  {float y=uK.y*(1.-e);vec2 F=P-tn*R*.97;float dd=length(p-F);c+=mix(gold,vec3(1.,.28,.10),y*.7)*(.0012*y)/(dd*dd+.0011);}
   return vec4(c,60.);}`, {
-  folk: ['walk'], dust: { a: 14, firm: 1, n: 1, size: .6, gain: 5 },
+  folk: ['push', 'walk'], dust: { a: 14, firm: 1, n: 1, size: .6, gain: 5 },
   cast(p, s) { const g = s.game?.stone, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp; return [{ id: 'camus', x: .5 + (tall ? -.30 : .0) * kx, y: .5 + (tall ? .46 : .23) * ky, h: (tall ? .29 : .56) * ky, here: (g?.here ?? 0) * .86, say: g?.say || 0, blink: g?.blink || 0, turn: [.16 + s.mx * .2, .02], gain: .72, seed: 6 }]; },
 });
 export default { doubt, others, dream, stone };
