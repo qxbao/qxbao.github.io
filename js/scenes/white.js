@@ -13,7 +13,7 @@ export default {
   },
   knobs: (p, s) => [S(.40, .52, p), S(.5, .85, p), S(-.06, .42, p), room(s)],
   // eleven years, by what they do to a face
-  cast(p, s) { const h = S(.02, .10, p) * (1 - S(.36, .46, p)); return h < .01 ? [] : [put(s, null, s.tall ? -.13 : .125 * room(s), s.tall ? .40 : .07, s.tall ? .62 : .94, { id: 'nietzsche', here: h, bone: .04 + .80 * S(.18, .42, p), gain: .8, turn: [.34 + s.mx * .15, .05 + .10 * S(.1, .4, p)], blink: S(.1, .2, p) * .5, eyes: .5 * (1 - S(.2, .36, p)), seed: 9 })]; },
+  cast(p, s) { const h = S(.02, .10, p) * (1 - S(.43, .51, p)); return h < .01 ? [] : [put(s, null, s.tall ? -.13 : .125 * room(s), s.tall ? .40 : .07, s.tall ? .62 : .94, { id: 'nietzsche', here: h, bone: .04 + .80 * S(.18, .42, p), gain: .8, turn: [.34 + s.mx * .15, .05 + .10 * S(.1, .4, p)], blink: S(.1, .2, p) * .5, eyes: .5 * (1 - S(.2, .36, p)), seed: 9 })]; },
   look: (p) => ({ bloom: .85, echo: .1 + .35 * S(.5, .8, p), expo: 1, warm: 0, trip: .26 + .39 * S(.5, .85, p) }),
   dust: { a: 9, firm: 1, n: 1, size: .55, gain: 3 },
   frag: `
