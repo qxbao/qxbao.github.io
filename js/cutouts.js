@@ -1,0 +1,31 @@
+// The same passages for machines that only play films: the new film is cut out in the shape of the join, and the cut edge is drawn in light on top.
+const { sin, cos, PI, min, max, abs, floor, hypot, exp } = Math, sat = (x) => min(1, max(0, x)), ss = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }, rnd = (n) => { const s = sin(n * 91.7 + 3.1) * 43758.5; return s - floor(s); };
+const ring = (n, f) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * PI, r = max(0, f(a, i)); return [cos(a) * r, sin(a) * r]; });
+// x: how far, t: the clock, w and h: half the screen, in units of its shorter side. Gives closed outlines, and which film they are cut from
+export function outline(kind, x, t, w, h) {
+  const M = hypot(w, h), be = sin(PI * x), wob = (a, k) => k * (.5 * sin(a * 3 + t * .4) + .3 * sin(a * 7 - t * .3 + 1) + .2 * sin(a * 13 + 2)); let of = 'b', L = [], turn = 0, zoom = 1 + .35 * x;
+  if (kind === 'iris') { const u = x < .5 ? 1 - ss(0, .5, x) : ss(.5, 1, x); of = x < .5 ? 'a' : 'b'; L = [ring(9, () => u * M * 1.12).map(([p, q]) => { const c = cos(x * 2.6), s = sin(x * 2.6); return [p * c - q * s, p * s + q * c]; })]; }
+  else if (kind === 'sink') { of = 'a'; const k = (1 - x) ** 1.35; const o = M * 1.2 + (min(w, h) * .96 - M * 1.2) * ss(0, .22, x); L = [ring(72, () => o * k)]; turn = 220 * x; zoom = max(.02, k); }
+  else if (kind === 'lid') { const H = 1.5 * max(2 * h, 1) * x ** 2.1, W = (.75 + 3.45 * x) * max(w * 1.12, .6), n = 40, up = [], dn = []; for (let i = 0; i <= n; i++) { const p = -W + 2 * W * i / n, y = H * (1 - p * p / W / W); up.push([p, -y]); dn.unshift([p, y]); } L = [[...up, ...dn]]; }
+  else if (kind === 'curtain') { const e = ss(.12, 1, x) * (w + .16), n = 24, l = [], r = []; for (let i = 0; i <= n; i++) { const y = -h + 2 * h * i / n, d = be * .035 * sin(y * 5 + t * .6); r.push([e + d, y]); l.unshift([-e + d, y]); } L = [[...r, ...l]]; }
+  else if (kind === 'door') { const z = 1 / min(exp(-2.35 * max(2 * w, h * 1.1) / 1.78 * x * x), 1 - .9 * x * x), o = sin(min(1, x * 1.6) * PI / 2), a = .155 * z * o, b = .30 * z; L = [[[-a, -b], [a, -b], [a, b], [-a, b]]]; zoom = min(z, 3); }
+  else if (kind === 'tear') { const g = x ** 1.9 * M * 1.25, n = 60, up = [], dn = []; for (let i = 0; i <= n; i++) { const p = -w * 1.3 + 2.6 * w * i / n, j = .22 * p + .05 * sin(p * 4 + 1) + .03 * (rnd(i) - .5), v = g * ss(0, .22, x - .1 * abs(p)); up.push([p, -j - v]); dn.unshift([p, -j + v]); } L = [[...up, ...dn]]; }
+  else if (kind === 'drip') { const n = 80, p = [[w * 1.02, -h - .1], [-w * 1.02, -h - .1]]; for (let i = 0; i <= n; i++) { const q = -w * 1.02 + 2.04 * w * i / n, k = sat(.5 + .34 * sin(q * 6 + 1) + .24 * sin(q * 15 + 2)); p.push([q, -h + 2.16 * h * x ** (.75 + 2 * k)]); } L = [p]; }
+  else if (kind === 'bars') { const W = .118; for (let i = -floor(w / W) - 1; i <= w / W + 1; i++) { const k = ss(0, 1, sat(x * 1.75 - abs(i) * .045 - rnd(i) * .22)); if (k <= 0) continue; const v = 2 * h * 1.02 * k, a = (i - .5) * W, b = a + W, up = i % 2; L.push(up ? [[a, -h], [b, -h], [b, -h + v], [a, -h + v]] : [[a, h], [b, h], [b, h - v], [a, h - v]]); } }
+  else if (kind === 'cells') { const s = .19, q = s * .866; for (let j = -floor(h / q) - 1; j <= h / q + 1; j++) for (let i = -floor(w / s) - 1; i <= w / s + 1; i++) { const c = [(i + (j % 2 ? .5 : 0)) * s, j * q], k = sat(x * 2.1 - hypot(...c) * .65 - rnd(i * 31 + j) * .35); if (k > 0) L.push([0, 1, 2, 3, 4, 5].map((n) => { const a = (n + .5) * PI / 3; return [c[0] + cos(a) * k * s * .6, c[1] + sin(a) * k * s * .6]; })); } }
+  else if (kind === 'glass') { // a pane in uneven pieces, each one opening from its own middle
+    const s = .30, P = (i, j) => [(i + (rnd(i * 13 + j * 7) - .5) * .8) * s, (j + (rnd(i * 5 + j * 17 + 9) - .5) * .8) * s], nx = floor(w / s) + 2, ny = floor(h / s) + 2;
+    for (let j = -ny; j < ny; j++) for (let i = -nx; i < nx; i++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const f of rnd(i * 3 + j * 11) > .45 ? [q] : [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) { const c = [0, 1].map((n) => f.reduce((z, v) => z + v[n], 0) / f.length), k = sat(x * 2 - hypot(...c) * .60 - rnd(c[0] * 40 + c[1] * 9) * .3), g = k * k * (3 - 2 * k) * 1.02; if (g > 0) L.push(f.map((v) => [c[0] + (v[0] - c[0]) * g, c[1] + (v[1] - c[1]) * g])); } } }
+  else if (kind === 'fold') L = [ring(90, (a) => (M * 1.5 * x) * (1 - .24 * be * cos(5 * a + x * 9)))];
+  else if (kind === 'twist') L = [Array.from({ length: 121 }, (_, i) => { const u = i / 120 * 2 * PI, r = M * 1.55 * x * (1 + .38 * be * sin(u * 3)), a = u + be * 2.6 * r; return [cos(a) * r, sin(a) * r]; })];
+  else L = [ring(110, (a, i) => M * (kind === 'fall' ? 1.35 * x ** 1.7 : 1.45 * x) + be * (wob(a, kind === 'fall' ? .14 : .20) + (kind === 'burn' ? .05 * (rnd(i) - .5) : kind === 'ink' ? .022 * sin(a * 17 + 3 * sin(a * 3)) + .05 * sin(a * 9 + 5 * sin(a * 2 + 1)) : 0)))];
+  return { of, L, turn, zoom };
+}
+// the edge: one bright line, a soft one under it, and echoes going outwards
+export function edge(c, L, x, put, lit, u, kind) {
+  const on = sat(sin(PI * x) * 3); c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
+  const draw = (k, wide, a, col) => { c.beginPath(); for (const p of L) { let mx = 0, my = 0; if (L.length > 1) { for (const q of p) { mx += q[0] / p.length; my += q[1] / p.length; } } p.forEach((q, i) => { const [X, Y] = put([mx + (q[0] - mx) * k, my + (q[1] - my) * k]); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); } c.strokeStyle = col; c.lineWidth = wide * u; c.globalAlpha = a * on; c.stroke(); };
+  // nine blades
+  if (kind === 'iris') { const R = (x < .5 ? 1 - ss(0, .5, x) : ss(.5, 1, x)) * 1.2; c.strokeStyle = lit; for (let n = 0; n < 45; n++) { const main = n % 5 === 0, a0 = n / 45 * 2 * PI - x * 2.6; c.beginPath(); for (let i = 0; i <= 14; i++) { const r = R + i / 14 * 1.5, a = a0 + (r - R) * 1.5, [X, Y] = put([cos(a) * r, sin(a) * r]); i ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.lineWidth = (main ? 1.4 : .8) * u; c.globalAlpha = (main ? .75 : .16) * on; c.stroke(); } }
+  draw(1, 6, .26, lit); draw(1, 1.3, 1, '#fff3dc'); draw(1.035, 1, .6, lit); draw(1.09, 1, .36, '#a78cff'); c.restore();
+}

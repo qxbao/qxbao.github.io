@@ -1,6 +1,8 @@
 // For machines that cannot draw the worlds: the same worlds, filmed beforehand (img/v), wound forwards and back by the scroll.
 // And the same people, drawn thinner on a plain canvas: bands of a face that breathe apart, a second face behind it, smoke.
 import { MARKS } from './faces.js';
+import { CUT } from './gl/cuts.js';
+import { outline, edge } from './cutouts.js';
 const { sin, cos, min, max, floor, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 
 
@@ -31,11 +33,22 @@ export function createFilm(before, order, wake) {
       c.fillStyle = '#ffe9d2'; for (let i = 0; i < 150; i++) { const a = (sin(i * 91.7) * 43758.5) % 1, l = (Math.abs(a) * 7 + t * (.05 + .06 * Math.abs(a))) % 1, q = i * 2.4; c.globalAlpha = p.gain * p.here * (1 - l) * (1 - l) * .8; c.fillRect(x + cos(q) * w * .36 * (1 + l * .3) + sin(l * 9 + i) * h * .02, y + sin(q) * h * .34 - l * h * .30, 1.3, 1.3); }
     }
   }
+  let turns = 0;
   return {
-    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still, sun, heat }) {
-      const A = reel(a), B = b ? reel(b) : null; wind(A, pa, t, still); if (B) wind(B, pb, t, still); const i = order.indexOf(b && x > .5 ? b : a); for (const n of [order[i + 1]]) if (n) reel(n);
+    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still, sun, heat, plain }) {
+      const A = reel(a), B = b ? reel(b) : null; turns++; if (!B || still || turns % 2) wind(A, pa, t, still); if (B && (still || turns % 2 === 0)) wind(B, pb, t, still); const i = order.indexOf(b && x > .5 ? b : a); for (const n of [order[i + 1]]) if (n) reel(n);
       for (const [, r] of reels) { const o = r === A ? 1 : r === B ? x : 0; r.v.style.opacity = r.ok ? o : 0; r.v.style.zIndex = r === B ? 1 : 0; r.v.style.visibility = o ? 'visible' : 'hidden'; }
-      box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${(1.07 + (still ? 0 : .012 * sin(t * .4))).toFixed(4)})`; spirits(people, t, lit);
+      // cut one film out of the other
+      const kind = b && !plain && B.ok && x > 0 && x < 1 ? CUT[b] : null, bw = box.offsetWidth || innerWidth, bh = box.offsetHeight || innerHeight, m = min(bw, bh), cutting = kind && kind !== 'smoke' ? outline(kind, x, t, bw / 2 / m, bh / 2 / m) : null, zoom = 1.07 + (still ? 0 : .012 * sin(t * .4));
+      for (const [, r] of reels) if (r.cut && !(cutting && (r === A || r === B))) { r.cut = false; r.v.style.clipPath = r.v.style.transform = ''; }
+      box.style.background = cutting ? '#06040a' : '';
+      if (cutting) {
+        const hole = kind === 'sink', { of, L } = cutting, turn = hole ? cutting.turn : 0, z = hole ? cutting.zoom : 1, path = (k) => `path('${L.map((p) => `M${p.map(([X, Y]) => `${(bw / 2 + X * m / k).toFixed(1)} ${(bh / 2 + Y * m / k).toFixed(1)}`).join('L')}Z`).join('')}')`, k = of === 'a' ? z : 1;
+        A.cut = B.cut = true; A.v.style.transform = hole ? `rotate(${turn.toFixed(1)}deg) scale(${z.toFixed(4)})` : ''; B.v.style.opacity = kind === 'iris' && of === 'a' ? 0 : 1; A.v.style.opacity = kind === 'iris' && of === 'b' ? 0 : A.ok ? 1 : 0;
+        A.v.style.zIndex = of === 'a' ? 2 : 0; A.v.style.clipPath = of === 'a' ? path(k) : ''; B.v.style.clipPath = of === 'b' ? path(k) : '';
+      }
+      box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${zoom.toFixed(4)})`; spirits(people, t, lit);
+      if (cutting) { const s = veil.width / bw; edge(c, cutting.L, x, ([X, Y]) => [(bw / 2 + X * m * zoom - mx * .016 * bw) * s, (bh / 2 + Y * m * zoom + my * .012 * bh) * s], lit, s * 1.6, kind); }
       // the visitor's own sun goes where the hand goes, even in a film
       if (sun && sun.gather > .02) { const W = veil.width, H = veil.height, x_ = (sun.hand[0] + 1) / 2 * W, y_ = (1 - sun.hand[1]) / 2 * H, col = (heat || [1, .5, .14]).map((v) => floor(255 * Math.sqrt(min(1, v)))), R = H * (.10 + .16 * sun.lit), g = c.createRadialGradient(x_, y_, 0, x_, y_, R * 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sun.gather * (.6 + .4 * sun.lit); g.addColorStop(0, `rgb(${col.map((v) => floor(v * .45 + 140))})`); g.addColorStop(.16, `rgb(${col})`); g.addColorStop(.42, `rgba(${col},.22)`); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x_ - R * 2, y_ - R * 2, R * 4, R * 4); for (let i = 0; i < 260; i++) { const a = i * 2.4, r = H * (.04 + .30 * ((i * .618) % 1) ** 1.6), w = a + t * .9 / (.3 + r / H * 6); c.fillStyle = `rgb(${col})`; c.globalAlpha = sun.gather * .7; c.fillRect(x_ + cos(w) * r, y_ + sin(w) * r * .6, 1.5, 1.5); } }
     },
