@@ -184,7 +184,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=
 /* ---- 1900 and after. A tree, and under it the same tree again: every root is the trunk of another one, so digging never ends. And the question itself, a mark plaited out of light, which talks.
    uK: how deep, how old the tree is, how much of it is stone, a light let down from above. uWho: how it ended, how far that has gone, whether the mark is there, its voice.
    uMore[0]: the span of life, how far the stars are out, the envelope, how far it is open. uMore[1]: where the mark hangs, its size ---- */
-export const WHY_AT = { mid: (tall) => [0, .02, tall ? .92 : 1.12], sky: (tall) => (tall ? [.0, .47, .40] : [-.43, .22, .50]) };
+export const WHY_AT = { mid: (tall) => [0, .02, tall ? .92 : 1.12], sky: (tall) => (tall ? [.0, .37, .38] : [-.43, .22, .50]) };
 const why = act('why', { k: [0, .7, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ echo: .20 + .25 * w[1], trip: .22 + .10 * Math.min(1, k[0]) + .4 * w[1] * (w[0] === 3 ? .1 : 1) - .1 * k[2] }),
   (q, t, tall) => {
     const n = q < .68 ? 0 : 1 + Math.min(3, Math.floor((q - .68) / .08)), v = q > .32 && q < .56 ? (q - .32) / .24 * 4 : 2, sky = q >= .32 && q < .62, more = new Float32Array(32);
@@ -201,7 +201,7 @@ vec3 tree(vec2 w,float th,float k,float lev,float g,float leaf,float solo,float 
     float ta=th+vr*sin(f*2.3+.6),sn=sin(ta),cs=cos(ta);float fine=ss(.0030,.030,k),big=ss(.03,.16,k),pu=pow(.5+.5*cos(((L+al)/4.-uT*.16*(1.-st))*6.28318),18.);
     vec3 h=mix(hue(tint+L*.060+.02*sin(uT*.2)),vec3(.50,.58,.70),st*.9);h=mix(h,vec3(1.,.76,.40),pu*.7*(1.-st));
     float me=mix(1.,path>.5?2.0:.10,solo);if(solo>0.&&path>.5)h=mix(h,vec3(1.,.80,.42),solo);
-    float ed=(dd-r)*k;c+=h*thr(ed,.0009+.0009*big)*(.62+1.2*pu*ss(.01,.06,k))*fine*me;
+    float ed=(dd-r)*k;c+=h*thr(ed,.0045)*.45*solo*step(.5,path)*fine;c+=h*thr(ed,.0009+.0009*big)*(.62+1.2*pu*ss(.01,.06,k))*fine*me;
     if(big>0.){float in_=ss(.0,.003,-ed);c+=h*in_*big*me*(thr(abs(fract(x/r*3.4+.9*n2(vec2(y*3.,L*3.+x*9.)))-.5),.10)*.42*(.35+.65*ss(-1.,1.,x/r))+st*thr(abs(fract(y*11.+2.*n2(vec2(x*30.,y*3.)))-.5),.10)*.35);
       // the bark throws rings of light off itself
       for(int j=1;j<4;j++){float q=float(j);c+=h*thr(ed-.012*q*q*big-.004*sin(y*9.+uT+q),.0010)*(.20/q)*big*step(0.,ed)*me*(1.-st);}}
@@ -210,7 +210,8 @@ vec3 tree(vec2 w,float th,float k,float lev,float g,float leaf,float solo,float 
     if(i>1&&leaf>0.&&gi>.9){vec2 z=rot(.9*sin(L*2.1)+.25*sin(uT*.5+L))*w;z.x=abs(z.x)-.34;float av=abs(z.y)-.17*sqrt(max(1.-pow(z.x/.26,2.),0.))*(1.-.4*z.x);float in2=step(abs(z.x),.26);vec3 lc=mix(hue(.05+L*.10+tint+uT*.012),vec3(1.,.70,.50),.30);
       c+=lc*in2*(thr(av*k,.0010)*.75+thr(z.y*k,.0008)*.35+step(av,0.)*thr(abs(fract(z.x*17.+abs(z.y)*9.)-.5),.12)*.30)*leaf*(1.-st*.8)*ss(.010,.035,k)*mix(1.,path>.5?1.8:.06,solo);}
     // the lit path goes right, left, right: down the middle
-    path*=step(0.,w.x);w.x=abs(w.x);w=vec2(w.x*cs+w.y*sn,-w.x*sn+w.y*cs)/SC;w.x=-w.x;k*=SC;}
+    // and when it is the only one left there is nothing to mirror it
+    if(solo<.75){path*=step(0.,w.x);w.x=abs(w.x);}w=vec2(w.x*cs+w.y*sn,-w.x*sn+w.y*cs)/SC;w.x=-w.x;k*=SC;}
   return c;}
 // the mark from its first curl to the foot of its stem; the endings pull the same thread into other shapes
 vec2 qm(float s,float e2,float e3,float e4){vec2 q;if(s<.74){float a=mix(3.05,-.95,s/.74);q=vec2(0.,.12)+.128*vec2(cos(a),sin(a));}
@@ -227,11 +228,16 @@ vec3 mark(vec2 p,float zk,float say,float e2,float e3,float e4){
   for(int j=0;j<6;j++){float f=float(j),r=.012+.0135*(f+fract(uT*.35)),wb=.010*(n2(p*11.+f*3.+uT*.2)-.5)*(1.+f*.5);c+=hue(.62+f*.07+sb*.5)*thr(best-W-r-wb,.00075/zk)*mix(.35,1.,tip)*(.24+.75*say)*(1.-(f+fract(uT*.35))/6.5)*(1.-e4);}
   return c;}
 // a letter with a letter in it
-vec3 cover(vec2 q,float op,float w){q.y+=.004*sin(q.x*22.+uT*.7);q.x+=.004*sin(q.y*26.-uT*.6);float ay=mix(-.012,.27,op),x=abs(q.x)/.21,m=max(abs(q.x)-.21,abs(q.y)-.132),in_=step(m,0.);float fy=mix(ay,.132,x),fl=step(x,1.)*step(min(fy,.132),q.y)*step(q.y,max(fy,.132));
-  vec3 c=vec3(1.,.86,.62)*(thr(m,w)+thr(m-.006,w*.7)*.4+thr((q.y-fy)*.82,w)*step(x,1.)*.9+thr((q.y-mix(-.004,-.132,x))*.86,w)*step(x,1.)*.45);
-  // paper is cut lines too, and there is writing on it that will not come clear
-  float g=n2(q*vec2(9.,14.)+uT*.04);c+=mix(hue(.92+q.x*.9+g*.2),vec3(1.,.66,.36),.35)*(in_*thr(abs(fract(q.y*34.+g*2.2+sin(q.x*60.+g*9.)*.20)-.5),.10)*.34*(1.-.45*op)+fl*thr(abs(fract((q.y-fy)*46.)-.5),.10)*.42);
-  vec2 s=q-vec2(0.,ay);float r=length(s),sp=abs(fract(r*88.-atan(s.y,s.x)/6.28318-uT*.15)-.5);c=mix(c,vec3(1.,.22,.16)*(thr(r-.036-.002*sin(atan(s.y,s.x)*7.),w)+thr(sp,.14)*.85+.10),step(r,.037)*(1.-op));return c;}
+// two hairs twisted round each other, along s
+float ply(float x,float s,float w){float a=s*95.+uT*.8;return thr(x+.0026*sin(a),w)*(.62+.38*cos(a))+thr(x-.0026*sin(a),w)*(.62-.38*cos(a));}
+// a letter: b is what stands behind anything put into it, f what is in front, m where its body, its flap and its pocket are
+void cover(vec2 q,float op,float w,out vec3 b,out vec3 f,out vec3 m){q.y+=.003*sin(q.x*22.+uT*.7);q.x+=.003*sin(q.y*26.-uT*.6);float x=abs(q.x)/.21,mx=abs(q.x)-.21,my=abs(q.y)-.132,e=max(mx,my),in_=step(e,0.),ix=step(x,1.),ay=mix(-.012,.262,op);
+  float fy=mix(ay,.132,x),lo=mix(-.004,.132,x),bo=mix(-.004,-.132,x),fl=ix*step(min(fy,.132),q.y)*step(q.y,max(fy,.132)),pk=in_*step(q.y,lo);m=vec3(in_,fl,pk);
+  vec3 g=vec3(1.,.84,.58);float n=n2(q*vec2(9.,14.)+uT*.04);vec3 ink=mix(hue(.90+q.x*.8+n*.2),vec3(1.,.62,.34),.45);
+  vec3 F=g*ply((q.y-fy)*.80,q.x,w)*ix*1.1+ink*fl*thr(abs(fract((q.y-fy)*44.+n*.8)-.5),.10)*.55;
+  f=g*(ply(e,mx>my?q.y:q.x,w)*step(q.y,mix(.125,.2,1.-op))+ply((q.y-lo)*.84,q.x,w)*ix*step(.02,op)+ply((q.y-bo)*.84,q.x,w*.8)*ix*.6)+ink*pk*thr(abs(fract((q.y-(q.y<bo?-q.y*.0:lo))*36.+n*1.4)-.5),.10)*.42;
+  b=F*step(.5,op)+g*ply(q.y-.132,q.x,w*.7)*ix*.35*op;f+=F*step(op,.4999);
+  vec2 s=q-vec2(0.,ay);float r=length(s),sp=abs(fract(r*88.-atan(s.y,s.x)/6.28318-uT*.15)-.5),on=step(r,.037)*(1.-ss(0.,.35,op));f=mix(f,vec3(1.,.22,.16)*(thr(r-.036-.002*sin(atan(s.y,s.x)*7.),w)+thr(sp,.14)*.85+.10),on);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,-.02);float n=uWho.x,e=uWho.y,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);
   float Z=uK.x,Zw=Z<8.?Z:7.+fract(Z),turn=Z-Zw,L=UP?.150:.190,st=uK.z,deep=ss(.0,2.6,Z),open=1.-ss(.4,2.4,Z);vec2 p=uv-V+uM*.012;float r=length(p)+1e-4;vec3 c=vec3(0);
   // nothing alive is straight: the whole plane sways a little
@@ -253,10 +259,13 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,-.02);float 
   if(uMore[0].y>.01){float v=uMore[0].x/4.;vec2 q=p-vec2(0.,UP?.10:.14);float R=length(q),a=atan(q.y,q.x)/6.28318;for(int j=0;j<2;j++){float f=float(j),nn=R*(34.+f*29.)+f*.37,id=floor(nn),h=h2(vec2(id,f*7.+2.)),h9=h2(vec2(id+40.,f));float len=.012+.99*pow(v,1.6);
       for(int g=0;g<2;g++){float ph=fract(a+h*7.+float(g)*.41+h9-uT*(.004+.022*v)*(1.-ss(.85,1.,v)));float on=ph<len?ss(0.,1.,ph/len):0.;on=mix(on,.62,ss(.9,1.,v));c+=mix(mix(vec3(.75,.85,1.),hue(.55+h*.5),.45),vec3(.62,.70,.84),st)*thr((fract(nn)-.5)/(34.+f*29.),.0010)*on*step(.30,h9)*(.25+.75*ss(.10,.34,R))*uMore[0].y*(.85-.3*f)*ss(-.16,.02,p.y-base);}}}
   // a letter from above
-  if(uMore[0].z>.01){float ev=uMore[0].z,op=uMore[0].w;vec2 q=p-vec2(0.,mix(.75,UP?.03:.05,ss(0.,1.,ev))+.010*sin(uT*.8));float dk=max(abs(q.x)-.23,abs(q.y-.04*op)-.15-.10*op);c*=1.-.93*ev*ss(.08,-.02,dk);
-    // opened, it is a shaft of letters, each one falling out of the next
-    q=rot(.05*sin(uT*.5))*q/(1.+.35*op);if(op<.02)c+=cover(q,0.,.0012)*ev;else{float z=uT*.30,fz=fract(z);for(int j=0;j<13;j++){float f=float(j)-fz*op,sc=pow(mix(1.,.77,op),f);vec2 k=rot(op*(.13*f+.05*sin(uT*.3+f*.5)))*(q-op*vec2(.006*sin(f*.7+uT*.2),.006)*f)/sc;vec3 e_=cover(k,j==0?op:op,.0011/sc);c+=mix(e_,e_*(hue(.05+(f+floor(z)*op)*.085)*2.+.25),op*ss(-.5,2.5,f))*ev*(j==0?1.:op*op)*ss(-1.,-.3,f*op)*ss(12.5,8.,f);}
-      c+=vec3(1.,.8,.5)*.0012/(dot(q,q)+.0012)*op*ev;}}
+  float letter=0.;
+  if(uMore[0].z>.01){float ev=uMore[0].z,op=uMore[0].w;vec2 q=p-vec2(0.,mix(.75,UP?.03:.05,ss(0.,1.,ev))+.010*sin(uT*.8));float gr=op>.98?pow(.56,-ss(.25,1.,fract(uT*.24))):1.;float dk=max(abs(q.x)-mix(.21,.24,op)*mix(1.,gr,.55),max(q.y-.14-.10*op,-q.y-mix(.14,.20,op)*mix(1.,gr,.6)));letter=ev*ss(.05,-.02,dk);c*=1.-.96*letter;
+    // opened, there is a letter in it, coming out, and that one opens too
+    q=rot(.05*sin(uT*.5))*q/(1.+.10*op);q.y+=.055*op;float z=op>.98?uT*.24:0.,fz=ss(.25,1.,fract(z)),cv=0.;vec2 fx=vec2(.012*sin(uT*.4),.225);vec3 acc=vec3(0);
+    for(int j=5;j>=0;j--){if(j>0&&op<.02)continue;float f=float(j)-fz,sc=pow(.56,f),o=op*ss(1.35,.55,f),in_=j==0?1.:ss(.10,.6,op);vec2 k=(rot(.05*f*sin(uT*.3+f))*(q-fx))/sc+fx;k.y+=j==0?0.:.12*(1.-op);vec3 b,g,m;cover(k,o,.0011/max(sc,.25),b,g,m);
+      vec3 ti=mix(vec3(1.),hue(.02+(f+floor(z))*.13)*1.7+.25,.55*op*ss(0.,.6,f+floor(z)));float al=in_*ss(-1.,-.45,f)*ss(4.9,3.6,f);acc=(acc+b*ti*al*(1.-cv));acc=acc*(1.-m.z*al*.96)+g*ti*al;cv=max(cv,max(m.x,m.y*step(.5,o))*al);}
+    c+=acc*ev;c+=vec3(1.,.8,.5)*.0007/(dot(q-fx,q-fx)+.0012)*op*ev;}
   // a light let down from above, with something in it
   if(uK.w>0.){float up=p.y+.10,b=abs(p.x)-.045-.10*max(.5-p.y,0.);float ray=n2(vec2(p.x/(.2+max(.5-p.y,0.))*16.,uT*.25));c+=vec3(1.,.86,.58)*(ss(.06,-.05,b)*(ray*ray*.8+.06)+thr(b,.0013)*.45)*uK.w*ss(-.35,.45,p.y);
     float fl=abs(fract(p.y*13.+uT*.22)-.5);c+=vec3(1.,.90,.70)*thr(fl,.03)*ss(.02,-.03,b)*uK.w*.22*ss(-.3,.4,p.y);}
@@ -264,11 +273,15 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,-.02);float 
   if(e1>0.){vec2 z=(pw-vec2(0.,.16))*2.3;c+=klu(z,.35+.25*sin(uT*.07))*e1*ss(.18,.55,length(pw-vec2(0.,.14))+.15*(1.-e1))*.95;}
   if(e2>0.){c+=vec3(1.,.80,.46)*(thr(r-.072,.0016)+thr(r-.060,.0009)*.6+.0016/(r*r+.004))*e2+hue(.6+r)*pow(n2(p/r*9.+uT*.1),4.)*exp(-r*2.)*e2*.7;for(int j=0;j<5;j++){float f=float(j);c+=hue(.95+f*.07)*thr(r-.47-f*.030-.006*sin(atan(p.y,p.x)*7.+uT*.5+f),.0014)*e2*(.5-.08*f);}}
   // four: no question left, only a morning, and its light on the water
-  if(e4>0.){float gy=p.y+.06,R=.185,rs=length(vec2(p.x,gy));if(gy>0.){float ang=n2(vec2(p.x,gy)/rs*7.+uT*.05);c+=e4*(vec3(1.,.74,.40)*(thr(rs-R,.0022)*1.1+step(rs,R)*(.10+.5*ss(.10,.34,abs(fract(gy*74.)-.5))*ss(R,.0,gy)))+mix(vec3(1.,.62,.34),hue(.75+rs*.4),.5)*thr(abs(fract((rs-R)*12.-uT*.06+.3*ang)-.5),.045)*step(R,rs)*exp(-(rs-R)*2.2)*.75+vec3(1.,.70,.38)*ang*ang*ang*exp(-rs*2.4)*step(R,rs)*.9);}
+  if(e4>0.){float gy=p.y+.06,R=.185,rs=length(vec2(p.x,gy));if(gy>0.){float ang=n2(vec2(p.x,gy)/rs*7.+uT*.05);c+=e4*(vec3(1.,.74,.40)*(thr(rs-R,.0022)*1.1+step(rs,R)*(.10+.62*thr(abs(fract(rs*46.+1.5*n2(vec2(p.x,gy)*13.+uT*.12)-uT*.10)-.5),.11)*(.45+.55*rs/R)))+mix(vec3(1.,.62,.34),hue(.75+rs*.4),.5)*thr(abs(fract((rs-R)*12.-uT*.06+.3*ang)-.5),.045)*step(R,rs)*exp(-(rs-R)*2.2)*.75+vec3(1.,.70,.38)*ang*ang*ang*exp(-rs*2.4)*step(R,rs)*.9);}
     else{float z=.10/(-gy+.012),x=p.x*z*3.,wv=fbm2(vec2(x*.7,z*2.2-uT*.25)),lw=abs(fract(wv*7.+z*.9)-.5);float gl=exp(-pow(p.x/(.10+.25*-gy+.10*wv),2.));c+=e4*(vec3(1.,.72,.40)*thr(lw,.10)*gl*1.0+hue(.68+wv*.3)*thr(lw,.05)*.30*exp(-abs(p.x)*1.4));}
     c+=vec3(1.,.84,.6)*thr(gy,.0014)*exp(-abs(p.x)*1.6)*e4;}
   // the question
   if(uWho.z>.005){vec3 M=uMore[1].xyz;vec2 q=(p-M.xy*(1.-e))/mix(M.z,1.,max(e2,max(e3,e4)));float on=uWho.z*(1.-.75*e3),bd=length(q*vec2(1.25,1.));q+=(1.-uWho.z)*.25*vec2(n2(q*9.+uT*.3)-.5,n2(q*9.-uT*.2+4.)-.5);
+    // hung aside, it is still tied to the tree
+    float hu=uWho.z*max(uMore[0].y,uMore[0].z)*(1.-e);if(hu>.01){vec2 A=M.xy+vec2(0.,-.172)*M.z,B=vec2(0.,base+.02),C=vec2(mix(A.x,B.x,.35)+(UP?.16:0.),min(A.y,B.y)-(UP?-.05:.05)+.012*sin(uT*.6)),a0=A;float bs=9.,su=0.,sg=0.;
+      for(int i=1;i<=12;i++){float u=float(i)/12.;vec2 b0=mix(mix(A,C,u),mix(C,B,u),u),v=b0-a0,w0=p-a0;float h=sat(dot(w0,v)/dot(v,v)),l=length(w0-v*h);if(l<bs){bs=l;su=(float(i)-1.+h)/12.;sg=l*sign(v.x*w0.y-v.y*w0.x);}a0=b0;}
+      float tw=.0045*sin(su*3.14159);for(int j=0;j<3;j++){float a=su*26.+float(j)*2.094-uT*.7;c+=mix(vec3(1.,.76,.42),hue(.60+su*.4),.4*su)*thr(sg-tw*sin(a),.0009)*(.55+.35*cos(a))*hu*(1.-letter)*(.7+.9*pow(.5+.5*cos(su*6.283-uT*1.6),12.));}}
     c*=1.-.93*uWho.z*(1.-e)*ss(.36,.13,bd);if(bd<.62||e>0.)c+=mark(q,M.z,uWho.w,e2,e3,e4)*on;
     // its full stop. In the end that is what comes up
     vec2 z=q-vec2(0.,mix(-.172,-.06,e4));float R=mix(.021,.185,e4),r1=length(z);float pu=1.+uWho.w*.5;c+=vec3(1.,.82,.5)*(thr(r1-R,.0014/M.z)+(step(r1,R)*(.55+.45*sin(r1*420.-uT*3.))+.0011/(r1*r1+.0010)*pu)*(1.-e4))*on*(1.-e2)*(1.-e4*step(z.y,0.));}
