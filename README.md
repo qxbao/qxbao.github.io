@@ -13,7 +13,7 @@ npx serve .
 | `index.html` | The page and its English text |
 | `js/vi.js` | Vietnamese text |
 | `js/main.js` | Scroll, scene changes, language, choices, start-up |
-| `js/scenes/` | One file per world: its camera, its shader, its dust. `absurd.js` holds the six arguments, whose worlds change with the answer given (`S.picks`) |
+| `js/scenes/` | One file per world: its camera, its shader, its dust. `absurd.js` holds the six arguments, whose worlds change with the answer given (`S.picks`); `night.js` the five that are played (`S.game`) |
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
@@ -27,6 +27,7 @@ npx serve .
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
 | `js/glass.js` | The speech panes, cut glass the renderer bends the world through, and the wrapper every button gets |
 | `js/acts.js`, `js/gl/idol.js` | The two acts: a god of sixteen faces that breaks under a held finger and becomes the visitor's own sun, and an eye that looks back for as long as nobody moves |
+| `js/games.js`, `js/lines-play.js` | The five that are played: a shadow that follows the lamp in your hand, a snake to bite in time, a trial by sixteen thinkers over your own answers, a letter to hold together with two hands, and a demon who asks for everything again and winds the page back |
 
 ## Adding a world
 
