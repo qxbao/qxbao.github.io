@@ -2,16 +2,19 @@
 import { QUAD, HEAD, WORLD } from './common.js';
 import * as P from './post.js';
 import { createDust } from './dust.js';
-import { solid, person } from './body.js';
+import { createFaces } from './face.js';
+import { createFigures } from './figure.js';
+import { person } from './body.js';
 import { SCENES } from '../scenes/index.js';
 
 /* What each step costs. The first guess comes from the name of the card; after that only measured time counts. */
-const STEPS = [
+const LOW = 2, STEPS = [
+  { q: .34, n: 96, px: .15e6 }, { q: .42, n: 128, px: .30e6 },
   { q: .55, n: 192, px: .55e6 }, { q: .7, n: 256, px: .9e6 }, { q: .85, n: 384, px: 1.4e6 }, { q: 1, n: 512, px: 2.1e6 },
   { q: 1.15, n: 768, px: 3.2e6 }, { q: 1.3, n: 1024, px: 5e6 }, { q: 1.6, n: 1024, px: 9e6 },
 ];
 
-export function createEngine(canvas, { round = 0 } = {}) {
+export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
   gl.getExtension('OES_texture_float_linear');
@@ -30,7 +33,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
       if (u || bad) return;
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; if (!gl.isContextLost()) console.error(sh.map((s) => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p)); return; }
       u = {}; let t = 0; gl.useProgram(p);
-      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_3D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
     };
     return {
       ready() { if (u) return true; if (bad) return false; if (par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return false; finish(); return !!u; },
@@ -38,7 +41,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
       use(v) {
         finish(); if (!u) return false; gl.useProgram(p);
         for (const k in v) { const a = u[k], x = v[k]; if (!a || x == null) continue;
-          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(a.type === gl.SAMPLER_3D ? gl.TEXTURE_3D : gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x);
+          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x); else if (a.type === gl.INT_VEC2) gl.uniform2iv(a.at, x);
           else if (a.type === gl.FLOAT_VEC2) gl.uniform2fv(a.at, x); else if (a.type === gl.FLOAT_VEC3) gl.uniform3fv(a.at, x); else if (a.type === gl.FLOAT_VEC4) gl.uniform4fv(a.at, x); else gl.uniformMatrix3fv(a.at, false, x); }
         return true;
       },
@@ -49,7 +52,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
   const quad = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const card = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
   const pr = {}; for (const k of ['AURA', 'DOWN', 'UP', 'COMPOSE', 'SCREEN', 'FADV', 'FSPLAT', 'FDIV', 'FJAC', 'FGRAD', 'FSMEAR', 'COPY']) pr[k] = make(QUAD, P[k]);
-  const dust = createDust(gl, make);
+  const dust = createDust(gl, make), faces = createFaces(gl, make, wake), figures = createFigures(gl, make);
 
   /* ---- textures and targets ---- */
   function target(w, h, f = gl.RGBA16F, near = false, z = false) {
@@ -76,9 +79,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
 
   /* ---- bodies ---- */
   const bodies = {}, body = (kind, id) => (bodies[id] ||= (() => { const e = { x: null }; e.done = kind(gl, id).then((x) => { e.x = x; }, (er) => { console.warn(id, er); /* the scene goes on without them */ }); return e; })());
-  const flesh = (S) => { const o = {}; for (const k in S.solids || {}) { const x = body(solid, S.solids[k]).x; if (!x) return { uHas: 0, uHorse: void3, uHand: void3 }; o[k] = x; } o.uHas = 1; return o; };
   const folk = (S) => { if (!S.folk) return {}; const x = S.folk.map((id) => body(person, id).x); if (x.some((y) => !y)) return null; return { uFolk0: x[0].at, uTri0: x[0].tri, uFolk1: x[1]?.at || x[0].at, uTri1: x[1]?.tri || x[0].tri, uKeys: [x[0].k, x[1]?.k || 1] }; };
-  const void3 = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 1, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255])); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); return t; })();
 
   /* ---- scenes, built when they are close ---- */
   const live = {};
@@ -87,21 +88,20 @@ export function createEngine(canvas, { round = 0 } = {}) {
     const S = SCENES[id], e = live[id] = { p: make(QUAD, HEAD + WORLD + S.frag), at: 0 };
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
     const jobs = [wait];
-    for (const k in S.solids || {}) jobs.push(body(solid, S.solids[k]).done);
     for (const id of S.folk || []) jobs.push(body(person, id).done);
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));
-    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0], ...flesh(S) }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
+    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0] }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
   }
 
   /* ---- size and quality ---- */
   let step = /RTX|Radeon RX [67-9]|M[2-9] (Pro|Max|Ultra)/i.test(name) ? 5 : /GTX|Radeon RX|Apple M|Arc/i.test(name) ? 4 : coarse ? 1 : /Intel|UHD|Iris|Vega|Radeon\(TM\)/i.test(name) ? 1 : 2;
-  const force = /[?&]q=(\d)/.exec(location.search); if (force) step = +force[1];
+  const force = /[?&]q=(-?\d)/.exec(location.search); if (force) step = +force[1]; step = Math.max(0, Math.min(STEPS.length - 1, step + LOW)); const lv = () => Math.max(0, step - LOW);
   let T = null, W = 0, H = 0, F = null, mem = null; const memo = [];
   function resize(cw, ch, dpr) {
-    const max = Math.min(dpr, step > 4 ? 2 : step > 2 ? 1.75 : 1.5), w = Math.round(cw * max), h = Math.round(ch * max);
+    const max = Math.min(dpr, lv() > 4 ? 2 : lv() > 2 ? 1.75 : step < LOW ? 1 : 1.5), w = Math.round(cw * max), h = Math.round(ch * max);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    const s = Math.min(step > 4 && max < 1.5 ? 1.25 : 1, Math.sqrt(STEPS[step].px / (w * h))); const iw = Math.max(64, Math.round(w * s)), ih = Math.max(64, Math.round(h * s));
+    const s = Math.min(lv() > 4 && max < 1.5 ? 1.25 : 1, Math.sqrt(STEPS[step].px / (w * h))); const iw = Math.max(64, Math.round(w * s)), ih = Math.max(64, Math.round(h * s));
     dust.size(STEPS[step].n);
     if (iw === W && ih === H) return;
     W = iw; H = ih; if (T) for (const k in T) (Array.isArray(T[k]) ? T[k] : [T[k]]).forEach((x) => x.free());
@@ -120,7 +120,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0];
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, ...flesh(S) });
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k });
     return { L, look: S.look(p, s), S, k };
   }
 
@@ -136,7 +136,7 @@ export function createEngine(canvas, { round = 0 } = {}) {
   }
 
   /* ---- how long a frame really takes on the card ---- */
-  let query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0;
+  let tired = false, query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0;
   function measure(gap) {
     if (force) return;
     if (clock) {
@@ -145,14 +145,16 @@ export function createEngine(canvas, { round = 0 } = {}) {
     settled++; if (settled < 50 || gap > 250) return;
     late += ((gap > 21 ? 1 : 0) - late) * .03;
     const heavy = clock ? cost > 13.5 : late > .4, light = clock ? cost < 5.2 && cost > 0 && late < .2 : late < .03 && settled > 500;
+    // the lowest step and still a slide show: say so, and let the films take over
+    if (step === 0 && settled > 90 && late > .9 && gap > 60) tired = true;
     over = heavy ? over + 1 : 0; under = light ? under + 1 : 0;
     if ((over > 40 || late > .75) && step > 0) { step--; ceil = Math.min(ceil, step + (late > .75 ? 0 : 1)); reset(); } else if (under > 180 && step < Math.min(ceil, STEPS.length - 1)) { step++; reset(); }
   }
-  let ceil = coarse ? 3 : 6; const reset = () => { over = under = settled = late = cost = 0; };
+  let ceil = (coarse ? 3 : 6) + LOW; const reset = () => { over = under = settled = late = cost = 0; };
 
   /* ---- one frame ---- */
-  const NONE = new Float32Array(16), HUSH = new Float32Array(4);
-  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH }) {
+  const WARM = [1, .82, .48], CLEAR = new Float32Array(56), VEIL = new Float32Array(12), NONE = new Float32Array(16), HUSH = new Float32Array(4);
+  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH, glass = null, tint = WARM, people = null, folks = null }) {
     if (gl.isContextLost()) return false;
     resize(css[0], css[1], dpr);
     if (!pr.COMPOSE.ready() || !pr.SCREEN.ready() || !pr.COPY.ready()) return false;
@@ -166,15 +168,21 @@ export function createEngine(canvas, { round = 0 } = {}) {
     if (S.words) dust.words(...S.words(s.tall));
     if (dust.ready(S.dust.a)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
-      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) }, S.dust.n, [W, H], folk(S));
+      dust.draw(quad, T.dust.b, { uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(folks?.rooms || []).map((r) => r[3]), ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }
+    const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) faces.load(c.id);
+    VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
+    folks?.rooms.slice(0, 3 - (people?.length || 0)).forEach((r, i) => VEIL.set([r[0], r[1], r[2] * H / m, r[3] * .97], (i + (people?.length || 0)) * 4));
+    kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
+    faces.draw(T.dust.b, [W, H], [...(people || []), ...kin.map((c) => ({ ...c, gain: c.gain * (mixed ? Math.abs(x - .5) * 2 : 1) }))], s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
+    figures.draw(T.dust.b, [W, H], folks, s.t, lv());
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 4; i >= 0; i--) pass(pr.UP, T.d[i], { uS: T.d[i + 1].t, uPx: [1 / T.d[i + 1].w, 1 / T.d[i + 1].h], uAmt: .82 }); gl.disable(gl.BLEND);
     fluid(Math.min(dt, .033) || .001);
     const l = { ...main.look }; if (mixed && A && B) { const o = main === A ? B.look : A.look, w = main === A ? x : 1 - x; for (const k in l) l[k] = l[k] * (1 - w) + (o[k] ?? l[k]) * w; }
-    pass(pr.COMPOSE, T.h[1 - hcur], { uS: src.t, uDust: T.dust.t, uBloom: T.d[0].t, uPrev: T.h[hcur].t, uSmear: F.s[0].t, uNoise: noise, uRes: [W, H], uLens: [l.focus || 1, (l.focus ? l.lens ?? .05 : 0)], uGlow: .16 * l.bloom, uEcho: Math.min(.93, l.echo * (dt > 0 ? 1.25 : 0)), uExpo: l.expo, uWarm: l.warm, uVel: vel, uT: s.t, uFlash: l.flash || 0, uTrip: l.trip || 0, 'uCalm[0]': calm, uHush: hush, uPull: vel * .10 }); hcur = 1 - hcur;
-    pass(pr.SCREEN, null, { uS: T.h[hcur].t, uMem: mem.t, uMemN: memo.length, uNoise: noise, uRes: [canvas.width, canvas.height], uSrc: [W, H], uT: s.t, uCrack: l.crack || 0, 'uCalm[0]': calm, uHush: hush, uGrain: .022, uVig: l.vig ?? .42 });
+    pass(pr.COMPOSE, T.h[1 - hcur], { uS: src.t, uDust: T.dust.t, uBloom: T.d[0].t, uPrev: T.h[hcur].t, uSmear: F.s[0].t, uNoise: noise, uRes: [W, H], uLens: [l.focus || 1, (l.focus ? l.lens ?? .05 : 0)], uGlow: .16 * l.bloom, uEcho: Math.min(.93, l.echo * (dt > 0 ? 1.25 : 0)), uExpo: l.expo, uWarm: l.warm, uVel: vel, uT: s.t, uFlash: l.flash || 0, uTrip: l.trip || 0, 'uCalm[0]': calm, uHush: hush, uPull: vel * .10, 'uVeil[0]': VEIL }); hcur = 1 - hcur;
+    pass(pr.SCREEN, null, { uS: T.h[hcur].t, uMem: mem.t, uMemN: memo.length, uNoise: noise, uRes: [canvas.width, canvas.height], uSrc: [W, H], uT: s.t, uCrack: l.crack || 0, 'uCalm[0]': calm, uHush: hush, 'uPane[0]': glass?.at || CLEAR, 'uPaneK[0]': glass?.how || CLEAR, uPtr: glass?.ptr || [.5, 2], uFace: people?.length ? [people[0].x, people[0].y] : [.8, .6], uTint: tint, uPx: canvas.width / css[0], uSoft: T.d[1].t, uGrain: .022, uVig: l.vig ?? .42 });
     // keep a small picture of every place, for the day they all come back at once
     if (!mixed && p > .3 && p < .6 && !memo.includes(id) && id !== 'turin') { const k = memo.length; memo.push(id); on(mem); gl.viewport((k % 4) * 256, Math.floor(k / 4) * 256, 256, 256); pr.COPY.use({ uS: T.h[hcur].t }); quad(); }
     if (query) { gl.endQuery(clock.TIME_ELAPSED_EXT); wait.push(query); query = null; }
@@ -182,8 +190,8 @@ export function createEngine(canvas, { round = 0 } = {}) {
   }
   return {
     again(n) { round = n; },
-    frame, warm, gl, stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
+    frame, warm, gl, meet: (id) => faces.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
     ready: (id) => !!live[id]?.p.ready(), bad: (id) => !!live[id]?.p.bad,
-    get stats() { return { step, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, name, memo: memo.length }; },
+    get stats() { return { step: step - LOW, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, tired, name, memo: memo.length }; },
   };
 }

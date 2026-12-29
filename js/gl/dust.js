@@ -152,7 +152,7 @@ async function spell(gl, lines, wide) {
   const out = new Float32Array(N * N * 4), n = pts.length / 3; let t0 = performance.now();
   for (let i = 0; i < N * N; i++) {
     if (!(i & 4095) && performance.now() - t0 > 6) { await new Promise((ok) => setTimeout(ok, 0)); t0 = performance.now(); }
-    const k = (Math.random() * n | 0) * 3; out[i * 4] = ((pts[k] + Math.random()) / w - .5) * wide; out[i * 4 + 1] = (.5 - (pts[k + 1] + Math.random()) / h) * wide * h / w + (lines.length > 1 ? -.75 : .0); out[i * 4 + 2] = (Math.random() - .5) * .22; out[i * 4 + 3] = pts[k + 2];
+    const k = (Math.random() * n | 0) * 3; out[i * 4] = ((pts[k] + Math.random()) / w - .5) * wide; out[i * 4 + 1] = (.5 - (pts[k + 1] + Math.random()) / h) * wide * h / w + (lines.length > 1 ? -.35 : .62); out[i * 4 + 2] = (Math.random() - .5) * .22; out[i * 4 + 3] = pts[k + 2];
   }
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, N, 0, gl.RGBA, gl.FLOAT, out);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);

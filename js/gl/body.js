@@ -1,18 +1,7 @@
-// Bodies with real anatomy, kept small: two solids stored as "how far from the skin", and people stored as corners that move.
+// People with real anatomy, kept small: stored as corners that move.
 // (not called .bin: download managers take those away from the page and leave it nothing)
 const got = {}, get = (id) => got[id] ||= fetch(`img/b/${id}.body`).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const breath = () => new Promise((r) => setTimeout(r));                                                        // long sums are cut up, so no frame waits for them
-export const SOLID = { horse: [70, 113, 120], hand: [80, 120, 97] };
-
-export async function solid(gl, id) {
-  const [w, h, d] = SOLID[id], q = new Uint8Array(await get(id)), f = new Float32Array(q.length);
-  for (let i = 0; i < q.length; i++) { const v = (q[i] - 128) / 127; f[i] = v * Math.abs(v); }                    // finest next to the skin
-  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R16F, w, h, d, 0, gl.RED, gl.FLOAT, f);
-  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
-  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE);
-  return t;
-}
 
 /* the same people for the small drawings on the page: spots spread evenly over the skin, each with the way it faces */
 const small = {};
