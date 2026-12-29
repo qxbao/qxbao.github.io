@@ -18,14 +18,15 @@ npx serve .
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
 | `js/gl/figure.js`, `js/gl/body.js`, `img/b/` | People who walk, sit and raise an arm: baked anatomy, unpacked for the graphics card |
-| `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll, and the same heads on a plain canvas |
+| `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll (VP9 with an alpha channel, so that browsers decode them in software: some cards fail when wound back and forth), and the same heads on a plain canvas |
 | `js/gl/post.js` | Scene change, brush strokes, lens, echo, cracks, wet paint |
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
 | `js/audio.js` | Generated sound, and a theme by Nietzsche |
 | `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
 | `js/talk.js`, `js/lines.js` | The eight arguments that branch: 34 roads, sixteen speakers, what they say, and the contradictions read back at the end |
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
-| `js/glass.js` | Every button and speech pane: a piece of cut glass the renderer bends the world through |
+| `js/glass.js` | The speech panes, cut glass the renderer bends the world through, and the wrapper every button gets |
+| `js/acts.js`, `js/gl/idol.js` | The two acts: a god of sixteen faces that breaks under a held finger and becomes the visitor's own sun, and an eye that looks back for as long as nobody moves |
 
 ## Adding a world
 

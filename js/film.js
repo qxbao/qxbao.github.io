@@ -3,7 +3,7 @@
 import { MARKS } from './faces.js';
 const { sin, cos, min, max, floor, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 
-const TALL = new Set(['rocken', 'white']);                             // filmed upright as well, because their middle is not where the subject is
+const TALL = new Set(['rocken', 'white', 'god', 'abyss']);                             // filmed upright as well, because their middle is not where the subject is
 
 export function createFilm(before, order, wake) {
   const box = document.createElement('div'), veil = document.createElement('canvas'), c = veil.getContext('2d'), reels = new Map(); box.className = 'film'; box.setAttribute('aria-hidden', 'true'); veil.className = 'spirits'; veil.setAttribute('aria-hidden', 'true'); before.after(box, veil);
@@ -33,10 +33,12 @@ export function createFilm(before, order, wake) {
     }
   }
   return {
-    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still }) {
+    load, draw({ a, b, x, pa, pb, t, mx, my, people, lit, still, sun, heat }) {
       const A = reel(a), B = b ? reel(b) : null; wind(A, pa, t, still); if (B) wind(B, pb, t, still); const i = order.indexOf(b && x > .5 ? b : a); for (const n of [order[i + 1]]) if (n) reel(n);
       for (const [, r] of reels) { const o = r === A ? 1 : r === B ? x : 0; r.v.style.opacity = r.ok ? o : 0; r.v.style.zIndex = r === B ? 1 : 0; r.v.style.visibility = o ? 'visible' : 'hidden'; }
       box.style.transform = `translate3d(${(-mx * 1.6).toFixed(2)}%,${(my * 1.2).toFixed(2)}%,0) scale(${(1.07 + (still ? 0 : .012 * sin(t * .4))).toFixed(4)})`; spirits(people, t, lit);
+      // the visitor's own sun goes where the hand goes, even in a film
+      if (sun && sun.gather > .02) { const W = veil.width, H = veil.height, x_ = (sun.hand[0] + 1) / 2 * W, y_ = (1 - sun.hand[1]) / 2 * H, col = (heat || [1, .5, .14]).map((v) => floor(255 * Math.sqrt(min(1, v)))), R = H * (.10 + .16 * sun.lit), g = c.createRadialGradient(x_, y_, 0, x_, y_, R * 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sun.gather * (.6 + .4 * sun.lit); g.addColorStop(0, `rgb(${col.map((v) => floor(v * .45 + 140))})`); g.addColorStop(.16, `rgb(${col})`); g.addColorStop(.42, `rgba(${col},.22)`); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x_ - R * 2, y_ - R * 2, R * 4, R * 4); for (let i = 0; i < 260; i++) { const a = i * 2.4, r = H * (.04 + .30 * ((i * .618) % 1) ** 1.6), w = a + t * .9 / (.3 + r / H * 6); c.fillStyle = `rgb(${col})`; c.globalAlpha = sun.gather * .7; c.fillRect(x_ + cos(w) * r, y_ + sin(w) * r * .6, 1.5, 1.5); } }
     },
   };
 }
