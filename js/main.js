@@ -168,12 +168,14 @@ const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-
 const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
 const lvh = $('#tall'); let vw = 0, vh = 0, pageH = 1, grip = 60;
 const top = (e) => e.getBoundingClientRect().top + scrollY;
+const HALF = .65; let held = [];
 function measure() {
+  for (const e of held) e.style.cssText = ''; held = [];
   // the tallest the screen gets: a phone's address bar may come and go without anything being measured or drawn again
   vw = S.vw = root.clientWidth; vh = S.vh = lvh.offsetHeight || innerHeight;
   S.tall = vh > vw * 1.05;
   pageH = Math.max(1, root.scrollHeight - vh);
-  scenes.forEach((s, i) => { const y = top(s.el); s.a = i ? y - vh * .5 : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
+  scenes.forEach((s, i) => { const y = top(s.el); s.top = y; s.a = i ? y - vh : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
   scenes.at(-1).b = pageH;
   asks.forEach((a) => { const p = a.el.parentElement; a.top = top(p); a.h = p.offsetHeight; });
   hushed.forEach((c) => { const r = c.el.getBoundingClientRect(); c.x = r.left; c.y = r.top + scrollY; c.w = r.width; c.h = r.height; });
@@ -182,6 +184,26 @@ function measure() {
 }
 /* the spectacle takes the first stretch of a scene; from the knee on the camera only drifts, so there is something calm to read over */
 const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.at) return q; const k = clamp((s.knee - s.a) / (s.b - s.a), .1, .95); return q < k ? q / k * s.at : s.at + (q - k) / (1 - k) * (1 - s.at); };
+
+/* ---------- the passage between two ages: the words do not scroll away, the camera goes through them; and the year is counted over ---------- */
+let joined = false; const card = document.createElement('div'); card.className = 'years'; card.setAttribute('aria-hidden', 'true'); card.append(document.createElement('b'), document.createElement('span')); document.body.append(card);
+function hold(e, move, size, o) {
+  const s = e.style; if (!held.includes(e)) { held.push(e); s.willChange = 'transform,opacity'; }
+  // it grows from the middle of the screen, wherever that is on it just now
+  s.transformOrigin = `50% ${size.at.toFixed(1)}px`; s.transform = `translate3d(0,${move.toFixed(1)}px,0) ${engine ? `scale(${size.k.toFixed(4)})` : ''}`; s.opacity = o.toFixed(3); s.visibility = o < .01 ? 'hidden' : '';
+}
+function pass(n, y, x, on, still) {
+  const now = new Set(), in_ = scenes[n], out = scenes[n - 1];
+  if (!still && !root.classList.contains('rewinding')) for (const [s, coming] of [[in_, true], [out, false], [scenes[n + 1], true], [in_, false]]) {
+    if (!s) continue; const e = coming ? s.el.firstElementChild : s.el.lastElementChild;
+    if (coming) { const d = (s.top - y) / vh; if (s === scenes[0] || d <= 0 || d > 1) continue; now.add(e); hold(e, -d * vh, { k: 1 - .16 * ease(clamp(d * 1.8)), at: vh * .5 }, 1 - ease(clamp(d * 2))); }
+    else { const h = s.el.offsetHeight, d = (y - (s.top + h - vh)) / vh; if (s === scenes.at(-1) || d <= 0 || d > 1.8) continue; now.add(e); const q = clamp(d / .6); hold(e, Math.min(d, .75) * vh, { k: 1 + .5 * q * q, at: e.offsetHeight - vh * .5 }, 1 - ease(clamp(q * 1.15))); }
+  }
+  held = held.filter((e) => { if (now.has(e)) return true; e.style.cssText = ''; return false; });
+  // 1849 … 1865; and at the very end all the way back
+  const go = on && !still && !root.classList.contains('rewinding') && out && out.year !== in_.year && out.id !== 'snake' && in_.id !== 'snake', o = go ? ease(clamp((x - .18) / .2)) * ease(clamp((.86 - x) / .2)) : 0; card.style.opacity = o.toFixed(3); card.style.visibility = o > .01 ? 'visible' : 'hidden';
+  if (o > .01) { const k = ease(clamp((x - .28) / .40)), v = (p) => Math.round(+out[p] + (in_[p] - out[p]) * k); card.firstChild.textContent = v('year'); card.lastChild.textContent = t('rail.age').split(', ')[1].replace('{a}', v('age')); card.style.transform = `translate(-50%,-50%) ${engine ? `scale(${(.90 + .22 * x).toFixed(4)})` : ''}`; }
+}
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
 const canvasEl = $('#world'), BED = { shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void' };
@@ -198,7 +220,8 @@ function tick(now) {
   const g = glideStep; glideStep = null; g?.(now);
   const y = scrollY, still = isStill();
   const jump = Math.abs(y - sy) > vh * 2.5 || still; const before = sy;
-  sy = jump ? y : sy + (y - sy) * (1 - Math.exp(-dt * 13)); if (Math.abs(sy - y) < .3) sy = y;
+  // between two worlds the camera has weight: a flick of the wheel still gets the whole move
+  sy = jump ? y : sy + (y - sy) * (1 - Math.exp(-dt * (joined ? 5.5 : 13))); if (Math.abs(sy - y) < .3) sy = y;
   vel += ((jump ? 0 : clamp(Math.abs(sy - before) / dt / (vh * 5))) - vel) * (1 - Math.exp(-dt * 9));
 
   // the page itself
@@ -209,8 +232,9 @@ function tick(now) {
 
   // which world, or which two
   let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1;
-  const half = vh * .42; let a = scenes[i], b = null, x = 0;
+  const half = vh * HALF; let a = scenes[i], b = null, x = 0;
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
+  joined = !!b; pass(b ? scenes.indexOf(b) : i, y, b ? ease(clamp(x)) : 0, !!b, still);
   const me = scenes[i], label = t('rail.age').replace('{y}', me.year).replace('{a}', me.age);
   if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(); document.body.style.setProperty('--lit', lit); tint = [1, 3, 5].map((i) => (parseInt(lit.slice(i, i + 2), 16) / 255) ** 2.2); }
   if (current !== i) { current = i; ahead(i); }
@@ -228,13 +252,15 @@ function tick(now) {
   const people = []; for (const d of talks) if (d.on) people.push(...d.step(still ? 0 : dt, vw, vh, S.mx, S.my));
   if (bird.on) { const r = bird.el.getBoundingClientRect(), out = !$('#egg').hidden; bird.here += (1 - bird.here) * (still ? 1 : 1 - Math.exp(-dt * 1.7)); if (bird.here > .01) people.push({ id: 'chicken', x: (r.left + r.width / 2) / vw, y: 1 - (r.top + r.height * .5) / vh + .012 * Math.abs(Math.sin(clock * 2.6)), h: Math.min(r.height, r.width * 1.34) / vh, here: bird.here, say: 0, blink: 0, turn: [S.mx * .35 + .16 * Math.sin(clock * .8), .03 * Math.sin(clock * 2.6)], gain: 1, seed: 3 }); }
   if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
+  // whoever was speaking stays behind in their own time
+  if (b) for (const p of people) p.here *= x < .5 ? 1 - ease(clamp(x * 3.4)) : ease(clamp((x - .74) * 4));
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
-  let drawn = true;
-  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people });
+  let drawn = true; if (b) { const k = clamp(Math.abs(x - .5) * 3 - .5); for (let n = 0; n < 4; n++) hush[n] *= k; }
+  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, plain: still || root.classList.contains('rewinding') });
   const at_ = (z, s) => acts.film(z.id) ?? games.film(z.id) ?? told(z.id) ?? clamp(within(s, sy)); if (film) people.push(...games.folk(b && x > .5 ? b.id : a.id));
-  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still });
+  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still, plain: still || root.classList.contains('rewinding') });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
   running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
@@ -246,6 +272,7 @@ addEventListener('scroll', wake, { passive: true });
 /* the next world is built while this one is being looked at, never in the middle of a scroll */
 async function ahead(i) {
   if (!engine) return;
+  for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id);
   for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i) return; }
 }
 

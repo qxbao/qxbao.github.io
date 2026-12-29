@@ -66,6 +66,9 @@ html:not(.js) .load{display:none}
 .slider b{position:absolute;right:14px;top:0;writing-mode:vertical-rl;font:500 15px/1.25 var(--read);white-space:nowrap;text-align:right;pointer-events:none;text-shadow:0 0 10px rgba(11,7,16,.9),0 0 3px rgba(11,7,16,.7);transition:color .6s}
 
 /* ---- scenes ---- */
+.scene+.scene{margin-top:80vh;margin-top:80lvh}
+.years{position:fixed;z-index:3;left:50%;top:50%;display:grid;justify-items:center;pointer-events:none;visibility:hidden;opacity:0;color:var(--text);text-align:center;text-shadow:0 0 60px rgba(6,4,9,.95),0 0 22px rgba(6,4,9,.9),0 0 4px rgba(6,4,9,.8)}
+.years b{font:300 clamp(92px,17vw,300px)/.86 var(--head);letter-spacing:-.01em}.years span{font:var(--w) clamp(26px,2.7vw,44px)/1.2 var(--head);color:var(--lit);margin-top:.5em}
 .scene{position:relative;padding:0 var(--gut);--lit:#ffd27a}
 [data-scene=clockwork]{--lit:#f7b25e;--slab:14,22,22;--w:640}
 [data-scene=cave]{--lit:#8fe6d6;--slab:26,12,6;--w:560}

@@ -5,6 +5,7 @@ import { createDust } from './dust.js';
 import { createFaces } from './face.js';
 import { createIdol } from './idol.js';
 import { person } from './body.js';
+import { CUT, cut } from './cuts.js';
 import { SCENES } from '../scenes/index.js';
 
 /* What each step costs. The first guess comes from the name of the card; after that only measured time counts. */
@@ -82,7 +83,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   const folk = (S) => { if (!S.folk) return {}; const x = S.folk.map((id) => body(person, id).x); if (x.some((y) => !y)) return null; return { uFolk0: x[0].at, uTri0: x[0].tri, uFolk1: x[1]?.at || x[0].at, uTri1: x[1]?.tri || x[0].tri, uKeys: [x[0].k, x[1]?.k || 1] }; };
 
   /* ---- scenes, built when they are close ---- */
-  const live = {};
+  const live = {}, cuts = {}, joint = (id) => { const k = CUT[id]; return k && (cuts[k] ||= make(QUAD, cut(k))); };
   function warm(id) {
     if (live[id]) return live[id].done;
     const S = SCENES[id], e = live[id] = { p: make(QUAD, HEAD + WORLD + S.frag), at: 0 };
@@ -157,13 +158,13 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
 
   /* ---- one frame ---- */
   const WARM = [1, .82, .48], CLEAR = new Float32Array(56), VEIL = new Float32Array(12), NONE = new Float32Array(16), HUSH = new Float32Array(4);
-  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH, glass = null, tint = WARM, people = null }) {
+  function frame({ a, b, x, pa, pb, s, dt, gap, vel, css, dpr, calm = NONE, hush = HUSH, glass = null, tint = WARM, people = null, plain = false }) {
     if (gl.isContextLost()) return false;
     resize(css[0], css[1], dpr);
     if (!pr.COMPOSE.ready() || !pr.SCREEN.ready() || !pr.COPY.ready()) return false;
     if (clock && wait.length < 4 && !force) { query = gl.createQuery(); gl.beginQuery(clock.TIME_ELAPSED_EXT, query); }
     const mixed = b && x > 0 && x < 1, A = !mixed && b && x >= 1 ? world(T.a, b, pb, s, T.aux) : world(T.a, a, pa, s, T.aux); let src = T.a, main = A, B = null, id = !mixed && b && x >= 1 ? b : a, p = !mixed && b && x >= 1 ? pb : pa;
-    if (mixed) { B = world(T.b, b, pb, s, T.aux); if (B && pr.AURA.ready()) { pass(pr.AURA, T.m, { uA: T.a.t, uB: T.b.t, uRes: [W, H], uX: x, uT: s.t, uNoise: noise }); src = T.m; if (x > .5) { main = B; id = b; p = pb; } } }
+    if (mixed) { B = world(T.b, b, pb, s, T.aux); const j = !plain && joint(b), way = j && j.ready() ? j : pr.AURA; if (B && way.ready()) { pass(way, T.m, { uA: T.a.t, uB: T.b.t, uRes: [W, H], uX: x, uT: s.t, uNoise: noise, uL: tint }); src = T.m; if (x > .5) { main = B; id = b; p = pb; } } }
     if (!main) { if (query) { gl.endQuery(clock.TIME_ELAPSED_EXT); gl.deleteQuery(query); query = null; } return false; }
     if (!A) { src = T.b; }
     const S = main.S, L = main.L, m = Math.min(W, H), aim = norm([0, 1, 2].map((i) => L.m[i] * s.px * .5 * W / m + L.m[3 + i] * s.py * .5 * H / m + L.m[6 + i] * L.f));
@@ -193,7 +194,7 @@ export function createEngine(canvas, { round = 0, wake = () => {} } = {}) {
   }
   return {
     again(n) { round = n; },
-    frame, warm, gl, meet: (id) => faces.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
+    frame, warm, gl, joint, meet: (id) => faces.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
     ready: (id) => !!live[id]?.p.ready(), bad: (id) => !!live[id]?.p.bad,
     get stats() { return { step: step - LOW, W, H, cost: +cost.toFixed(2), late: +late.toFixed(2), dust: STEPS[step].n ** 2, tired, name, memo: memo.length, idol: idol.count }; },
   };
