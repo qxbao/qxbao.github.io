@@ -169,14 +169,14 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     lum=min(lum,9.)+10.*tone;return AT(mix(A,M,e1))+q*8.;}
 #endif
 #else
-  // an old man at a window; then a child who has a hoop and no plan
+  // someone going out through a window, a grain at a time; then a child who has a hoop and no plan
   vec4 g=vec4(h33(h.xyz*83.3),fract(h.w*27.1));float ch=smoothstep(.40,.50,uP);
-  if(ch<.5+.4*(h.x-.5)){
-    if(h.w<.55){vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.11,.0);lum=rim(normalize(vec3(-.35,-.2,.9)))*1.3+.5*max(dot(gN,normalize(vec3(.8,.35,.3))),0.)*(1.-gTrail);return vec3(m.x*2.1-1.3,m.y*2.1-1.93,8.+m.z*2.1);}
-    if(h.w<.66){float u=g.w;vec3 q=u<.34?mix(vec3(-.2,.44,0),vec3(-.34,1.25,0),g.x):u<.6?mix(vec3(-.22,.42,0),vec3(.34,.42,0),g.x):mix(vec3(u<.8?-.22:.32,.42,0),vec3(u<.8?-.26:.36,0.,0),g.x);q.z+=(step(.5,g.y)-.5)*.42;lum=.5;return vec3(q.x*2.1-1.3,q.y*2.1-1.9,8.+q.z*2.1);}
-    vec3 q=vec3(h.x*14.-7.,mod(h.y*8.-uT*.16*(.5+h.z),8.)-2.,9.+h.z*7.);q.x+=.4*sin(uT*.3+h.w*40.);lum=q.x>1.2&&q.x<4.6?.7:.06;return q;}
+  if(ch<.5+.4*(h.x-.5)){bool up=uTall>.5;float D=up?11.1:8.7,yr=smoothstep(.0,.42,uP);vec2 W=up?vec2(.235,.40):vec2(.60*uK.w,.10),H=up?vec2(.135,.235):vec2(.185,.285),F=up?vec2(-.13,.40):vec2(.125*uK.w,.07),S=up?vec2(.17,.24):vec2(.23,.34);
+    if(h.w<.62){float l=fract(h.x*7.+uT*(.045+.05*h.z)),e=l*l*(3.-2.*l),a=g.x*6.2832;vec2 q=mix(F+vec2(cos(a),sin(a))*S*(.55+.45*g.y),W+(g.yz-.5)*H*1.5,e);q+=vec2(.05*sin(l*7.+g.z*20.+uT*.3),.10*sin(l*3.14)*(g.z*1.6-.5)+.03*sin(l*11.+g.x*9.))*sin(l*3.14);
+      lum=sin(l*3.14)*(.35+1.5*pow(g.w,5.))*step(g.w*.75+.1,.30+.8*yr)+(h.y<.30?20.:10.*step(.62,h.y));return vec3(q*D,8.);}
+    vec3 q=vec3(h.x*2.-1.,h.y*1.3-.55,0.);q.xy+=.03*vec2(sin(uT*.3+h.w*40.),cos(uT*.23+h.z*30.));float r=length(q.xy-W);lum=(.05+.8*exp(-r*5.))*(.4+.6*sin(uT*.5+h.w*90.)*sin(uT*.31+h.x*50.));lum=max(lum,.0);return vec3(q.xy*D,8.+h.z*3.);}
   float ph=uT*8.4;vec3 b=vec3(1.7+.25*sin(uT*.5),-1.55,8.);
-  if(h.w<.44){vec3 m=who(uFolk1,uTri1,uKeys.y,g,uT*1.35,.9);m.y+=.09*abs(sin(uT*8.48));m*=1.75;lum=rim(vec3(0,0,1))*2.4+.12*(1.-gTrail);return b+vec3(m.x-1.25,m.y,m.z);}
+  if(h.w<.44){vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*1.35,.9);m.y+=.09*abs(sin(uT*8.48));m*=1.75;lum=rim(vec3(0,0,1))*2.4+.12*(1.-gTrail);return b+vec3(m.x-1.25,m.y,m.z);}
   if(h.w<.62){float t=g.x*6.2832,r=.60+.012*(g.y-.5);float hop=.05*abs(sin(uT*3.1));lum=10.9+2.6*pow(.5+.5*cos(t+uT*7.),12.);return b+vec3(.55+cos(t)*r,r+hop+sin(t)*r,(g.z-.5)*.05);}
   if(h.w<.80){float l=g.x;lum=(1.-l)*(1.-l)*1.1+10.;return b+vec3(-.5-l*7.,.05+l*(g.y*1.1)*(.4+.3*sin(l*9.-uT*3.+g.z*6.)),(g.z-.5)*(.3+l*1.6));}
   vec3 q=near(h,vec3(9.,4.,10.),vec3(-uT*.7,.3*sin(uT*.4+h.w*9.),0));lum=.35;return q;
@@ -227,7 +227,7 @@ void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos
   else if(uShape==18)c=tone<.5?mix(vec3(1.,.84,.66),vec3(1.,.56,.30),h.y):tone<1.5?vec3(1.,.16,.07):tone<2.5?mix(vec3(1.,.97,.90),vec3(1.,.84,.56),h.x):h.w>.923?mix(vec3(1.,.36,.08),vec3(1.,.82,.42),h.y):vec3(.55,.74,1.);
   else if(uShape==19)c=tone<.5?mix(vec3(1.,.90,.74),vec3(.60,.74,1.),h.z):tone<1.5?mix(vec3(1.,.14,.10),vec3(.55,.10,.14),h.y):vec3(1.,.80,.46);
   else if(uShape==20)c=tone<.5?mix(vec3(1.,.90,.80),vec3(1.,.56,.44),step(.62,h.x)):tone<1.5?mix(vec3(1.,.66,.26),vec3(1.,.92,.68),h.x):tone<2.5?mix(vec3(.24,.44,1.),vec3(.66,.82,1.),h.x):mix(vec3(.60,.74,1.),vec3(.95,.97,1.),h.x);
-  else c=tone>.5?vec3(1.,.66,.22):mix(vec3(.72,.80,1.),vec3(1.,.88,.72),smoothstep(.42,.55,uP));
+  else c=tone>1.5?.55+.5*cos(6.283*(vec3(.02,.36,.66)+h.y*2.+uT*.03)):tone>.5?vec3(1.,.66,.22):mix(vec3(.72,.80,1.),vec3(1.,.88,.72),smoothstep(.42,.55,uP));
   float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;
   float nearf=smoothstep(.15,1.1,z);vC=c*lm*fade*uGain*tw*nearf*(firm?1.:.62);}`;
 const DRAW_F = `${HEAD}in vec3 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=vec4(vC*smoothstep(.5,.12,length(d)),0.);}`;

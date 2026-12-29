@@ -351,3 +351,4 @@ button,label,.act-stage,.talk,.ward,.para,.planks,.reel,.map,.run-demo,.graph,.g
 [data-scene=rope] .thread::before{left:auto;right:0;transform:scaleX(-1)}[data-scene=white] .thread::before{left:50%;translate:-50% 0}
 .game.plain .table h3{font-size:clamp(28px,2.6vw,44px)}.gist{color:color-mix(in srgb,var(--lit) 60%,#fff)}
 .lead{color:var(--lit)!important}
+@media(orientation:landscape){[data-scene=white] .ask{align-items:flex-start;justify-content:center;text-align:left;padding-bottom:0}[data-scene=white] .ask>*{max-width:22em}[data-scene=white] .ask h2{max-width:7.4em}[data-scene=white] .thread::before{left:0;translate:none}}
