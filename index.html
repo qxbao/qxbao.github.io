@@ -102,14 +102,12 @@
   </div></div>
 </section>
 
-<section class="scene" data-scene="cave" data-year="1869" data-age="24" data-at=".8" id="job" aria-labelledby="h-cave">
+<section class="scene" data-scene="cave" data-year="1869" data-age="24" data-at=".74" id="job" aria-labelledby="h-cave">
   <div class="run"><div class="ask">
     <h2 id="h-cave" data-t="cave.h">If every plank is replaced, is it the same ship?</h2>
     <p data-t="cave.p">You see a shadow and take it for the world. Then you turn around.</p>
   </div></div>
 
-  <div class="planks" data-calm=".8"><label><span data-t="cave.slide">Replace the planks</span><input id="planks" type="range" min="0" max="100" value="0"></label></div>
-  <div class="talk" data-tree="ship" role="group"><p class="q" data-t="ship.q"></p></div>
   <article class="piece job"><div data-calm>
     <h3 data-t="job.h">Fullstack developer</h3>
     <p class="big"><b>GMO-Z.com RUNSYSTEM</b></p>
@@ -119,7 +117,8 @@
       <li><b>−80%</b><span data-t="job.f2">time to complete a task</span></li>
     </ul></div>
   </article>
-  <article class="piece duo flip">
+  <div class="planks" data-calm=".8"><label><span data-t="cave.slide">Replace the planks</span><input id="planks" type="range" min="0" max="100" value="0"></label><p id="under" data-t="cave.under" aria-live="polite">Under each old plank is a piece of work I did there.</p></div>
+  <article class="piece duo flip" data-when="under:1">
     <div class="copy" data-calm>
       <p class="bridge" data-t="id.br">One person joins a company and becomes 120 accounts. My job was to keep them one person.</p>
       <h3 data-t="id.h">Japanese IDaaS platform</h3><p class="when" data-t="id.when">Sept 2025 to Nov 2026</p>
@@ -131,18 +130,19 @@
     </div>
     <div class="hub" data-calm><canvas class="play" data-play="one" aria-hidden="true"></canvas><p><b>120+</b> <span data-t="id.hub">services</span></p></div>
   </article>
-  <div class="two">
+  <div class="two" data-when="under:2">
     <article data-calm>
       <header><h3 data-t="erp.h">ERP systems on Odoo</h3><p class="when" data-t="erp.when">Apr to Nov 2026</p></header>
       <p data-t="erp.p">End-to-end business operations for enterprise clients, on the web and on mobile.</p>
       <p class="tags">Odoo, PostgreSQL, REST, Flutter</p>
     </article>
-    <article data-calm>
+    <article data-calm data-when="under:3">
       <header><h3 data-t="brand.h">Brand protection system</h3><p class="when" data-t="brand.when">July to Oct 2025</p></header>
       <p data-t="brand.p">Browser automation that collects social-network data around the clock, an adapter that keeps sessions consistent between services, and a live dashboard for the operators.</p>
       <p class="tags">Python, Go, Next.js, FastAPI, LangChain</p>
     </article>
   </div>
+  <div class="talk" data-tree="ship" role="group"><p class="q" data-t="ship.q"></p></div>
 </section>
 
 <section class="scene" data-scene="tragedy" data-year="1872" data-age="27" data-at=".66" id="work" aria-labelledby="h-tragedy">
@@ -404,6 +404,15 @@
     <p class="opts"><button class="btn" type="button" data-t="stone.start">Put your shoulder to it</button></p></div>
     <div class="table" data-calm=".84"><h3></h3><p class="name" hidden></p><p class="said" role="status"></p><div class="tool"></div><div class="opts"></div></div>
   </div></div>
+  <article class="piece mine" data-when="stone:1">
+    <div class="copy" data-calm>
+      <p class="bridge" data-t="dev.br">Everyone has a stone they never finish pushing. This one is mine.</p>
+      <h3>qxbao.dev</h3>
+      <p class="big" data-t="dev.big">A whole SaaS platform that lives on a Raspberry Pi.</p>
+      <p data-t="dev.p">Role-based access tokens, layered rate limits and scheduled jobs on Redis. It connects to Google sign-in, Cloudflare R2 and Turnstile, Resend, VietQR and Grab.</p>
+      <p class="links"><a href="https://www.qxbao.dev/" data-t="dev.link">Visit qxbao.dev</a> <span class="lic">Next.js, Go</span></p>
+    </div>
+  </article>
 </section>
 
 <section class="scene" data-scene="turin" data-year="1889" data-age="44" data-at=".72" aria-labelledby="h-turin">
@@ -419,9 +428,14 @@
     <p class="score" aria-live="polite" data-t="or.none">No presses yet. The first guess is made.</p>
     <canvas class="tape" aria-hidden="true"></canvas>
   </article>
-  <div class="lead" data-calm><p class="bridge" data-t="dev2.br">Here the agents do the work and a person decides. This time, that person is you.</p>
+  <div class="ward" data-when="ward:1" data-calm>
+    <p class="bridge" data-t="ward.p">This page has been a step ahead of you for a while. Now it is your turn to decide for a machine. Two of them can work on their own, but they won’t come out until somebody lets them.</p>
+    <p class="opts"><button class="btn" type="button" id="let" data-t="ward.yes">Let them out</button><button type="button" id="wait" data-t="ward.no">Leave them waiting</button></p>
+    <p class="said" role="status"></p>
+  </div>
+  <div class="lead" data-when="let:1" data-calm><p class="bridge" data-t="dev2.br">Here the agents do the work and a person decides. This time, that person is you.</p>
   <h3 class="over" data-t="dev2.h">Enterprise-grade AI Platform</h3></div>
-  <div class="two gates">
+  <div class="two gates" data-when="let:1">
     <article data-calm>
       <h3 data-t="eng.h">AI workflow platform</h3>
       <div class="gate" id="flow" data-kind="job"><canvas aria-hidden="true"></canvas>
@@ -437,18 +451,6 @@
       <p class="tags">Rust, React</p>
     </article>
   </div>
-  <article class="piece duo">
-    <div class="copy" data-calm>
-      <h3>qxbao.dev</h3>
-      <p class="big" data-t="dev.big">A whole SaaS platform that lives on a Raspberry Pi.</p>
-      <p data-t="dev.p">Role-based access tokens, layered rate limits and scheduled jobs on Redis. It connects to Google sign-in, Cloudflare R2 and Turnstile, Resend, VietQR and Grab.</p>
-      <p class="links"><a href="https://www.qxbao.dev/" data-t="dev.link">Visit qxbao.dev</a> <span class="lic">Next.js, Go</span></p>
-    </div>
-    <div class="build" id="build" data-calm=".9">
-      <p class="cap" data-t="dev.cap">Time from push to a finished build</p>
-      <div class="coils"><canvas class="play" data-play="race" aria-hidden="true"></canvas><p><span data-t="dev.before">Before</span> <b data-t="dev.m15">15 min</b></p><p><span data-t="dev.after">After</span> <b data-t="dev.m2">2 min</b></p></div>
-    </div>
-  </article>
   <div class="talk" data-tree="self" role="group"><p class="q" data-t="self.q"></p></div>
 </section>
 
@@ -533,6 +535,12 @@
     <li><a href="https://github.com/qxbao/bint">bint</a> <span data-t="bint.big">One task manager over four coding agents.</span></li>
     <li><a href="https://github.com/qxbao/qxprob">qxprob</a> <span data-t="prob.big">Random results that anyone can replay and check.</span></li>
     <li><a href="https://clv.qxbao.dev/">C’est la vie</a> <span data-t="clv.big">Live one life, then another. Every choice follows you through all of them.</span></li>
+  </ul>
+  <h3 data-t="b.own">Not open source</h3>
+  <ul>
+    <li><b data-t="eng.h">AI workflow platform</b> <span data-t="b.eng">Long agent jobs that survive a dead machine and wait for a person at risky steps. Rust, React.</span></li>
+    <li><b data-t="mkt.h">AI marketing platform</b> <span data-t="b.mkt">Campaigns, ads and posts prepared by agents, published only after a person approves. Rust, React.</span></li>
+    <li><a href="https://www.qxbao.dev/">qxbao.dev</a> <span data-t="dev.big">A whole SaaS platform that lives on a Raspberry Pi.</span></li>
   </ul>
   <h3 data-t="b.edu">Education</h3>
   <p><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026.</span></p>

@@ -63,19 +63,6 @@ const PLAYS = {
       glow(c, ...E, 9 + hit * 13, col, .25 + hit * .6); c.fillStyle = col; for (let j = 0; j < 20; j++) { const w = j * 2.4, r = 1 + j * .24; c.globalAlpha = .45 + hit * .55; c.fillRect(E[0] + cos(w) * r - .5, E[1] + sin(w) * r * 1.2 - .5, 1.1, 1.1); }
     }
   } },
-  /* ---- one road for both builds, from the rim down into the hole: the new one has already stopped after two minutes, the old one goes on falling ---- */
-  race: { draw(c, t) {
-    const X = 260, Y = 262, now = (t * 1.5) % 19, m = min(15, now), won = now >= 2, beat = won ? .75 + .25 * sin(t * 2.4) : 1;
-    const R = (q) => 226 * (1 - q / 15.6) ** .86, A = (q) => -2.5 + q / 15 * TAU * 3.4, at = (q, o = 0) => { const r = R(q) + o * (4 + R(q) * .19), a = A(q); return [X + cos(a) * r, Y + sin(a) * r * .93]; };
-    for (let i = 0; i < 15000; i++) {
-      const q = 15 * hash(i) ** 1.25, first = q <= 2, o = (hash(i + 5) - .5) * 2, s = o * abs(o) ** .2, d = q <= m, near = d ? exp(-(m - q) * 1.6) : 0, wave = .55 + .45 * sin(q * 9 - t * 3 + o * 3), [x, y] = at(q, s);
-      c.fillStyle = first ? (hash(i + 9) > .7 ? '#eafaff' : '#5fd0ff') : q < 7 ? '#c08bff' : q < 11 ? '#ff7fa8' : '#ff9a5a';
-      c.globalAlpha = min(1, (first ? (d ? .95 * beat : .3) : (d ? .52 + near : .26)) * wave * (1 - abs(o) ** 3)); const z = first ? 2 : 1.5; c.fillRect(x, y, z, z);
-    }
-    line(c, [at(2, -1.15), at(2, 1.15)], '#fff', 2.4, 1);
-    if (won) { glow(c, ...at(2), 60, '#86dcff', .75 * beat); glow(c, ...at(1), 90, '#3aa8ff', .22 * beat); }
-    glow(c, ...at(m), 12 + R(m) * .12, '#fff', 1);
-  } },
 };
 /* the planks of the ship, as the visitor changes them: old wood in embers, new in light, and the one being changed is between the two */
 export function hull(input) {

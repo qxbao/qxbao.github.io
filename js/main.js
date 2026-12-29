@@ -32,6 +32,7 @@ const EN = {
   'toss.even': 'The HMAC gives {x}, an even number.', 'toss.odd': 'The HMAC gives {x}, an odd number.',
   'map.id': 'IDaaS platform', 'map.erp': 'ERP on Odoo', 'map.brand': 'Brand protection', 'map.engine': 'AI workflow platform', 'map.mkt': 'AI marketing platform',
   'gate.wait': 'Waiting for you. It goes no further until you say so.', 'gate.dead': 'A machine just died.', 'gate.back': 'Picked up where it stopped.', 'gate.done': 'You approved it. Done.', 'gate.q': '{n} waiting for you, {m} published.',
+  'dev.below': 'There is one more stone, at the foot of the mountain.', 'cave.under3': 'No old plank is left. The work is still by the same person.', 'ward.wait': 'Then they wait. Until you nod, they stay exactly where they are.',
   'end.copied': 'Copied', 'ui.menu': 'Menu', 'ui.pause': 'Pause motion', 'rail.age': '{y}, age {a}',
   'or.hit': 'It guessed you. {h} of {n} so far, {p}%.', 'or.miss': 'You got away. It has guessed {h} of {n}, {p}%.',
   'last.kept': 'Kept. It will be waiting by the window.', 'hero.kept': 'Last time, asked what living is for, you wrote: “{x}”', 'hero.again': 'You have been here {n} times before.', 'hero.once': 'You have been here once before.',
@@ -79,6 +80,20 @@ const PARA = ['river', 'donkey', 'room', 'arm', 'prison', 'machine'];           
 const watch = createWatch(), S = { picks: Object.fromEntries(PARA.map((k) => [k, [0, 0, 0]])), t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
 function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); $$('[data-r]').forEach((p) => { const v = mine[p.dataset.r]; p.hidden = !v; p.textContent = v ? t(`${p.dataset.r}.r${v}`) : ''; }); }
 $$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; watch.answer(g.dataset.c, mine[g.dataset.c], b.dataset.v); mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); wake(); }; });
+/* some of the work is not lying in the open: it is under the planks, behind a door that wants a yes, or at the foot of the mountain */
+const hidden = $$('[data-when]'); let whisper = '';
+function settle(shut) {
+  for (const e of hidden) {
+    const [k, n] = e.dataset.when.split(':'), on = +(mine[k] || 0) >= +n; if (on ? !e.hidden : e.hidden || !shut) continue;
+    e.hidden = !on; if (on && shut !== true) { e.classList.add('arrive'); if (k === 'stone') whisper = 'dev.below'; wake(); }
+  }
+  $('.ward .opts').hidden = !!mine.let;
+  $('#under').textContent = t(mine.under > 2 ? 'cave.under3' : 'cave.under');
+}
+settle(true);
+const dig = (v) => { const n = v > 85 ? 3 : v > 52 ? 2 : v > 18 ? 1 : 0; if (n > (mine.under || 0)) { mine.under = n; save(mine); settle(); sound('glass'); } };
+$('#let').onclick = () => { mine.let = 1; save(mine); $('.ward .said').textContent = ''; settle(); sound('sun'); nudge(1); $('.lead').scrollIntoView({ block: 'start', behavior: isStill() ? 'instant' : 'smooth' }); };
+$('#wait').onclick = () => { $('.ward .said').textContent = t('ward.wait'); sound('tick'); };
 function readBack() {
   const out = [], n = mine.hits || 0;
   for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k][0]}`));
@@ -104,11 +119,11 @@ function readBack() {
 }
 const planks = $('#planks');
 const row = hull(planks), bird = { el: $('.egg .who'), on: false, here: 0 };
-planks.oninput = () => { S.planks = planks.value / 100; planks.style.setProperty('--v', `${planks.value}%`); if (Math.abs((planks.at || 0) - planks.value) > 9) { planks.at = +planks.value; sound('plank'); } wake(); };
+planks.oninput = () => { S.planks = planks.value / 100; dig(+planks.value); planks.style.setProperty('--v', `${planks.value}%`); if (Math.abs((planks.at || 0) - planks.value) > 9) { planks.at = +planks.value; sound('plank'); } wake(); };
 
 const oracle = createOracle(), score = $('.score'), tape = trail($('.tape')); let lastSay = null;
 const tell = () => { if (lastSay) score.textContent = t(lastSay.right ? 'or.hit' : 'or.miss').replace('{h}', lastSay.hits).replace('{n}', lastSay.n).replace('{p}', Math.round(lastSay.hits / lastSay.n * 100)); };
-function press(v) { engine?.stroke(v ? .8 : .2, .5, v ? .5 : -.5, 0, .01); nudge(.4); lastSay = oracle.press(v); mine.orH = lastSay.hits; mine.orN = lastSay.n; save(mine); tell(); readBack(); sound('key'); tape.add({ v, right: lastSay.right, g: lastSay.right ? v : 1 - v }); }
+function press(v) { engine?.stroke(v ? .8 : .2, .5, v ? .5 : -.5, 0, .01); nudge(.4); lastSay = oracle.press(v); mine.orH = lastSay.hits; mine.orN = lastSay.n; if (lastSay.n >= 8 && !mine.ward) { mine.ward = 1; settle(); sound('glass'); } save(mine); tell(); readBack(); sound('key'); tape.add({ v, right: lastSay.right, g: lastSay.right ? v : 1 - v }); }
 $$('.keys button').forEach((b) => { b.onclick = () => press(+b.dataset.k); });
 $('.keys').onkeydown = (e) => { const v = { ArrowLeft: 0, ArrowRight: 1 }[e.key]; if (v != null) { e.preventDefault(); press(v); } };
 
@@ -142,7 +157,7 @@ const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: (
 const acts = createActs({ t, mine, keep: () => { save(mine); paintChoices(); readBack(); }, isStill, sound, S, watch, wake: () => wake(), clashes });
 
 /* the ten that are played; the demon at the end winds the whole page back */
-const games = createGames({ t, mine, keep: (all) => { save(mine); paintChoices(); readBack(); if (all) talks.forEach((d) => d.sync()); }, isStill, sound, S, wake: () => wake(), clashes, turn: (back) => (back ? rewind() : again()) });
+const games = createGames({ t, mine, keep: (all) => { save(mine); paintChoices(); readBack(); settle(); if (all) talks.forEach((d) => d.sync()); }, isStill, sound, S, wake: () => wake(), clashes, turn: (back) => (back ? rewind() : again()) });
 
 /* the display face draws capitals as blackletter; a run of them, as in IDaaS or AI, is set in the reading face instead */
 const ACRO = /(?<![\p{L}\d])(?:[A-Z]{2,}[a-z]?[A-Z]*|[A-Z]+[a-z]+[A-Z]{1,2})(?![\p{L}\d])/gu;
@@ -161,7 +176,7 @@ async function setLang(lang) {
   $$('[data-ta]').forEach((e) => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t(e.dataset.ta)));
   $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt');
   $('#motion').setAttribute('aria-label', t('ui.pause'));
-  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); acts.retext(); games.retext(); paintChoices(); tell(); readBack(); measure();
+  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); settle(); if ($('.ward .said').textContent) $('.ward .said').textContent = t('ward.wait'); talks.forEach((d) => d.retext()); acts.retext(); games.retext(); paintChoices(); tell(); readBack(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
@@ -178,7 +193,7 @@ function measure() {
   vw = S.vw = root.clientWidth; vh = S.vh = lvh.offsetHeight || innerHeight;
   S.tall = vh > vw * 1.05;
   pageH = Math.max(1, root.scrollHeight - vh);
-  scenes.forEach((s, i) => { const y = top(s.el); s.top = y; s.a = i ? y - vh : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
+  scenes.forEach((s, i) => { const y = top(s.el); s.top = y; s.a = i ? y - vh : 0; if (i) scenes[i - 1].b = s.a; s.last = [...s.el.children].findLast((e) => !e.hidden); const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
   scenes.at(-1).b = pageH;
   asks.forEach((a) => { const p = a.el.parentElement; a.top = top(p); a.h = p.offsetHeight; });
   hushed.forEach((c) => { const r = c.el.getBoundingClientRect(); c.x = r.left; c.y = r.top + scrollY; c.w = r.width; c.h = r.height; });
@@ -197,8 +212,9 @@ function echo(me, b, y, dt, still) {
   for (let i = 0; i < 4; i++) scar.k[i] += ((e && e[3] === i && !b ? 1 : 0) - scar.k[i]) * g;
   const f = still ? 1 : 1 - Math.exp(-dt * 1.5); scar.at[0] += ((S.mx + 1) / 2 - scar.at[0]) * f; scar.at[1] += ((S.my + 1) / 2 - scar.at[1]) * f;
   const now = performance.now(), key = e ? `${me.id}/${e[2]}` : ''; if (e && !b && hinted !== key && y > me.top + vh * .15 && y < me.top + vh * 1.6) { hinted = key; hint.textContent = t(`echo.${e[2]}`); hint.classList.add('on'); hintEnds = now + 6500; }
-  if (hintEnds && (now > hintEnds || !e || b)) { hintEnds = 0; hint.classList.remove('on'); }
-  if (!e && !b) hinted = '';
+  if (whisper && !b && me.id === 'stone') { hint.textContent = t(whisper); whisper = ''; hinted = 'low'; hint.classList.add('on'); hintEnds = now + 7000; }
+  if (hintEnds && (now > hintEnds || (!e && hinted !== 'low') || b)) { hintEnds = 0; hint.classList.remove('on'); }
+  if (!e && !b && !hintEnds) hinted = '';
 }
 // the same marks, for films
 function marks(c, W, H, lit) {
@@ -224,7 +240,7 @@ function hold(e, move, size, o) {
 function pass(n, y, x, on, still) {
   const now = new Set(), in_ = scenes[n], out = scenes[n - 1];
   if (!still && !root.classList.contains('rewinding')) for (const [s, coming] of [[in_, true], [out, false], [scenes[n + 1], true], [in_, false]]) {
-    if (!s) continue; const e = coming ? s.el.firstElementChild : s.el.lastElementChild;
+    if (!s) continue; const e = coming ? s.el.firstElementChild : s.last;
     if (coming) { const d = (s.top - y) / vh; if (s === scenes[0] || d <= 0 || d > 1) continue; now.add(e); hold(e, -d * vh, { k: 1 - .16 * ease(clamp(d * 1.8)), at: vh * .5 }, 1 - ease(clamp(d * 2))); }
     else { const h = s.el.offsetHeight, d = (y - (s.top + h - vh)) / vh; if (s === scenes.at(-1) || d <= 0 || d > 1.8) continue; now.add(e); const q = clamp(d / .6); hold(e, Math.min(d, .75) * vh, { k: 1 + .5 * q * q, at: e.offsetHeight - vh * .5 }, 1 - ease(clamp(q * 1.15))); }
   }
@@ -352,7 +368,7 @@ $('#turn').onclick = () => rewind();
 let leaving = null; const came = new Date();
 $('#lethe').onclick = async () => {
   letGo(); sound('choose'); const { createForget } = await import('./forget.js');
-  leaving ||= createForget({ t, S, sound, isStill, wake, warm: () => { engine?.warm('lethe'); engine?.meet('nietzsche'); }, wipe() { for (const k of Object.keys(mine)) delete mine[k]; round = 0; try { for (const k of ['answers', 'round', 'lang', 'still']) localStorage.removeItem(k); } catch { /* private window: there was nothing */ } },
+  leaving ||= createForget({ t, S, sound, isStill, wake, warm: () => { engine?.warm('lethe'); engine?.meet('nietzsche'); }, wipe() { for (const k of Object.keys(mine)) delete mine[k]; settle(true); round = 0; try { for (const k of ['answers', 'round', 'lang', 'still']) localStorage.removeItem(k); } catch { /* private window: there was nothing */ } },
     facts() { const l = Object.keys(mine).length ? $$('#back li').map((x) => x.textContent.split(/(?<=[.?!])\s/)[0]) : [], w = mine.answer ? [t('forget.f.answer').replace('{x}', mine.answer.length > 60 ? `${mine.answer.slice(0, 58)}…` : mine.answer)] : []; return [...w, ...l.slice(0, 5 - w.length), t('forget.f.time').replace('{x}', came.toTimeString().slice(0, 5)), t('forget.f.lang')]; } });
   leaving.start();
 };
