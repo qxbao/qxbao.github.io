@@ -1,7 +1,7 @@
 // Six scenes that are played: walking with a shadow, biting a snake in time, standing before sixteen judges, holding a letter together with two hands, digging at the last question, and saying "again" to a demon.
 // Each writes what its world needs into S.game[id] (see js/scenes/night.js) and keeps how it ended in the visitor's own browser.
 import { button, words as label } from './glass.js';
-import { BENCH, WHY_AGE, WHY_STONE } from './scenes/night.js';
+import { BENCH, WHY_AGE, WHY_STONE, WHY_AT } from './scenes/night.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const VOWEL = /[aeiouyà-ỹ]/i, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -164,49 +164,49 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
 
   /* ============ the last question, dug at: what for, for how long, says who, and then the question itself ============ */
   // where each answer leads. A word that has come up before closes the circle; "self" and "blank" are the only floors there are
-  const DIG = { people: ['socrates', 'people2', 'joy', 'blank'], work: ['camus', 'self', 'people', 'memory'], joy: ['schopenhauer', 'self', 'forget', 'loop'], know: ['plato', 'people', 'self', 'loop'], none: ['hume', 'blank', 'people', 'know'], memory: ['pyrrho', 'joy', 'blank'], forget: ['hobbes', 'loop', 'blank'], people2: ['strawson', 'loop', 'self', 'blank'] };
+  const DIG = { people: ['people2', 'joy', 'blank'], work: ['self', 'people', 'memory'], joy: ['self', 'forget', 'loop'], know: ['people', 'self', 'loop'], none: ['blank', 'people', 'know'], memory: ['joy', 'blank'], forget: ['loop', 'blank'], people2: ['loop', 'self', 'blank'] };
   const AGES = 5, PART = ['die', 'goal', 'we', 'mark'];
-  table('why', { k: [0, .7, 0, 0], who: [0, 0, 0, 0], up: -1 }, {
-    rest(G) { Object.assign(G, { path: [], z: 0, age: 2, want: 2, beam: 0, next_: -1, show: null, sheet: 0, stage: 0 }); G.g.k = [0, .7, 0, 0]; G.g.who = [0, 0, 0, 0]; G.g.up = -1; },
-    call(G, who) { G.next_ = who == null ? -1 : BENCH.indexOf(who); if (isStill()) { G.g.up = G.next_; G.g.who[2] = G.next_ < 0 ? 0 : 1; } },
+  table('why', { k: [0, .7, 0, 0], who: [0, 0, 0, 0], more: new Float32Array(32) }, {
+    rest(G) { Object.assign(G, { path: [], z: 0, age: 2, want: 2, beam: 0, open: 0, show: null, sheet: 0, stage: 0 }); G.g.k = [0, .7, 0, 0]; G.g.who = [0, 0, 0, 0]; G.g.more.fill(0); },
     // anything drawn in the tool is kept as a function, so that it can be said again in the other language
     put(G, f) { G.show = f; G.tool.replaceChildren(...(f ? [f()] : [])); },
-    start(G) { this.rest(G); G.stage = 1; this.call(G, 'socrates'); G.say(say_('why.first'), 'socrates', .5); G.ask(['people', 'work', 'joy', 'know', 'none'].map((x) => [say_(`why.${x}`), G.tap(() => this.dig(G, x, `why.${x}`))])); },
+    start(G) { this.rest(G); G.stage = 1; G.say(say_('why.first'), 'question', .5); G.ask(['people', 'work', 'joy', 'know', 'none'].map((x) => [say_(`why.${x}`), G.tap(() => this.dig(G, x, `why.${x}`))])); },
     chain(G) { const p = document.createElement('ol'); p.className = 'dug'; p.append(...G.path.map(([, k]) => Object.assign(document.createElement('li'), { textContent: t(k) }))); return p; },
     dig(G, x, key) {
       const seen = G.path.some(([y]) => y === x); G.path.push([x, key]); G.z += 2.1; sound('plank'); if (isStill()) G.g.k[0] = G.z; this.put(G, () => this.chain(G));
-      if (seen || x === 'loop' || x === 'self' || x === 'blank') { G.floor = seen ? 'loop' : x; this.call(G, 'socrates'); G.say(say_(`why.f.${G.floor}`), 'socrates', .7); return G.ask([[say_('why.up'), G.tap(() => this.time(G))]]); }
-      const [who, ...to] = DIG[x]; this.call(G, who); G.say(say_(`why.q.${x}`), who, .7); G.ask(to.map((y, i) => [say_(`why.${x}.${i}`), G.tap(() => this.dig(G, y, `why.${x}.${i}`))]));
+      if (seen || x === 'loop' || x === 'self' || x === 'blank') { G.floor = seen ? 'loop' : x; G.say(say_(`why.f.${G.floor}`), 'question', .7); return G.ask([[say_('why.up'), G.tap(() => this.time(G))]]); }
+      const to = DIG[x]; G.say(say_(`why.q.${x}`), 'question', .7); G.ask(to.map((y, i) => [say_(`why.${x}.${i}`), G.tap(() => this.dig(G, y, `why.${x}.${i}`))]));
     },
     // how long would you like, and does it survive that?
     time(G) {
-      G.stage = 2; G.z = 0; G.age = G.want = 2; G.had = new Set(); this.call(G, 'bergson'); sound('glass'); const x = G.path[0][0]; G.say(say_('why.time', { x: () => t(`why.n.${x}`) }), 'bergson', .7);
-      this.put(G, () => { const l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('b'); l.className = 'span'; Object.assign(i, { type: 'range', min: 0, max: AGES - 1, step: 1, value: G.want }); const name = () => { o.textContent = t(`why.age${G.want}`); i.setAttribute('aria-valuetext', o.textContent); i.style.setProperty('--v', G.want / (AGES - 1)); }; i.setAttribute('aria-label', t('why.span')); i.oninput = () => { G.want = +i.value; name(); if (isStill()) G.age = G.want; sound('tick'); G.say(say_(`why.at${G.want}`), 'bergson'); wake(); }; name(); l.append(o, i); return l; });
-      G.ask([[say_('why.stay'), G.tap(() => { G.kept = G.want; this.put(G, null); G.say(say_(`why.r${G.kept}`), 'bergson'); G.ask([[say_('why.next'), G.tap(() => this.sent(G))]]); }), 'btn']]);
+      G.stage = 2; G.z = 0; G.age = G.want = 2; G.had = new Set(); sound('glass'); const x = G.path[0][0]; G.say(say_('why.time', { x: () => t(`why.n.${x}`) }), 'question', .7);
+      this.put(G, () => { const l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('b'); l.className = 'span'; Object.assign(i, { type: 'range', min: 0, max: AGES - 1, step: 1, value: G.want }); const name = () => { o.textContent = t(`why.age${G.want}`); i.setAttribute('aria-valuetext', o.textContent); i.style.setProperty('--v', G.want / (AGES - 1)); }; i.setAttribute('aria-label', t('why.span')); i.oninput = () => { G.want = +i.value; name(); if (isStill()) G.age = G.want; sound('tick'); G.say(say_(`why.at${G.want}`), 'question'); wake(); }; name(); l.append(o, i); return l; });
+      G.ask([[say_('why.stay'), G.tap(() => { G.kept = G.want; this.put(G, null); G.say(say_(`why.r${G.kept}`), 'question'); G.ask([[say_('why.next'), G.tap(() => this.sent(G))]]); }), 'btn']]);
     },
     // somebody has already settled it, and here is the envelope
     sent(G) {
-      G.stage = 3; G.want = 2; G.beam = 1; this.call(G, 'leibniz'); sound('sun'); G.say(say_('why.sent'), 'leibniz', .7); const after = (k) => G.tap(() => { G.note = k; this.put(G, null); G.beam = k === 'take' ? 1 : 0; G.say(say_(`why.${k}.r`), 'leibniz'); sound(k === 'take' ? 'key' : 'fall'); G.ask([[say_('why.next'), G.tap(() => this.words(G))]]); });
-      G.ask([[say_('why.open'), G.tap(() => { G.sheet = Math.floor(Math.random() * 4); sound('key'); this.put(G, () => Object.assign(document.createElement('p'), { className: 'sent', textContent: t(`why.s${G.sheet}`) })); G.say(say_('why.opened'), 'leibniz'); G.ask(['take', 'back', 'mine'].map((k) => [say_(`why.${k}`), after(k)])); })], [say_('why.shut'), after('shut')]]);
+      G.stage = 3; G.want = 2; G.beam = 1; sound('sun'); G.say(say_('why.sent'), 'question', .7); const after = (k) => G.tap(() => { G.note = k; this.put(G, null); G.beam = k === 'take' ? 1 : 0; G.say(say_(`why.${k}.r`), 'question'); sound(k === 'take' ? 'key' : 'fall'); G.ask([[say_('why.next'), G.tap(() => this.words(G))]]); });
+      G.ask([[say_('why.open'), G.tap(() => { G.sheet = Math.floor(Math.random() * 4); G.open = 1; sound('key'); this.put(G, () => Object.assign(document.createElement('p'), { className: 'sent', textContent: t(`why.s${G.sheet}`) })); G.say(say_('why.opened'), 'question'); G.ask(['take', 'back', 'mine'].map((k) => [say_(`why.${k}`), after(k)])); })], [say_('why.shut'), after('shut')]]);
     },
     // and now the question itself: take one part of it away
     words(G) {
-      G.stage = 4; G.beam = 0; this.call(G, 'nietzsche'); G.say(say_('why.words'), 'nietzsche', .5); G.ask([]);
+      G.stage = 4; G.beam = 0; G.say(say_('why.words'), 'question', .5); G.ask([]);
       this.put(G, () => { const p = document.createElement('p'); p.className = 'whole'; for (const s of t('why.parts').split('|')) { const m = /^(\w+)=(.*)$/.exec(s); if (!m) { p.append(s); continue; } const b = Object.assign(document.createElement('button'), { type: 'button', textContent: m[2] }); b.setAttribute('aria-label', `${t('why.cut')}: ${m[2]}`); b.onclick = () => this.cut(G, m[1], b); p.append(b); } return p; });
     },
     cut(G, x, b) { if (G.gone) return; G.gone = x; b.classList.add('cut'); sound('fall'); const go = () => { G.gone = null; this.done(G, String(PART.indexOf(x) + 1), x); }; if (isStill()) go(); else setTimeout(() => { if (G.state === 'play') go(); else G.gone = null; }, 1100); },
     done(G, c, x) {
-      this.call(G, null); G.g.who[0] = +c; G.part = x; Object.assign(mine, { whyX: G.path[0][0], whyN: G.path.length, whyF: G.floor, whyAge: G.kept }); G.end(c, [[say_('why.write'), G.tap(() => { const f = $('#last'); f.scrollIntoView({ block: 'center', behavior: isStill() ? 'instant' : 'smooth' }); $('#answer').focus({ preventScroll: true }); }), 'btn']]); sound('sun');
+      G.g.who[0] = +c; G.part = x; Object.assign(mine, { whyX: G.path[0][0], whyN: G.path.length, whyF: G.floor, whyAge: G.kept }); G.end(c, [[say_('why.write'), G.tap(() => { const f = $('#last'); f.scrollIntoView({ block: 'center', behavior: isStill() ? 'instant' : 'smooth' }); $('#answer').focus({ preventScroll: true }); }), 'btn']]); sound('sun');
       this.put(G, () => { const p = document.createElement('div'); p.className = 'left'; p.append(Object.assign(document.createElement('p'), { className: 'whole', textContent: t(`why.left.${x}`) }), Object.assign(document.createElement('p'), { className: 'trace', textContent: t(`why.trace.${G.floor}`).replace('{x}', t(`why.n.${G.path[0][0]}`)).replace('{n}', G.path.length).replace('{a}', t(`why.age${G.kept}`)) })); return p; }); if (isStill()) G.g.who[1] = 1;
     },
-    step(G, dt) {
-      if (isStill()) { G.g.k[0] = G.z; G.age = G.want; G.g.k[3] = G.beam; }
-      const g = G.g, k = g.k, w = g.who; if (dt) { if (g.up !== G.next_) { w[2] -= dt * 2.2; if (w[2] <= 0) { w[2] = 0; g.up = G.next_; } } else if (g.up >= 0) w[2] = Math.min(1, w[2] + dt * 1.5); }
-      k[0] = Math.max(0, near(k[0], G.z, G.z ? 1.5 : 2.2, dt)); if (!G.z && k[0] < .002) k[0] = 0; if (G.stage === 1 && G.near && k[0] > .5) { G.z += dt * .02; } G.age = near(G.age, G.want, 2.4, dt); const at = G.stage ? G.age : 1.5 + .4 * Math.sin((G.t = (G.t || 0) + dt) * .3); k[1] = WHY_AGE(at); k[2] = WHY_STONE(at); k[3] = near(k[3], G.beam, 2.4, dt);
+    step(G, dt, W, H) {
+      // with motion off everything is simply where it is going
+      const g = G.g, k = g.k, w = g.who, m = g.more, go = (a, b, r) => (isStill() ? b : near(a, b, r, dt)), sky = G.stage === 2 || G.stage === 3, on = [G.stage === 2 ? 1 : 0, G.stage === 3 ? G.beam : 0, G.stage === 3 ? G.open : 0];
+      w[2] = go(w[2], G.stage ? 1 : 0, 1.6); w[3] = G.mouth; m[0] = G.age; for (let i = 0; i < 3; i++) m[i + 1] = go(m[i + 1], on[i], i ? 1.7 : 2.4); if (!m[6]) m.set(WHY_AT.mid(H > W), 4); WHY_AT[sky ? 'sky' : 'mid'](H > W).forEach((x, i) => { m[4 + i] = go(m[4 + i], x, 1.8); });
+      k[0] = Math.max(0, go(k[0], G.z, G.z ? 1.5 : 2.2)); if (!G.z && k[0] < .002) k[0] = 0; if (G.stage === 1 && G.near && k[0] > .5) { G.z += dt * .02; } G.age = go(G.age, G.want, 2.4); const at = G.stage ? G.age : 1.5 + .4 * Math.sin((G.t = (G.t || 0) + dt) * .3); k[1] = WHY_AGE(at); k[2] = WHY_STONE(at); k[3] = go(k[3], G.beam, 2.4);
       if (G.state === 'told') w[1] = Math.min(1, w[1] + dt / 3.2);
     },
     retext(G) { if (G.show) this.put(G, G.show); },
-    film: (G) => (G.state === 'told' ? .6 + .1 * (+G.code - 1) + .012 + .07 * G.g.who[1] : G.stage === 1 ? Math.min(.34, .02 + Math.max(0, G.g.k[0] - 1) / 24) : .36 + .235 * G.age / 4),
+    film: (G) => (G.state === 'told' ? .68 + .08 * (+G.code - 1) + .010 + .062 * G.g.who[1] : G.stage === 1 ? Math.min(.31, .05 + Math.max(0, G.g.k[0] - 1) / 26) : G.stage === 2 ? .33 + .22 * G.age / 4 : G.stage === 3 ? .567 + .045 * G.g.more[3] : G.stage === 4 ? .65 : .005),
   });
 
   /* ============ the demon: every answer again, and each "no" winds it tighter ============ */
@@ -248,7 +248,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     step(dt, W, H, me) { for (const G of all) G.step(dt, W, H, me); },
     film(id) { return all.find((G) => G.id === id)?.film() ?? null; },
     // no graphics card: whoever has the floor is drawn over the film
-    folk(id) { const G = all.find((x) => x.id === id), k = id === 'trial' ? G.g.k[0] : id === 'why' ? G.g.who[2] : 0; return k > .02 && G.g.up >= 0 ? [{ id: BENCH[G.g.up], x: S.tall ? .5 : .69, y: S.tall ? (id === 'why' ? .66 : .70) : .52, h: S.tall ? .36 : .56, here: k, say: G.mouth, blink: 0, turn: [S.mx * .2, 0], gain: 1, seed: G.g.up }] : []; },
+    folk(id) { if (id !== 'trial') return []; const G = all.find((x) => x.id === id); return G.g.up >= 0 && G.g.k[0] > .02 ? [{ id: BENCH[G.g.up], x: S.tall ? .5 : .69, y: S.tall ? .70 : .52, h: S.tall ? .36 : .56, here: G.g.k[0], say: G.mouth, blink: 0, turn: [S.mx * .2, 0], gain: 1, seed: G.g.up }] : []; },
     // the lamp goes with the hand even when the world is a film
     lamp() { const g = world.shadow, m = Math.min(innerWidth, S.vh || innerHeight); return g.who[2] ? null : { hand: [g.who[0] * 2 * m / innerWidth, g.who[1] * 2 * m / (S.vh || innerHeight)], gather: .34 + .5 * g.k[1], lit: g.k[1] * .4 }; },
     reset() { all.forEach((G) => G.reset()); }, retext() { all.forEach((G) => G.retext()); },

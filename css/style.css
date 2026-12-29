@@ -250,6 +250,7 @@ button.node{min-height:44px}button.node{text-decoration:underline;text-decoratio
 #clash{margin-top:9vh}#back,#clash ul{display:grid;gap:14px;font-size:clamp(19px,1.6vw,24px);line-height:1.45}
 .last{min-height:80svh;display:flex;flex-direction:column;justify-content:center;gap:20px;align-items:flex-start}.last label{font:200 clamp(40px,5vw,88px)/1 var(--head);text-wrap:balance}
 .last textarea{width:100%;padding:14px 4px;background:none;border:0;border-bottom:2px solid var(--text);font:300 27px/1.3 var(--head);resize:none;border-radius:0}
+.last textarea{transition:border-color .3s,box-shadow .3s,background .3s}.last textarea:focus{outline:2px solid transparent;border-bottom-color:var(--lit);background:linear-gradient(0deg,rgba(255,200,138,.13),transparent 70%);box-shadow:0 16px 26px -14px var(--lit)}
 .hello{min-height:62svh}.mail{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:26px;font-size:clamp(20px,2vw,28px)}.mail button{font-size:16px}
 .turn{min-height:95svh;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;align-items:flex-start;padding-bottom:16vh}.turn p:first-child{font:300 27px/1.3 var(--head)}
 footer{display:flex;flex-wrap:wrap;gap:6px 30px;justify-content:space-between;padding:0 0 26px;font-size:15px;color:var(--soft)}
