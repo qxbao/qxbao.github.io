@@ -1,0 +1,42 @@
+// 1887. Strike it and listen whether it is hollow. When it is gone, follow what held it up: each thread leads to the thread
+// before it. Lights go up them one after another. That one comes after another is all you will ever see.
+const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export default {
+  id: 'hammer',
+  assets: ['apollo', 'dionysus'],
+  cam(p, s) {
+    const d = S(.42, .62, p), a = -.06 + S(0, .4, p) * .12 + s.mx * .08 + S(.5, 1, p) * 1.9;
+    const r = 11.5 - S(0, .4, p) * 1.6;
+    const ro = [Math.sin(a) * r * (1 + d * .1), 3.4 - S(0, .4, p) * .4 + s.my * .3 - d * 8.6 - S(.62, 1, p) * 2.8, -Math.cos(a) * r * (1 + d * .1)];
+    return { ro, ta: [(s.tall ? 0 : -1.9 * (1 - d)), 3.3 - d * 9.2 - S(.62, 1, p) * 3, 0], f: s.tall ? .9 : 1.1, roll: d * .25 };
+  },
+  knobs: (p, s) => [Math.min(1, S(.1, .5, p) * .8 + (s.hits || 0) * .12), s.strike, s.hit?.[0] ?? .3, s.hit?.[1] ?? 3.1],
+  look: (p) => ({ bloom: .9, echo: .12 + .35 * S(.5, .7, p), expo: 1.05, warm: 0, trip: .12 + .7 * S(.5, .8, p) }),
+  dust: { a: 7, firm: 1, n: 1, size: .72, gain: 7 },
+  frag: `
+// causes: every fork folds into the one before it
+vec2 roots(vec3 p,out float gen){p.y=-p.y-.6;float s=1.7,best=1e3,by=0.;gen=0.;vec3 q=p/s;q.xz*=rot(.4);q.xz+=.16*vec2(sin(p.y*1.3+p.x),cos(p.y*1.1+p.z));
+  for(int i=0;i<8;i++){float f=float(i),L=2.3,k=clamp(q.y/L,0.,1.);q.x+=.16*sin(q.y*1.9+f*2.+uT*.3)*k;q.z+=.10*sin(q.y*2.7+f*3.-uT*.2)*k;
+    float e=length(vec3(q.x,q.y-k*L,q.z))*s;if(e<best){best=e;gen=f;by=f+k;}
+    q.y-=L;q.xz=abs(q.xz)-.05;q.xz*=rot(.78+.05*sin(uT*.2)+.13*f);q.xy*=rot(-.52);q.zy*=rot(-.20);q*=1.24;s/=1.24;}
+  return vec2(best,by);}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){
+  vec3 col=vec3(0);float dn=ss(1.,-4.,ro.y);
+  // above: a hall drawn by what the blow does to it
+  vec3 hp=vec3(uK.z,uK.w,-1.);float tw=rd.y<-.001?(-ro.y-.1)/rd.y*1.:1e3;
+  if(tw>0.&&tw<60.){vec3 p=ro+rd*tw;float r=length(p.xz);float up=1.-dn;float y=r*1.1-uT*.35+.25*n2(p.xz*.8);float wv=thr(abs(fract(y)-.5)/1.1,.014+.0024*tw);float sh=exp(-pow(r-(1.-uK.y)*16.,2.)*.5)*uK.y;
+    col+=(vec3(.30,.36,.85)*wv*.7*exp(-r*.10)+vec3(1.,.62,.36)*sh*(wv*2.+.12))*up*exp(-tw*.02);float a=atan(p.z,p.x);col+=vec3(1.,.40,.10)*uK.x*thr(sin(a*7.+n2(p.xz*.9)*5.+r*.3)*r*.14,.016+.002*tw)*exp(-r*.20)*up*1.1;}
+  {vec3 o_=ro-vec3(0,3.5,0);float b=dot(o_,rd);vec3 m=o_-rd*b;float r=length(m);col+=(1.-dn)*(vec3(.30,.26,.60)*.10*exp(-r*.35));                              // halo rings that never touch the idol
+    for(int i=0;i<4;i++){float f=float(i),R=3.6+f*.75+uK.y*.5*sin(f*2.+uT*20.);col+=(1.-dn)*hue(.60+f*.08)*thr(r-R,.010)*(.95-.15*f)*(.35+.65*pow(.5+.5*sin(atan(m.y,m.x+m.z)*(2.+f)+uT*(.3+.1*f)),3.))*(1.-uK.x*.6);}}
+  // the blow, as air
+  if(uK.y>.01){vec3 o_=ro-hp;float b=-dot(o_,rd);float r=length(o_+rd*b);float R=(1.-uK.y)*9.;col+=vec3(1.,.75,.5)*thr(r-R,.05+.05*(1.-uK.y))*uK.y*.8+vec3(1.3,.8,.4)*uK.y*uK.y*.05/(r*r+.05);}
+  // below: the network
+  if(uP>.30){float t=.5+dither()*.4,on=ss(.36,.56,uP);for(int i=0;i<int(74.*uQ)+26;i++){vec3 p=ro+rd*t;if(p.y<-.1){float g;vec2 d=roots(p,g);
+        float s=clamp(d.x*.45,.035,.8),w=.0006+.00008*t;float dep=sat(-p.y/15.);float x=fract(d.y*.5+uT*.34);float pu=exp(-x*13.);                     // up from the deepest, and a gap before the next
+        vec3 h=mix(vec3(1.,.36,.08),hue(.78+g*.06),dep*.9);col+=(h*(.40+.05*g)+mix(vec3(1.4,1.,.6),vec3(.6,1.5,1.4),dep)*pu*2.4)*w/(d.x*d.x+w)*s*on*exp(-t*.05)*6.5;
+        float nd=length(vec2(d.x,abs(fract(d.y+.5)-.5)*1.6));col+=h*on*s*.0022/(nd*nd+.004)*exp(-t*.05);t+=s;}
+      else t+=max(.3,(p.y+.1)*.8*(rd.y<0.?1.:.4));if(t>30.||(p.y>1.&&rd.y>0.))break;}
+    vec2 q=uv*1.5;col+=klu(q,ss(.6,1.,uP))*dn*.075*ss(.25,.9,length(uv));}
+  return vec4(col,60.);}
+`,
+};
