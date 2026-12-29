@@ -235,6 +235,8 @@ function tick(now) {
   const half = vh * HALF; let a = scenes[i], b = null, x = 0;
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   joined = !!b; pass(b ? scenes.indexOf(b) : i, y, b ? ease(clamp(x)) : 0, !!b, still);
+  if (engine && i === scenes.length - 1) engine.warm('lethe');
+  const over = S.over; if (over) { over.step(dt, vw, vh); b = null; card.style.visibility = 'hidden'; }
   const me = scenes[i], label = t('rail.age').replace('{y}', me.year).replace('{a}', me.age);
   if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(); document.body.style.setProperty('--lit', lit); tint = [1, 3, 5].map((i) => (parseInt(lit.slice(i, i + 2), 16) / 255) ** 2.2); }
   if (current !== i) { current = i; ahead(i); }
@@ -254,16 +256,18 @@ function tick(now) {
   if (planks.on) row(clock, document.body.style.getPropertyValue('--lit') || '#7fe0d0');
   // whoever was speaking stays behind in their own time
   if (b) for (const p of people) p.here *= x < .5 ? 1 - ease(clamp(x * 3.4)) : ease(clamp((x - .74) * 4));
+  if (over) people.splice(0, 9, ...over.people);
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   // where the words are now, for the world to go quiet there
   let q = 0; hush.fill(0); for (const c of hushed) { if (c.stage) { const r = c.stage.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) { c.on = 0; continue; } const e = c.el.getBoundingClientRect(); c.x = e.left; c.y = e.top + y; c.w = e.width; c.h = e.height; c.on += ((c.el.checkVisibility?.({ opacityProperty: true }) !== false && c.el.textContent.trim() ? 1 : 0) - c.on) * (1 - Math.exp(-dt * 5)); if (c.on < .02) continue; } const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = S.tall && c.end ? c.k * (c.el.id === 'back' || c.el.querySelector?.('#back') ? .55 : .86) : c.stage ? c.k * c.on : c.k; }
+  if (over) { hush.fill(0); const r = over.calm(); if (r) { calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], 0); hush[0] = .7; } }
   let drawn = true; if (b) { const k = clamp(Math.abs(x - .5) * 3 - .5); for (let n = 0; n < 4; n++) hush[n] *= k; }
-  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, plain: still || root.classList.contains('rewinding') });
-  const at_ = (z, s) => acts.film(z.id) ?? games.film(z.id) ?? told(z.id) ?? clamp(within(s, sy)); if (film) people.push(...games.folk(b && x > .5 ? b.id : a.id));
-  if (film) film.draw({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still, plain: still || root.classList.contains('rewinding') });
+  if (engine) drawn = engine.frame({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people, plain: still || root.classList.contains('rewinding') });
+  const at_ = (z, s) => acts.film(z.id) ?? games.film(z.id) ?? told(z.id) ?? clamp(within(s, sy)); if (film && !over) people.push(...games.folk(b && x > .5 ? b.id : a.id));
+  if (film) film.draw({ a: over ? 'lethe' : a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: over ? over.film : at_(a, a), pb: b ? at_(b, b) : 0, t: S.t, sun: b || over ? null : a.id === 'god' ? S.idol : a.id === 'shadow' ? games.lamp() : null, heat: a.id === 'shadow' ? [1, .5, .16] : S.sun, mx: S.mx, my: S.my, people, lit: document.body.style.getPropertyValue('--lit') || '#ffd27a', still, plain: still || root.classList.contains('rewinding') });
   if (engine?.stats.tired) { engine = null; plain(); }
   if (engine) canvasEl.classList.toggle('blind', !drawn);
-  running = !document.hidden && (!still || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
+  running = !document.hidden && (!still || over || !drawn || sy !== y || glideStep || people.some((f) => f.here > .02 && f.here < .98));
   if (running) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } });
@@ -314,6 +318,14 @@ function again() {
   scrollTo({ top: 0, behavior: 'instant' }); sy = 0;
 }
 $('#turn').onclick = () => rewind();
+// what the page can truthfully say it knows; and the only keys it ever wrote, because other pages may keep things at this address too
+let leaving = null; const came = new Date();
+$('#lethe').onclick = async () => {
+  letGo(); sound('choose'); const { createForget } = await import('./forget.js');
+  leaving ||= createForget({ t, S, sound, isStill, wake, warm: () => { engine?.warm('lethe'); engine?.meet('nietzsche'); }, wipe() { for (const k of Object.keys(mine)) delete mine[k]; round = 0; try { for (const k of ['answers', 'round', 'lang', 'still']) localStorage.removeItem(k); } catch { /* private window: there was nothing */ } },
+    facts() { const l = Object.keys(mine).length ? $$('#back li').map((x) => x.textContent.split(/(?<=[.?!])\s/)[0]) : [], w = mine.answer ? [t('forget.f.answer').replace('{x}', mine.answer.length > 60 ? `${mine.answer.slice(0, 58)}…` : mine.answer)] : []; return [...w, ...l.slice(0, 5 - w.length), t('forget.f.time').replace('{x}', came.toTimeString().slice(0, 5)), t('forget.f.lang')]; } });
+  leaving.start();
+};
 // every world again, last one first, slowly enough that none of them flashes
 function rewind() {
   letGo(); if (isStill() || !engine) return again();

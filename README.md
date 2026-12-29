@@ -29,6 +29,7 @@ npx serve .
 | `js/glass.js` | The speech panes, cut glass the renderer bends the world through, and the wrapper every button gets |
 | `js/acts.js`, `js/gl/idol.js` | The two acts: a god of sixteen faces that breaks under a held finger and becomes the visitor's own sun, and an eye that looks back for as long as nobody moves |
 | `js/games.js`, `js/lines-play.js` | The six that are played: a shadow that follows the lamp in your hand, a snake to bite in time, a trial by sixteen thinkers over your own answers, a letter to hold together with two hands, the closing question dug at through four layers, and a demon who asks for everything again and winds the page back |
+| `js/forget.js`, `js/scenes/lethe.js` | “Forget everything about me”, on the last screen: a tunnel, then the river Lethe, where a memory gets clearer each time you touch it and only goes when you leave it alone. Tearing the last note deletes the four keys this page keeps in the browser, and nothing else at this address. Loaded only when asked for. |
 
 ## Adding a world
 
