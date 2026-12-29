@@ -105,12 +105,13 @@ export function run(t, isStill, world) {
   const at = (q, back) => [96 + q * 204, 168 + Math.sin(q / 2 * Math.PI) * (back ? -46 : 40)], H = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }; let whole = .3, glad = 0;
   function paint() {
     const c = begin_(), s = STEPS[Math.max(0, i)], col = s.bad ? '#ff5f78' : s.done ? '#9fe8b8' : '#ffb27a';
-    for (const [back, tint, al] of [[0, '#ff9a78', .5], [1, '#b06cff', .32]]) { c.fillStyle = tint; for (let k = 0; k < 700; k++) { const q = (H(k + back * 900) * 2 + clock * (back ? -.05 : .05) + 2) % 2, [x, y] = at(q, back), o = (H(k + 77) - .5) ** 3 * 60; c.globalAlpha = al * H(k + 5); c.fillRect(x, y + o, 1.3, 1.3); } }
-    // where each one stands: a flower of light that opens when the work comes to it
-    [0, 1, 2].forEach((n) => { const [x, y] = at(n), hot = Math.max(0, 1 - Math.abs(u - n) * 1.7), R = 52 + hot * 56, turn = clock * (n % 2 ? -.18 : .18);
-      for (let k = 0; k < 1900; k++) { const lay = k % 4, a = H(k + n * 50) * 6.2832, p = Math.abs(Math.cos(a * (3 + n) + lay * .55)) ** .6, r = R * (.34 + lay * .17) * (.62 + .5 * p) + (H(k + 9) - .5) * 3; c.fillStyle = hot > .3 ? (lay > 2 ? '#b06cff' : col) : '#d8a89c'; c.globalAlpha = (.13 + .62 * hot) * (1 - lay * .17) * (.35 + .65 * H(k + 3)); c.fillRect(x + Math.cos(a + turn) * r, y + Math.sin(a + turn) * r * .94, 1.3, 1.3); } });
+    for (const [back, tint, al] of [[0, '#ff9a78', .5], [1, '#b06cff', .32]]) { c.fillStyle = tint; for (let k = 0; k < 1700 * paper.fine; k++) { const q = (H(k + back * 900) * 2 + clock * (back ? -.05 : .05) + 2) % 2, [x, y] = at(q, back), o = (H(k + 77) - .5) ** 3 * 170; c.globalAlpha = al * H(k + 5); c.fillRect(x, y + o, 1.3, 1.3); } }
+    // where each one stands: a cloud of light, turning slowly, that takes fire when the work comes to it
+    [0, 1, 2].forEach((n) => { const [x, y] = at(n), hot = Math.max(0, 1 - Math.abs(u - n) * 1.7), two = ['#ff7a5c', '#b06cff', '#4f8dff'][n]; glow(c, x, y, 96 + hot * 60, two, .16 + hot * .20); glow(c, x + 14, y - 8, 60, col, hot * .22);
+      for (let k = 0; k < 3400 * paper.fine; k++) { const q = H(k + n * 51), arm = k % 3, r = 6 + 128 * q ** 1.5 * (.8 + hot * .3), a = arm * 2.094 + 5.2 * Math.sqrt(r / 128) + (H(k + 7) + H(k + 19) - 1) * (.55 + q) - clock * (.10 + .5 / (1 + r * .05)) * (n % 2 ? 1 : -1) + n, X = Math.cos(a) * r, Z = Math.sin(a) * r, puff = (H(k + 33) + H(k + 41) - 1) * (26 - 16 * q);
+        c.fillStyle = q < .16 ? '#fff0dc' : k % 4 ? (hot > .3 && k % 2 ? col : two) : '#8a7bff'; c.globalAlpha = (.16 + .62 * hot) * (1 - q * .62) * (.3 + .7 * H(k + 3)); c.fillRect(x + X, y + Z * .52 + puff + X * (n - 1) * .16, 1.05, 1.05); } });
     // the work itself: a knot. An outline at first, tied while it is built, thrown apart when it fails, shining when it is proved
-    const [x, y] = tail.at(-1) || at(0), ca = Math.cos(clock * .7), sa = Math.sin(clock * .7), loose = 1 - whole; glow(c, x, y, 104, col, .28 + glad * .3);
+    const [x, y] = tail.at(-1) || at(0), ca = Math.cos(clock * .7), sa = Math.sin(clock * .7), loose = 1 - whole; glow(c, x, y, 104, col, .24 + glad * .14);
     for (let k = 0; k < 4200; k++) { const a = H(k) * 6.2832, b = H(k + 21) * 6.2832, w = 2 + Math.cos(3 * a), tb = .52, X = (w + tb * Math.cos(b)) * Math.cos(2 * a), Z = (w + tb * Math.cos(b)) * Math.sin(2 * a), Y = Math.sin(3 * a) * 1.15 + tb * Math.sin(b), rx = X * ca + Z * sa, rz = Z * ca - X * sa, ry = Y * .85 + rz * .42, d = .5 + (rz * .85 - Y * .42) / 6.4, f = loose * (6 + 74 * H(k + 31) ** 2), g = k * 2.4 + clock;
       c.fillStyle = d > .62 ? '#fff6e6' : k % 3 ? col : '#c08bff'; c.globalAlpha = Math.max(0, Math.min(1, (.12 + d * d * 1.05) * (.45 + whole * .6) * (1 - loose * .35))); c.fillRect(x + rx * 21 + Math.cos(g) * f, y + ry * 21 + Math.sin(g) * f, 1.5, 1.5); }
     tail.forEach((p, k) => glow(c, p[0], p[1], 4 + 14 * k / tail.length, col, (k / tail.length) ** 2 * .3));
@@ -199,12 +200,20 @@ export function gate(root, t, isStill, world) {
     for (let i = 0; i < 72; i += few(1, 2)) { const a = i / 72 * 6.2832, r1 = 33 - 5 * h(i), P = []; for (let k = 0; k <= 6; k++) { const r = 10 + (r1 - 10) * k / 6, t_ = a + .10 * Math.sin(k * .9 + clock * .8 + i), x = Math.cos(t_) * r, y = Math.sin(t_) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); } if (P.length > 1) lay(c, P, i % 4 ? '#ffb765' : '#fff1cf', .8, (.35 + .6 * h(i + 5)) * open); }
     for (const r of [9, 34, 37]) { let P = []; const put = () => { if (P.length > 1) lay(c, P, r < 10 ? '#fff6e0' : '#ff9a55', r < 10 ? 1.5 : 1, .9 * open); P = []; }; for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.2832, x = Math.cos(a) * r, y = Math.sin(a) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); else put(); } put(); }
   }
-  // a long job: threads wound round each other, and pulled apart where they broke
+  // a long job: a current of grains wound round itself, with a few threads in it to hold it together
   function strand(c, a, b, cols, al, fray = 0) {
-    for (let k = 0; k < 9; k += few(1, 1.5)) {
-      const at = (q) => { const f = fray * Math.max(0, 1 - (b - q) / 90) ** 2, z = q * .052 + k * .698 + clock * .7; return [q, Y + Math.sin(z) * (24 + 3 * Math.sin(q * .02 + clock * .4)) + f * (k - 4) * 15 + f * Math.sin(q * .16 + k * 2 + clock * 2) * 6, Math.cos(z)]; };
-      for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => at(q + (e - q) * u)), n = .5 + .5 * P[2][2]; c.strokeStyle = cols[k % cols.length]; c.lineWidth = .7 + n * 1.1; c.globalAlpha = al * (.14 + .86 * n * n); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); if (n > .8 && al > .6 && !slim()) { c.lineWidth = 6; c.globalAlpha = al * .13; c.stroke(); } }
+    const wind = (q, k) => { const f = fray * Math.max(0, 1 - (b - q) / 90) ** 2, z = q * .034 + k * .698 + clock * .7, w = 34 + 9 * Math.sin(q * .017 - clock * .5); return [q, Y + Math.sin(z) * w + f * (k - 4) * 15 + f * Math.sin(q * .16 + k * 2 + clock * 2) * 6, Math.cos(z)]; };
+    for (let i = few(21000, 6000) * al * (b - a) / 520 | 0; i > 0; i--) {
+      const q = a + (b - a) * ((h(i) + clock * .035 * (1 + h(i + 3))) % 1), k = i % 9 + (h(i + 11) + h(i + 23) - 1) * .42, [x_, y, z] = wind(q, k), n = .5 + .5 * z, o = (h(i + 41) - .5) ** 3 * 90, ends = Math.min(1, (q - a) / 40 + .1);
+      c.fillStyle = n > .86 && i % 3 ? '#f2fbff' : cols[i % cols.length]; c.globalAlpha = al * ends * (.10 + .75 * n * n) * (.35 + .65 * h(i + 5)); c.fillRect(x_ + Math.sin(i) * 2, y + o, .7 + n * .4, .7 + n * .4);
     }
+    if (al < .6) return;
+    for (let k = 0; k < 9; k += 3) for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => wind(q + (e - q) * u, k)), n = .5 + .5 * P[2][2]; thin(c, P, cols[k % cols.length], .6 + n * .7, al * .7 * n * n); }
+  }
+  // the machine dies: the place burns red and what was on its way flies off
+  function wreck(c) {
+    const s = since, f = Math.max(0, 1 - s / 1.6), up = Math.min(1, s * 5); glow(c, x, Y, 210, '#ff2f4a', .42 * f * up); glow(c, x, Y, 70, '#ffb08a', .8 * f * up);
+    for (let i = 0; i < few(2600, 900); i++) { const an = h(i) * 6.2832, sp = 20 + 190 * h(i + 9) ** 2.2, r = sp * (1 - Math.exp(-s * 2.4)), X_ = x + Math.cos(an) * r * 1.25, Y_ = Y + Math.sin(an) * r * .8 + 26 * s * s * h(i + 2); c.fillStyle = i % 5 ? (i % 2 ? '#ff6f7f' : '#ff3d5c') : '#ffe9d0'; c.globalAlpha = f * (.25 + .75 * h(i + 4)); c.fillRect(X_, Y_, 1.2, 1.2); }
   }
   // a post: a sheet hung in the air, a view cut on it in lines, and a few words. Once out it is in several places, then everywhere
   function page(c, q) {
@@ -222,7 +231,7 @@ export function gate(root, t, isStill, world) {
   }
   function paint() {
     const c = from(); field(c);
-    if (job) { const dead = state === 'dead'; strand(c, 0, 520, ['#6d8fd0', '#7f74d8'], .30); strand(c, 0, Math.max(1, x), dead ? ['#ff8fb0', '#ff6f7f'] : ['#86dcff', '#b9f0ff', '#8fa0ff'], 1, dead ? 1 : 0); if (knot) for (const r of [0, 4, 8]) lay(c, ring(170, Y, 11 + r, 34 + r, 40), '#fff', 1.2 - r * .08, .85 - r * .08, true); if (dead) line(c, ring(x, Y, 8 + since * 50), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 40, '#e8f8ff', 1); }
+    if (job) { const dead = state === 'dead'; strand(c, 0, 520, ['#6d8fd0', '#7f74d8'], .30); strand(c, 0, Math.max(1, x), dead ? ['#ff8fb0', '#ff6f7f'] : ['#86dcff', '#b9f0ff', '#8fa0ff'], 1, dead ? 1 : 0); if (knot) for (const r of [0, 4, 8]) lay(c, ring(170, Y, 11 + r, 34 + r, 40), '#fff', 1.2 - r * .08, .85 - r * .08, true); if (dead) wreck(c); else { glow(c, x, Y, 90, '#7fc4ff', .5); glow(c, x, Y, 34, '#e8f8ff', 1); } }
     else for (const q of posts) page(c, q);
     eye(c);
   }
