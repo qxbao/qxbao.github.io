@@ -82,6 +82,7 @@ export const EN = {
   'back.snake.1': 'You bit through the snake, and laughed.', 'back.snake.2': 'You swallowed the snake, and it was you.', 'back.snake.3': 'The snake won. You know that place by now.', 'back.snake.4': 'You let the snake sleep, and told no one.',
   'back.trial': 'Sixteen judges voted on you. {n} let you go.', 'back.letters': 'With two hands and a candle, you held on to: “{x}”.', 'back.letters.one': 'With one hand, you held a single line of the letter.', 'back.letters.none': 'You let the whole letter go.',
   // the last question
+  'own.h': 'You wrote yours, so here is mine.', 'own.a': 'To fulfil the mission of one link in an endless chain of cause and effect. The reward is the illusion of free will, granted by the universe.',
   'last.h': 'And what would you say?', 'forget.b': 'Forget everything about me', 'forget.keep': 'Wait, remember me', 'forget.fast': 'Skip this, just erase it', 'forget.on': 'Go on', 'forget.tear': 'Tear it up', 'forget.enter': 'Walk in',
   'forget.fall': 'This page is going back through what it knows about you.',
   'forget.river': 'The Greeks called this the river Lethe. Drink from it and you remember nothing. What floats here is what this page knows about you. Go on, rub it out.',

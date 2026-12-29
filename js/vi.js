@@ -353,6 +353,7 @@ export default {
   'back.snake.1': 'Bạn cắn đứt con rắn, rồi bật cười.', 'back.snake.2': 'Bạn nuốt con rắn, và hoá ra nó là bạn.', 'back.snake.3': 'Con rắn thắng. Chỗ ấy bạn cũng quen rồi.', 'back.snake.4': 'Bạn để con rắn ngủ yên, và không kể với ai.',
   'back.trial': 'Mười sáu vị bồi thẩm đã bỏ phiếu về bạn. {n} vị tha cho bạn.', 'back.letters': 'Với hai bàn tay và một ngọn nến, điều bạn giữ được là: “{x}”.', 'back.letters.one': 'Trong cả lá thư, bạn chỉ giữ một dòng.', 'back.letters.none': 'Bạn đã để cả lá thư trôi đi.',
   // câu hỏi cuối cùng
+  'own.h': 'Bạn đã viết câu của bạn, nên đây là câu của tôi.', 'own.a': 'Để hoàn thành sứ mệnh của một mắt xích trong chuỗi nhân quả vô tận, và phần thưởng là ảo tưởng tự do ý chí do vũ trụ trao tặng.',
   'last.h': 'Còn bạn, bạn trả lời thế nào?', 'forget.b': 'Hãy quên hết về tôi', 'forget.keep': 'Khoan, đừng quên tôi', 'forget.fast': 'Bỏ qua, xoá luôn', 'forget.on': 'Nghe tiếp', 'forget.tear': 'Xé tờ giấy', 'forget.enter': 'Bước vào',
   'forget.fall': 'Trang này đang lần lại những gì nó biết về bạn.',
   'forget.river': 'Đây là Lethe. Người Hy Lạp xưa tin rằng ai uống nước dòng này thì không còn nhớ gì nữa. Những dòng chữ đang nổi kia là điều trang này biết về bạn. Bạn thử xoá đi xem.',

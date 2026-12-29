@@ -113,7 +113,9 @@ $$('.keys button').forEach((b) => { b.onclick = () => press(+b.dataset.k); });
 $('.keys').onkeydown = (e) => { const v = { ArrowLeft: 0, ArrowRight: 1 }[e.key]; if (v != null) { e.preventDefault(); press(v); } };
 
 $('#answer').value = mine.answer || '';
-$('#last').onsubmit = (e) => { e.preventDefault(); mine.answer = $('#answer').value.trim(); save(mine); readBack(); const b = label($('#last button')); b.textContent = t('last.kept'); sound('choose'); setTimeout(() => { b.textContent = t('last.keep'); }, 3200); };
+// whoever made this page answers too, but only after the visitor has
+const own = $('.own > div'); own.hidden = !mine.answer;
+$('#last').onsubmit = (e) => { e.preventDefault(); mine.answer = $('#answer').value.trim(); save(mine); if (own.hidden === !!mine.answer) own.hidden = !mine.answer; if (mine.answer) own.scrollIntoView({ block: 'nearest', behavior: isStill() ? 'instant' : 'smooth' }); readBack(); const b = label($('#last button')); b.textContent = t('last.kept'); sound('choose'); setTimeout(() => { b.textContent = t('last.keep'); }, 3200); };
 
 /* ---------- demos ---------- */
 const nudge = (v) => { S.act = Math.min(1, (S.act || 0) + v); wake(); };
