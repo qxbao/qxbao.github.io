@@ -12,7 +12,7 @@ export default {
   },
   // each agent on the page sends the camera to where that agent stands
   knobs: (p, s) => { const w = s.godw || 0; return [S(.3, .75, p) * (1 - w) + (s.god || 0) * w, 0, 0, 0]; },
-  look: (p) => ({ bloom: .9, echo: .12 + .55 * S(.35, .65, p), expo: 1.05, warm: 0, trip: .1 + 1.1 * S(.4, .7, p) }),
+  look: (p) => ({ bloom: .9, echo: .12 + .20 * S(.35, .65, p), expo: 1.05, warm: 0, trip: .1 + .75 * S(.4, .7, p) }),
   dust: { a: 3, firm: 1, n: 1, size: .72, gain: 5.5, stir: (p, s) => S(.62, .95, p) * (1 - (s.godw || 0)) },
   frag: `
 // calm: gold and lapis, ruled lines. drunk: crimson and violet, nothing straight

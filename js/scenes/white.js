@@ -5,7 +5,7 @@ export default {
   id: 'white', folk: ['sit', 'run'],
   cam(p, s) {
     const m = S(.42, .6, p);
-    return { ro: [s.mx * .3, s.my * .2 + .1, S(0, .4, p) * 1.2 - m * 1.2], ta: [s.mx * .1 - (s.tall ? 0 : 1.1 * m), s.tall ? 1.2 * m : .1 * m, 8], f: s.tall ? .72 : .92, roll: S(.92, 1, p) * .5 };
+    return { ro: [s.mx * .3, s.my * .2 + .1, S(0, .4, p) * 1.2 - m * 1.2], ta: [s.mx * .1 - (s.tall ? 0 : 1.1 * m), s.tall ? 1.2 * m - 3.7 * (1 - m) : .1 * m, 8], f: s.tall ? .72 : .92, roll: S(.92, 1, p) * .5 };
   },
   knobs: (p) => [S(.40, .52, p), S(.5, .85, p), 0, 0],
   look: (p) => ({ bloom: .85, echo: .1 + .35 * S(.5, .8, p), expo: 1, warm: 0, trip: .05 + .6 * S(.5, .85, p) }),
@@ -25,7 +25,7 @@ vec3 wheel(vec2 q,float w){vec3 c=vec3(0);float r=length(q),th=atan(q.y,q.x);
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   vec3 col=vec3(0);float m=uK.x;
   // the room: one window, and what comes through it
-  if(m<1.){float k=1.-m;float t=(12.-ro.z)/max(rd.z,.05);vec2 q=(ro+rd*t).xy-vec2(4.3,1.1);vec2 a=abs(q);float d=max(a.x-1.25,a.y-1.9);float w=.022;float in_=ss(.02,-.02,d);
+  if(m<.6){float k=ss(.6,.0,m);float t=(12.-ro.z)/max(rd.z,.05);vec2 q=(ro+rd*t).xy-vec2(4.3,1.1);vec2 a=abs(q);float d=max(a.x-1.25,a.y-1.9);float w=.022;float in_=ss(.02,-.02,d);
     float sky=.5+.5*n2(vec2(q.x*.8+uT*.03,q.y*.5));col+=k*(vec3(.55,.62,.78)*in_*(.20+.22*sky)+vec3(.85,.90,1.)*(thr(d,w)*.9+in_*(thr(q.x,w)+thr(q.y-.5,w))*.55));
     // curtain, breathing
     float cx=q.x+1.25+.25*sin(q.y*1.1+uT*.5);col+=k*vec3(.55,.6,.75)*thr(abs(fract(q.x*5.+.5*sin(q.y*1.3+uT*.6))-.5)/5.,w*.6)*step(a.y,2.05)*ss(.9,.0,abs(cx-.2))*.35;

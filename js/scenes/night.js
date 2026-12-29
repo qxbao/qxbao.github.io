@@ -118,7 +118,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.40):vec2(.335,.02),R=UP?v
   return vec4(c,60.);}`, {
   // the sixteen sit there in person; whoever speaks comes down into the middle
   cast(p, s) { const g = s.game?.trial, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, up = g?.up ?? -1, k = g?.k[0] || 0, t = s.t; return COURT.map((id, i) => { const [x, y] = seat(i, tall), me = i === up ? k : 0, v = g?.more?.[i] || 0, X = x + ((tall ? 0 : .335) - x) * me, Y = y + ((tall ? .43 : .03) - y) * me;
-    return { id, x: .5 + X * kx, y: .5 + Y * ky, h: (tall ? .150 : .185) * ky * (1 + me * 2.1), here: .97, say: me > .5 ? g.say || 0 : 0, blink: me > .5 ? g.blink || 0 : Math.max(0, Math.sin(t * .9 + i * 2.3) - .985) * 60, turn: [(tall ? -x : .335 - x) * .7 * (1 - me) + .08 * Math.sin(t * .4 + i), .05 * Math.sin(t * .5 + i * 2)], gain: ((tall ? .82 : .66) + (tall ? .18 : .34) * Math.max(me, Math.abs(v))) * (1 - k * .55 * (1 - me)), seed: i * 5 }; }); },
+    return { id, x: .5 + X * kx, y: .5 + Y * ky, h: (tall ? .165 : .185) * ky * (1 + me * 2.1), here: .97, say: me > .5 ? g.say || 0 : 0, blink: me > .5 ? g.blink || 0 : Math.max(0, Math.sin(t * .9 + i * 2.3) - .985) * 60, turn: [(tall ? -x : .335 - x) * .7 * (1 - me) + .08 * Math.sin(t * .4 + i), .05 * Math.sin(t * .5 + i * 2)], gain: ((tall ? 1.05 : .66) + (tall ? .10 : .34) * Math.max(me, Math.abs(v))) * (1 - k * .55 * (1 - me)), seed: i * 5 }; }); },
 });
 
 /* ---- 1889. An arcade in Turin at night, a candle at the end of it, and handwriting for weather. uK: how far reason has gone, the candle, how far the end has gone, lines held. uWho.x: how it was signed ---- */
@@ -141,10 +141,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,.02);float m
     // someone has a light on in there, or it is the same light
     c+=amb*ss(.03,-.25,a1)*(.05+.35*lit*n2(vec2(k*7.+uT*.05,ar*8.)))*fog*cz;}
   else{c=hue(.66+q.y*.4)*thr(abs(fract(r*8.-uT*.05+n2(q*3.))-.5),.05)*.16*exp(-r*1.2);}
+  // where stone meets stone the light gives out, so no edge is cut
+  if(floor_)c*=ss(1.,.72,abs(q.x*z/W));else if(hg<1.02)c*=ss(.0,.22,hg+h0);
   // what is too near to be a wall is only dark, with writing on it
   if(!floor_)c*=ss(.62,1.35,z);
   // handwriting: over the roofs at first, later over everything
-  {bool sky=!floor_&&hg>=1.02;float mk=sky?1.:max(m*.85,ss(1.3,.7,z)*.42);vec2 s=vec2(uv.x,uv.y);s+=m*.10*(vec2(n2(s*3.+uT*.1),n2(s*3.+4.-uT*.1))-.5);s.y+=uT*.012*(1.+3.*m);for(int i=0;i<2;i++){float k=float(i),sc=14.-5.*k;float d=hand(s*vec2(sc*.9,sc)+k*31.,uT*.35);vec3 ink=mix(vec3(.72,.82,1.),hue(.1+k*.3+s.y*.3+uT*.02),.25+.6*m);c+=ink*thr(d,.026)*(.62-.20*k)*mk*(.4+.6*n2(s*4.+uT*.1));}}
+  {float mk=mix(max(m*.85,ss(1.3,.7,z)*.42),1.,floor_?0.:ss(.80,1.35,hg));vec2 s=vec2(uv.x,uv.y);s+=m*.10*(vec2(n2(s*3.+uT*.1),n2(s*3.+4.-uT*.1))-.5);s.y+=uT*.012*(1.+3.*m);for(int i=0;i<2;i++){float k=float(i),sc=14.-5.*k;float d=hand(s*vec2(sc*.9,sc)+k*31.,uT*.35);vec3 ink=mix(vec3(.72,.82,1.),hue(.1+k*.3+s.y*.3+uT*.02),.25+.6*m);c+=ink*thr(d,.026)*(.62-.20*k)*mk*(.4+.6*n2(s*4.+uT*.1));}}
   // the candle
   {vec2 f=q-vec2(.004*sin(uT*3.)*(1.-m),.012);float fl=uK.y*(.94+.06*sin(uT*9.)*sin(uT*4.3));float w=.013*fl*ss(-.030,.0,f.y)*ss(.075*fl,.0,f.y);c+=vec3(1.,.90,.66)*ss(w,w*.3,abs(f.x))*step(1e-4,w)*1.8;c+=amb*(.0042*fl/(dot(f,f)+.0030))+amb*thr(length(f)-.085-.01*sin(uT),.0014)*fl*.6+amb*thr(length(f)-.13,.0010)*fl*.35;}
   // and at the end only what was written
@@ -168,8 +170,9 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=
   // a web across it, in moonlight
   {float w=a*13.,wf=abs(fract(w+.03*sin(lr*3.+uT*.3))-.5),sa=(fract(w)-.5);float arc=abs(fract(-lr*3.1+sa*sa*1.5+uT*.0)-.5);float g=ss(.03,.12,r)*(.55+.45*n2(p*5.+uT*.1));c+=moon*(thr(wf,.012)*.20+thr(arc,.020)*.17)*g*(1.-e*.8);
     // the spider
-    vec2 s=p-vec2(.20*cos(uT*.13)+.02*sin(uT*2.1),.17*sin(uT*.17));s=rot(uT*.13)*s*1.25;float b=min(length(s*vec2(1.,.8))-.0085,length(s-vec2(0.,.013))-.005);float sg=9.;for(int i=0;i<4;i++){float j=float(i),an=.45+j*.55+.12*sin(uT*4.+j*2.);vec2 kn=vec2(sin(an),cos(an))*.020,ft=kn*1.75+vec2(.004,-.010);vec2 S=vec2(abs(s.x),s.y);vec2 A=S,B=kn;sg=min(sg,length(A-B*sat(dot(A,B)/dot(B,B))));A=S-kn;B=ft-kn;sg=min(sg,length(A-B*sat(dot(A,B)/dot(B,B))));}
-    float bd=min(b,sg-.0009);c*=mix(1.,ss(-.001,.004,bd),1.-e);c+=moon*thr(bd,.0011)*.65*(1.-e);}
+    vec2 s=p-vec2(.20*cos(uT*.13)+.02*sin(uT*2.1),.17*sin(uT*.17));s=rot(uT*.13)*s*.80;float ab=length(s*vec2(1.,.74)-vec2(0.,.011))-.0088,th=length(s+vec2(0.,.006))-.0042,sg=9.;vec2 S=vec2(abs(s.x),s.y+.005);
+    for(int i=0;i<4;i++){float j=float(i),an=.55+j*.62+.07*sin(uT*3.+j*2.1+step(0.,s.x)*1.7),l=(j==0.||j==3.)?1.25:.95;vec2 dr=vec2(sin(an),-cos(an)),kn=dr*.021*l+vec2(0.,.004),ft=dr*.050*l+vec2(-.002,0.);sg=min(sg,length(S-kn*sat(dot(S,kn)/dot(kn,kn))));vec2 A=S-kn,B=ft-kn;sg=min(sg,length(A-B*sat(dot(A,B)/dot(B,B))));}
+    float bd=min(ab,th);c*=mix(1.,ss(-.001,.005,bd),1.-e);c+=(1.-e)*(moon*(thr(bd,.0009)*.95+thr(sg,.00065)*.75)+mix(gold,moon,.4)*step(ab,0.)*thr(abs(fract(length(s*vec2(1.,.74)-vec2(0.,.004))*330.)-.5),.16)*.55);}
   // the bottom
   float hole=.05+.20*uWho.x;c*=mix(ss(hole*.4,hole*1.7,r),1.,e);c+=e*gold*(.012/(r*r+.012)+1.2*pow(n2(p/r*8.+uT*.12),4.)*exp(-r*2.));c+=gold*uK.z*.0040/(r*r+.012);
   return vec4(c,60.);}`, {
