@@ -162,24 +162,27 @@ uniform sampler2D uMem;uniform float uMemN;
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=uv-C+uM*.02;float r=length(p)+1e-4,e=uK.w;vec3 moon=vec3(.74,.84,1.),gold=vec3(1.,.74,.36);
   // everything that happened lies on one ribbon, and the ribbon winds into its own beginning
   float lr=log(r),tw=uK.y,a=atan(p.y,p.x)/6.28318+.5,kk=1.05+.75*tw,wb=.05*sin(a*12.566+uT*.23)+.035*sin(a*18.85-uT*.17+lr*2.);float z=-lr*kk+a+wb+uK.x*.22,id=floor(z),f=z-id,L=(id-a)*6.+uK.x*.35;vec3 c=vec3(0);
-  float n0=floor(L),lf=L-n0,h0=h2(vec2(mod(n0,97.),3.)),h9=h2(vec2(mod(n0+1.,97.),3.));vec3 im=vec3(0);float dep=ss(.02,.36,r);
-  if(uMemN>.5){vec2 t=vec2(lf,1.-f);t+=.02*vec2(sin(f*7.+uT*.6),cos(lf*8.-uT*.5));vec2 t0=clamp(vec2(.16+t.x*.62,.1+t.y*.8),.02,.98),t9=clamp(vec2(.16+(t.x-1.)*.62+.0,.1+t.y*.8),.02,.98);float m0=mod(n0*5.+floor(h0*2.),uMemN),m9=mod((n0+1.)*5.+floor(h9*2.),uMemN);
-    vec3 i0=texture(uMem,(vec2(mod(m0,4.),floor(m0/4.))+t0)/vec2(4.,3.)).rgb,i9=texture(uMem,(vec2(mod(m9,4.),floor(m9/4.))+t9)/vec2(4.,3.)).rgb;im=mix(i0,i9,ss(.50,1.,lf+.30*(n2(vec2(L*3.,f*5.))-.5)));im=im*im*1.7;im/=1.+1.9*dot(im,vec3(.33));}
-  // cut in lines that run the way the ribbon runs, so that one picture flows into the next
-  float Lm=dot(im,vec3(.3,.5,.2)),run=f*19.+.55*n2(vec2(L*2.2,f*4.))+.5*sin(L*1.3),cu=ss(.0,.42,sqrt(Lm)*1.35-abs(fract(run)-.5)*.72);float sd=ss(.0,.10,f)*ss(1.,.90,f),sh=.30+.70*pow(sin(3.14159*f),.7);
-  vec3 ton=mix(mix(vec3(.30,.34,.95),moon,sat(Lm*2.5)),mix(vec3(.95,.34,.16),gold,sat(Lm*2.5)),sat(e+.35*sin(L*.5)*(1.-e)*.6));
-  c+=(mix(im,ton*Lm*1.9,.62)*mix(.35,1.5,cu)+ton*thr(abs(fract(run)-.5),.055)*.10)*sd*sh*dep*(1.+.25*e)*mix(1.,.55,ss(.55,1.2,r));
+  float dep=ss(.02,.30,r),sd=ss(.0,.09,f)*ss(1.,.91,f);
+  // what is on it is never a picture, only the grain that pictures leave: veins that part round knots, and in some of the knots something looks back
+  vec2 q=vec2(L*.62,f*1.5);vec2 w1=vec2(n2(q*1.7+uT*.05),n2(q*1.7+9.-uT*.04))-.5;float h=0.,kn=0.,kq=0.;
+  for(int j=0;j<2;j++){float g=float(j),cell=L*(.55+.31*g)+g*3.7,ci=floor(cell),rn=h1(mod(ci,89.)+g*41.);vec2 o=vec2((fract(cell)-.5-.3*(rn-.5))/(.55+.31*g),(f-.34-.32*fract(rn*7.))*1.45);float R=length(o*vec2(1.,1.+.5*rn)+.10*w1),sz=.16+.34*fract(rn*13.),wi=ss(.5,.26,abs(fract(cell)-.5));h+=(rn-.35)*1.5*exp(-R*R/(sz*sz))*wi;float K=ss(sz,.0,R)*step(.42,rn)*wi;if(K>kn){kn=K;kq=R/sz;}}
+  h+=fbm2(q*vec2(1.2,1.6)+w1*1.3)*1.15+f*.55;float run=h*13.,li=abs(fract(run)-.5),fine=abs(fract(run*4.)-.5),lum=.30+.70*n2(vec2(L*.9-uT*.12,h*3.));
+  float hu=L*.055+h*.22+uT*.012;vec3 ton=mix(mix(hue(.56+hu*.55)*vec3(.62,.60,1.15),moon,.25),mix(hue(.02+hu*.30)*vec3(1.2,.80,.45),gold,.45),sat(e+.55*sin(L*.31+uT*.05)*(1.-e)*.5));
+  // colour is all that is left of the places themselves
+  if(uMemN>.5){vec3 mc=texture(uMem,(vec2(0.)+vec2(.3+.4*n2(vec2(L,1.)),.3+.4*n2(vec2(f*2.,L))))/vec2(4.,3.)).rgb;ton=mix(ton,ton*.55+mc/(.25+dot(mc,vec3(.33)))*.42,.45);}
+  c+=ton*(thr(li,.055+.11*lum*lum)*(.18+1.05*lum*lum)+thr(fine,.10)*.16*lum)*sd*dep*mix(1.,.62,ss(.5,1.2,r));
+  {float ir=thr(kq-.52,.05)*.8+thr(kq-.30,.05)+ss(.52,.34,kq)*ss(.28,.32,kq)*pow(n2(vec2(h*40.,kq*3.+L*30.)),2.)*2.2;c=mix(c,c*ss(.0,.30,kq),ss(.0,.5,kn));c+=mix(ton,gold,.45)*ir*step(.001,kn)*.8*sd*dep*(.5+.5*sin(L*2.+uT*.3));}
   // its two edges are plaited, and a light runs along them towards the middle
   float ew=min(f,1.-f)/kk*r;for(int j=0;j<3;j++){float g=float(j),an=L*9.+g*2.094+uT*.9,go=pow(.5+.5*cos(L*1.57-uT*.8+g),10.);c+=mix(moon,gold,.35+.65*max(uK.z,e))*thr(ew-.0045-.0032*sin(an),.0011)*(.42+.38*cos(an)+1.1*go)*dep*(1.+uK.z*1.2);}
   c+=mix(moon,gold,e)*exp(-ew*70.)*.09*dep;
   // moonlight, and one spider in it, on a thread
-  {float hx=UP?-.27:-.30,sy=.10+.035*sin(uT*.31);vec2 s=p-vec2(hx+.012*sin(uT*.43),sy);float th=thr(s.x-.002*sin(p.y*20.+uT),.0007)*step(0.,s.y);vec2 q=s*1.15;float ab=length(q*vec2(1.,.72)-vec2(0.,.010))-.0100,hd=length(q+vec2(0.,.009))-.0050,sg=9.;vec2 S=vec2(abs(q.x),q.y+.006);
+  {float hx=UP?-.27:-.30,sy=.10+.035*sin(uT*.31);vec2 s=p-vec2(hx+.012*sin(uT*.43),sy);float th=thr(s.x-.002*sin(p.y*20.+uT),.0007)*step(0.,s.y);vec2 q=s*1.7;float ab=length(q*vec2(1.,.72)-vec2(0.,.010))-.0100,hd=length(q+vec2(0.,.009))-.0050,sg=9.;vec2 S=vec2(abs(q.x),q.y+.006);
     for(int i=0;i<4;i++){float j=float(i),up=1.-j*.62,l=.026+.004*abs(j-1.5);vec2 kn=vec2(l*.80,l*(.55+up*.75)+.003*sin(uT*1.3+j*1.9)),ft=kn+vec2(l*.62,-l*(1.15-.25*up));vec2 A=S-kn*sat(dot(S,kn)/dot(kn,kn));sg=min(sg,length(A));vec2 g=S-kn,B=ft-kn;sg=min(sg,length(g-B*sat(dot(g,B)/dot(B,B))));}
-    float bd=min(ab,hd),on=1.-e;c*=1.-on*.75*ss(.075,.02,length(s));c*=mix(1.,ss(-.001,.004,bd),on);c+=on*moon*(th*.45+thr(bd,.0009)+thr(sg,.0008)*.85+step(ab,0.)*thr(abs(fract(length(q-vec2(0.,.02))*300.)-.5),.15)*.5);}
+    float bd=min(ab,hd),on=1.-e;c*=1.-on*.75*ss(.075,.02,length(s));c*=mix(1.,ss(-.001,.004,bd),on);c+=on*moon*(th*.28+thr(bd,.0010)*.55+thr(sg,.0010)*.45+step(ab,0.)*thr(abs(fract(length(q-vec2(0.,.02))*300.)-.5),.15)*.5);}
   // the bottom
-  float hole=.05+.20*uWho.x;c*=mix(ss(hole*.4,hole*1.7,r),1.,e);c+=e*gold*(.012/(r*r+.012)+1.2*pow(n2(p/r*8.+uT*.12),4.)*exp(-r*2.));c+=gold*uK.z*.0040/(r*r+.012);
+  float hole=.11+.20*uWho.x;c*=mix(ss(hole*.4,hole*1.7,r),1.,e);c+=e*gold*(.012/(r*r+.012)+1.5*pow(n2(rot(lr*.55+.12*sin(lr*3.-uT*.4))*p/r*7.+uT*.10),4.)*exp(-r*2.2)*(.22+1.1*thr(abs(fract(lr*9.+n2(p/r*5.)*1.4-uT*.35)-.5),.16)));c+=gold*uK.z*.0040/(r*r+.012);
   return vec4(c,60.);}`, {
-  cast(p, s) { const g = s.game?.demon, w = g?.who[0] ?? .1, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, e = g?.k[3] || 0; return [{ id: 'demon', x: .5 + (tall ? 0 : .29) * kx, y: .5 + (tall ? .30 : .02) * ky, h: (.20 + .62 * w) * ky, here: Math.max(0, .96 - e), say: g?.say || 0, blink: g?.blink || 0, turn: [s.mx * .3, -s.my * .1], gain: .55 + .45 * w, seed: 9 }]; },
+  cast(p, s) { const g = s.game?.demon, w = g?.who[0] ?? .1, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, e = g?.k[3] || 0; return [{ id: 'demon', x: .5 + (tall ? 0 : .29) * kx, y: .5 + (tall ? .30 : .02) * ky, h: (.33 + .52 * w) * ky, here: Math.max(0, .96 - e), say: g?.say || 0, blink: g?.blink || 0, turn: [s.mx * .3, -s.my * .1], gain: .55 + .45 * w, seed: 9 }]; },
 });
 
 /* ---- 1900 and after. A tree, and under it the same tree again: every root is the trunk of another one, so digging never ends. And the question itself, a mark plaited out of light, which talks.
