@@ -1,7 +1,9 @@
-import { createScene } from './scene.js';
 import { glide } from './glide.js';
-import { graph, run, kana, hub, map } from './demos.js';
-import { toss, scarf } from './toss.js';
+import { graph, run, kana, map, wheel, gate, trail } from './demos.js';
+import { play } from './plays.js';
+import { thread, words as label } from './thread.js';
+import { toss } from './toss.js';
+import { load, save, createOracle } from './choices.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +12,9 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (v) => v * v * (3 - 2 * v);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 const isStill = () => root.classList.contains('still');
+let round = +(store.get('round') || 0) || 0;
+
+$$('.opts button,.btn,.ctl button,.act button,.keys button,.reel-nav button,#replay,#copy,#quick,.x').forEach(thread);
 
 /* ---------- words: English lives in the page, Vietnamese in vi.js ---------- */
 const EN = {
@@ -20,303 +25,276 @@ const EN = {
   'toss.heads': 'Toss {n}: heads', 'toss.tails': 'Toss {n}: tails', 'toss.again': 'Replay toss {n}',
   'toss.even': 'The HMAC gives {x}, an even number.', 'toss.odd': 'The HMAC gives {x}, an odd number.',
   'map.id': 'IDaaS platform', 'map.erp': 'ERP on Odoo', 'map.brand': 'Brand protection', 'map.engine': 'AI workflow platform', 'map.mkt': 'AI marketing platform',
-  'end.copied': 'Copied', 'ui.menu': 'Menu', 'ui.pause': 'Pause motion',
+  'gate.wait': 'Waiting for you. It goes no further until you say so.', 'gate.dead': 'A machine just died.', 'gate.back': 'Picked up where it stopped.', 'gate.done': 'You approved it. Done.', 'gate.q': '{n} waiting for you, {m} published.',
+  'end.copied': 'Copied', 'ui.menu': 'Menu', 'ui.pause': 'Pause motion', 'rail.age': '{y}, age {a}',
+  'or.hit': 'It guessed you. {h} of {n} so far, {p}%.', 'or.miss': 'You got away. It has guessed {h} of {n}, {p}%.',
+  'last.kept': 'Kept. It will be waiting by the window.', 'hero.kept': 'Last time, asked what living is for, you wrote: “{x}”', 'hero.again': 'You have been here {n} times before.', 'hero.once': 'You have been here once before.',
+  'back.free.a': 'You said you could have stopped scrolling at any time. You didn’t.', 'back.free.b': 'You said you never could have stopped scrolling. So this sentence isn’t your fault either.',
+  'back.ship.a': 'You kept the ship and gave up the planks.', 'back.ship.b': 'You said a new ship. Your own body swaps most of its cells too, and you still answer to your name.',
+  'back.god.a': 'You saw the calm god. The other one was made of the same dust.', 'back.god.b': 'You saw the drunk god. The other one was made of the same dust.', 'back.god.c': 'You refused to pick a god.',
+  'back.again.a': 'You would live it all again. He would have liked you.', 'back.again.b': 'Once was enough. The wheel below doesn’t mind.',
+  'back.mean.a': 'With nothing given, you chose to make a meaning.', 'back.mean.b': 'With nothing given, you went on anyway.',
+  'back.donkey': 'You saved a donkey by being unreasonable.', 'back.machine.a': 'You plugged into the machine. This page is one, a little.', 'back.machine.b': 'You stayed out of the machine, and then kept looking at this one.',
+  'back.prison.a': 'You stayed silent for a stranger.', 'back.prison.b': 'You talked. So did the other one.',
+  'back.hits': 'You struck the idol {n} times.', 'back.hit': 'You struck the idol once.', 'back.or': 'Trying to be unpredictable, you were guessed {p}% of the time.',
+  'back.none': 'You answered nothing. That is also an answer, and an old one.',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
-$$('[data-ta]').forEach((e) => { EN[e.dataset.ta] = e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
+$$('[data-ta]').forEach((e) => { EN[e.dataset.ta] ??= e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
 let words = EN;
 const t = (k) => words[k] ?? EN[k] ?? k;
 
-const demos = { graph: graph(t, isStill), run: run(t, isStill), kana: kana(t, isStill), map: map(t), toss: toss(t, isStill, (x, y) => send({ burst: [x, y] })) };
-const wind = scarf($('.ronin .scarf'), 'img/ronin-scarf.webp');
-const ring = hub($('#hub'));
+/* ---------- sound: built only when someone asks for it ---------- */
+let audio = null;
+const sound = (k) => audio?.on && audio.hit(k);
+const soundBtn = $('#sound');
+soundBtn.onclick = async () => {
+  audio ||= (await import('./audio.js')).createAudio();
+  if (audio.on) await audio.stop(); else await audio.start();
+  const on = soundBtn.getAttribute('aria-pressed') !== 'true';
+  soundBtn.setAttribute('aria-pressed', String(on));
+};
 
+/* ---------- what the visitor answers ---------- */
+const mine = load();
+const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
+function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); }
+$$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2), p.draw(20))); wake(); }; });
+function readBack() {
+  const out = [], n = mine.hits || 0;
+  for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`));
+  if (mine.donkey) out.push(t('back.donkey'));
+  if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
+  if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
+  if (n) out.push(t(n === 1 ? 'back.hit' : 'back.hits').replace('{n}', n));
+  if (mine.orN >= 8) out.push(t('back.or').replace('{p}', Math.round(mine.orH / mine.orN * 100)));
+  $('#back').replaceChildren(...(out.length ? out : [t('back.none')]).map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+  const kept = $('#kept'), said = mine.answer ? t('hero.kept').replace('{x}', mine.answer) : round > 1 ? t('hero.again').replace('{n}', round) : round === 1 ? t('hero.once') : '';
+  kept.textContent = said; kept.hidden = !said;
+}
+const planks = $('#planks');
+planks.oninput = () => { S.planks = planks.value / 100; planks.style.setProperty('--v', `${planks.value}%`); if (Math.abs((planks.at || 0) - planks.value) > 9) { planks.at = +planks.value; sound('plank'); } wake(); };
+
+const oracle = createOracle(), score = $('.score'), tape = trail($('.tape')); let lastSay = null;
+const tell = () => { if (lastSay) score.textContent = t(lastSay.right ? 'or.hit' : 'or.miss').replace('{h}', lastSay.hits).replace('{n}', lastSay.n).replace('{p}', Math.round(lastSay.hits / lastSay.n * 100)); };
+function press(v) { engine?.stroke(v ? .8 : .2, .5, v ? .5 : -.5, 0, .01); nudge(.4); lastSay = oracle.press(v); mine.orH = lastSay.hits; mine.orN = lastSay.n; save(mine); tell(); readBack(); sound('key'); tape.add({ v, right: lastSay.right, g: lastSay.right ? v : 1 - v }); }
+$$('.keys button').forEach((b) => { b.onclick = () => press(+b.dataset.k); });
+$('.keys').onkeydown = (e) => { const v = { ArrowLeft: 0, ArrowRight: 1 }[e.key]; if (v != null) { e.preventDefault(); press(v); } };
+
+$('#answer').value = mine.answer || '';
+$('#last').onsubmit = (e) => { e.preventDefault(); mine.answer = $('#answer').value.trim(); save(mine); readBack(); const b = label($('#last button')); b.textContent = t('last.kept'); sound('choose'); setTimeout(() => { b.textContent = t('last.keep'); }, 3200); };
+
+/* ---------- demos ---------- */
+const nudge = (v) => { S.act = Math.min(1, (S.act || 0) + v); wake(); };
+const demos = {
+  graph: graph(t, isStill, () => { S.strike = Math.max(S.strike, .5); S.hit = null; nudge(.3); }),
+  run: run(t, isStill, (v) => { S.stand = v; wake(); }),
+  kana: kana(t, isStill), map: map(t, () => nudge(.5)), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
+  flow: gate($('#flow'), t, isStill, () => { sound('choose'); nudge(1); }), posts: gate($('#posts'), t, isStill, () => { sound('key'); nudge(.7); }),
+};
+const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2); }); return { ...p, k, on: false }; });
+
+/* questions arrive a word at a time */
+function split(e) {
+  const text = e.textContent;
+  e.replaceChildren(...text.split(' ').flatMap((w, i) => { const s = document.createElement('span'); s.className = 'wd'; s.textContent = w; s.style.cssText = `--i:${i};--dx:${((i * 37) % 60) - 30}px;--dr:${((i * 53) % 14) - 7}deg`; return i ? [' ', s] : [s]; }));
+}
 async function setLang(lang) {
   words = lang === 'vi' ? { ...EN, ...(await import('./vi.js')).default } : EN;
   root.lang = lang;
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  $$('.ask h2').forEach(split);
   $$('[data-ta]').forEach((e) => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t(e.dataset.ta)));
   $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt');
   $('#motion').setAttribute('aria-label', t('ui.pause'));
-  demos.map.label();
-  demos.kana.show();
-  demos.run.retext();
-  demos.toss.retext();
-  measure();
+  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); tell(); readBack(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
-/* ---------- one clock for everything that moves: the glide, then the page, then the scene behind it ---------- */
-const slots = [null, null, null];
-let beat = 0;
-const ask = (i) => (f) => { slots[i] = f; if (!beat) beat = requestAnimationFrame(tick); };
-function tick(now) {
-  beat = 0;
-  for (let i = 0; i < 3; i++) {
-    const f = slots[i];
-    slots[i] = null;
-    // the scene is drawn for where the page is in this very frame, never the one before
-    if (f && i === 2) scene?.set({ y: scrollY });
-    f?.(now);
-  }
-}
-
-/* ---------- the scene: in step with the page beside a mouse, off the page's thread on touch screens ---------- */
-const skyCanvas = $('#sky'), petalCanvas = $('#petals');
-let scene = null;
-const send = (msg) => scene?.set(msg);
-function startScene() {
-  const ready = (s) => { scene = s; send({ still: isStill(), size: metrics, y: scrollY, hidden: document.hidden }); };
-  const here = () => ready(createScene(skyCanvas, petalCanvas, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), ask(2)));
-  if (!matchMedia('(pointer: coarse)').matches) return here();
-  try {
-    const probe = new OffscreenCanvas(1, 1).getContext('webgl');
-    if (!probe || !skyCanvas.transferControlToOffscreen) return here();
-    probe.getExtension('WEBGL_lose_context')?.loseContext();
-    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    let settled = false;
-    const giveUp = () => { if (!settled) { settled = true; w.terminate(); here(); } };
-    const timer = setTimeout(giveUp, 4000);
-    w.onerror = giveUp;
-    w.onmessage = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      const sky = skyCanvas.transferControlToOffscreen(), petals = petalCanvas.transferControlToOffscreen();
-      w.postMessage({ sky, petals }, [sky, petals]);
-      ready({ set: (msg) => w.postMessage(msg) });
-    };
-  } catch { here(); }
-}
-
-/* ---------- layout, measured once and only again when it changes ---------- */
-const art = $('.art'), beast = $('.beast'), dawn = $('.dawn'), clv = $('.clv'), reel = $('.reel'), year = $('#year'), bar = $('.bar'), orbit = $('.orbit');
-const rail = Object.assign(document.createElement('div'), { className: 'slider', innerHTML: '<i></i>' }), thumb = rail.firstChild;
-rail.setAttribute('aria-hidden', 'true');
-document.body.append(rail);
-const fine = matchMedia('(hover: hover) and (pointer: fine)');
-// where CSS can tie movement to the scroll itself, the browser keeps both in step without any script
-const tied = CSS.supports('animation-timeline: view()');
-let grip = 0, vw = 0, vh = 0, metrics = null, dawnTop = 0, dawnH = 1, clvTop = 0, clvH = 1, reelMax = 0, pageH = 1;
-const ptr = { x: -999, y: -999, nx: .5, ny: .5 }, eased = { x: .5, y: .5 };
-
+/* ---------- where every scene begins and ends, measured only when the layout changes ---------- */
+const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, at: +el.dataset.at || 0, year: el.dataset.year, age: el.dataset.age, a: 0, b: 1, knee: 1 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, x: 0, y: 0, w: 0, h: 0 }));
+const bar = $('.bar'), rail = $('.slider'), thumb = $('i', rail), tag = $('b', rail);
+let vw = 0, vh = 0, pageH = 1, grip = 60;
+const top = (e) => e.getBoundingClientRect().top + scrollY;
 function measure() {
   const w = root.clientWidth, h = innerHeight;
   // phone address bars change the height on every flick: ignore those small steps
   if (w !== vw || Math.abs(h - vh) > 140) { vw = w; vh = h; }
-  // the moon hangs behind the samurai, wherever the cliff has landed
-  const ah = art.offsetHeight;
-  const moon = { x: (art.offsetLeft + art.offsetWidth * .29) / vw, y: 1 - (art.offsetTop + ah * .488) / vh, r: ah * .253 / vh };
-  const pin = vw >= 900 && vh >= 640 && !isStill();
-  clv.classList.toggle('pinned', pin);
-  if (!pin) { reel.style.transform = ''; year.textContent = '1850'; }
-  const y = scrollY, top = (e) => e.getBoundingClientRect().top + y;
-  dawnTop = top(dawn); dawnH = dawn.offsetHeight;
-  clvTop = top(clv); clvH = clv.offsetHeight;
-  reelMax = pin ? Math.max(0, reel.scrollWidth - vw) : 0;
-  reel.style.setProperty('--pull', `${reelMax}px`);
+  S.tall = vh > vw * 1.05;
   pageH = Math.max(1, root.scrollHeight - vh);
-  grip = Math.max(48, innerHeight * innerHeight / root.scrollHeight);
-  thumb.style.height = `${grip}px`;
-  demos.graph.draw();
-  demos.map.draw();
-  metrics = { vw, vh, dpr: devicePixelRatio || 1, moon, dawnTop, dawnH, clvTop, clvH, pinned: reelMax > 0, pageH };
-  send({ size: metrics });
-  kick();
+  scenes.forEach((s, i) => { const y = top(s.el); s.a = i ? y - vh * .5 : 0; if (i) scenes[i - 1].b = s.a; const r = $('.run', s.el); s.knee = r ? top(r) + r.offsetHeight - vh * .6 : 0; });
+  scenes.at(-1).b = pageH;
+  asks.forEach((a) => { const p = a.el.parentElement; a.top = top(p); a.h = p.offsetHeight; });
+  hushed.forEach((c) => { const r = c.el.getBoundingClientRect(); c.x = r.left; c.y = r.top + scrollY; c.w = r.width; c.h = r.height; });
+  grip = Math.max(40, vh * vh / root.scrollHeight); thumb.style.height = `${grip}px`;
+  demos.graph.draw(); demos.map.draw(); wake();
+}
+/* the spectacle takes the first stretch of a scene; from the knee on the camera only drifts, so there is something calm to read over */
+const within = (s, y) => { const q = (y - s.a) / Math.max(1, s.b - s.a); if (!s.at) return q; const k = clamp((s.knee - s.a) / (s.b - s.a), .1, .95); return q < k ? q / k * s.at : s.at + (q - k) / (1 - k) * (1 - s.at); };
+
+/* ---------- one clock: the glide, then the page, then the world behind it ---------- */
+const canvasEl = $('#world');
+const calm = new Float32Array(16), hush = new Float32Array(4);
+let engine = null, beat = 0, glideStep = null, last = 0, sy = scrollY, vel = 0, tagged = '', running = false, clock = 6, current = null, asleep = false;
+const ask = (f) => { glideStep = f; wake(); };
+const wake = () => { if (!beat) beat = requestAnimationFrame(tick); };
+const ptr = { x: 0, y: 0, lx: null, ly: null };
+function tick(now) {
+  beat = 0;
+  const gap = now - last, dt = clamp(gap / 1000, .001, .05); last = now;
+  const g = glideStep; glideStep = null; g?.(now);
+  const y = scrollY, still = isStill();
+  const jump = Math.abs(y - sy) > vh * 2.5 || still; const before = sy;
+  sy = jump ? y : sy + (y - sy) * (1 - Math.exp(-dt * 13)); if (Math.abs(sy - y) < .3) sy = y;
+  vel += ((jump ? 0 : clamp(Math.abs(sy - before) / dt / (vh * 5))) - vel) * (1 - Math.exp(-dt * 9));
+
+  // the page itself
+  const far = Math.max(1, root.scrollHeight - innerHeight), ty = clamp(y / far) * (innerHeight - grip);
+  thumb.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`; tag.style.transform = `translate3d(0,${clamp(ty + grip / 2 - 50, 84, innerHeight - 120).toFixed(1)}px,0)`;
+  for (const a of asks) { if (y < a.top - vh || y > a.top + a.h) continue; const q = (y - a.top) / Math.max(1, a.h - vh); a.el.classList.toggle('in', q > .06 && q < .97); a.el.style.setProperty('--o', clamp((1 - q) * 6).toFixed(3)); }
+  if (!still) { clock += dt; for (const p of plays) if (p.on) p.draw(clock); }
+
+  // which world, or which two
+  let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1;
+  const half = vh * .42; let a = scenes[i], b = null, x = 0;
+  if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
+  const me = scenes[i], label = t('rail.age').replace('{y}', me.year).replace('{a}', me.age);
+  if (label !== tagged) { tagged = label; tag.textContent = label; root.style.setProperty('--lit', ''); document.body.style.setProperty('--lit', getComputedStyle(me.el).getPropertyValue('--lit')); }
+  if (current !== i) { current = i; ahead(i); }
+  S.act = (S.act || 0) * Math.exp(-dt * 1.6); S.strike *= Math.exp(-dt * 7); if (S.strike < .002) S.strike = 0;
+  const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
+  if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; }
+  else { S.mx = S.my = 0; }
+  if (audio?.on) audio.set({ scene: me.id, p: clamp(within(me, sy)), vel, trans: b ? 1 - Math.abs(x - .5) * 2 : 0, white: me.id === 'white' ? clamp(within(me, sy) * 2) : 0 });
+  // whoever is demonstrating decides where the camera stands, and lets go of it slowly
+  const w = 1 - Math.exp(-dt * 3.4); if (still) { S.godw = S.stand == null ? 0 : 1; S.god = S.stand ?? S.god; } else { S.godw = (S.godw || 0) + ((S.stand == null ? 0 : 1) - (S.godw || 0)) * w; if (S.stand != null) S.god = (S.god || 0) + (S.stand - (S.god || 0)) * w; }
+  // where the words are now, for the world to go quiet there
+  let q = 0; hush.fill(0); for (const c of hushed) { const a_ = c.y - y; if (q > 3 || a_ > vh * 1.15 || a_ + c.h < -vh * .15 || !c.w) continue; calm.set([c.x / vw, 1 - (a_ + c.h) / vh, (c.x + c.w) / vw, 1 - a_ / vh], q * 4); hush[q++] = c.k; }
+  let drawn = true;
+  if (engine) drawn = engine.frame({ a: a.id, b: b?.id, x: b ? ease(clamp(x)) : 0, pa: clamp(within(a, sy), 0, 1), pb: b ? clamp(within(b, sy), 0, 1) : 0, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, S.tall ? Math.max(vh, innerHeight) : vh], dpr: devicePixelRatio || 1, calm, hush });
+  if (engine) canvasEl.classList.toggle('blind', !drawn);
+  running = !document.hidden && (!still || !drawn || sy !== y || glideStep);
+  if (running) wake();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } });
+addEventListener('scroll', wake, { passive: true });
+
+/* the next world is built while this one is being looked at, never in the middle of a scroll */
+async function ahead(i) {
+  if (!engine) return;
+  for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i) return; }
 }
 
-/* the page's own frames: only while something here has to move */
-let last = 0, clock = 6, seenHub = false;
-const kick = () => ask(1)(frame);
-function frame(now) {
-  const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)), y = scrollY, still = isStill();
-  last = now;
-  let more = false;
-  thumb.style.transform = `translate3d(0,${(clamp(y / (root.scrollHeight - innerHeight)) * (innerHeight - grip)).toFixed(1)}px,0)`;
-
-  if (reelMax && y > clvTop - vh && y < clvTop + clvH) {
-    const q = clamp((clamp((y - clvTop) / (clvH - vh)) - .04) / .9), yr = String(Math.round(1850 + q * 300));
-    if (year.textContent !== yr) year.textContent = yr;
-    if (!tied) reel.style.transform = `translate3d(${(-q * reelMax).toFixed(1)}px,0,0)`;
-  }
-  if (!tied) {
-    const d = ease(clamp((y + vh - dawnTop - vh * .25) / (vh * .83)));
-    orbit.style.transform = `scaleX(${(y / pageH).toFixed(4)})`;
-    art.style.transform = still ? '' : `translate3d(0,${(Math.min(y, vh * 1.1) * .14).toFixed(1)}px,0)`;
-    beast.style.transform = still ? '' : `translate3d(${((d - 1) * vw * .16).toFixed(1)}px,${((1 - d) * 60).toFixed(1)}px,0)`;
-  }
-
-  // tree and phoenix lean with the pointer, on whichever screen shows them
-  const lean = y < vh * 1.1 ? art : y + vh > dawnTop ? beast : null;
-  if (still) {
-    eased.x = eased.y = ptr.nx = ptr.ny = .5;
-    art.style.translate = beast.style.translate = '';
-  } else if (lean) {
-    const k = 1 - Math.exp(-dt * 3.4);
-    eased.x += (ptr.nx - eased.x) * k;
-    eased.y += (ptr.ny - eased.y) * k;
-    lean.style.translate = `${((.5 - eased.x) * 18).toFixed(2)}px ${lean === art ? ((.5 - eased.y) * 8).toFixed(2) : 0}px`;
-    more = Math.abs(ptr.nx - eased.x) + Math.abs(ptr.ny - eased.y) > .002;
-  }
-
-  if (!still && y < vh) { wind(now / 1000); more = true; }
-  if (seenHub && !still) { clock += dt; ring.draw(clock); more = true; }
-  if (more) kick();
-}
-
-addEventListener('scroll', () => { send({ y: scrollY }); kick(); }, { passive: true });
+/* ---------- hands ---------- */
+const letGo = glide(() => isStill() || bar.classList.contains('open') || $('#brief').open, ask);
 addEventListener('pointermove', (e) => {
-  if (!fine.matches || e.pointerType === 'touch' || isStill()) return;
-  const far = ptr.x < -900;
-  const vx = far ? 0 : clamp(e.clientX - ptr.x, -60, 60) * 9, vy = far ? 0 : clamp(e.clientY - ptr.y, -60, 60) * 9;
-  ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / vw; ptr.ny = e.clientY / vh;
-  send({ ptr: { x: ptr.x, y: ptr.y, nx: ptr.nx, ny: ptr.ny, vx, vy } });
-  kick();
+  if (isStill()) return;
+  ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / innerHeight * 2, -1, 1);
+  if (engine && ptr.lx != null && e.pointerType !== 'touch') { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, (S.act || 0) + (Math.abs(dx) + Math.abs(dy)) * 12); if (Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(e.clientX / vw, 1 - e.clientY / innerHeight, dx * 5, dy * 5); }
+  ptr.lx = e.clientX; ptr.ly = e.clientY;
+  if (scenes[current]?.id === 'void') demos.map.lamp(e.clientX, e.clientY);
 }, { passive: true });
-addEventListener('pointerdown', (e) => { if (!isStill() && !e.target.closest('a,button,.stage,.pin,.slider')) send({ burst: [e.clientX, e.clientY] }); }, { passive: true });
-document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
-let locked = false;
-const letGo = glide(() => locked || isStill() || bar.classList.contains('open'), ask(0));
+const quiet = 'a,button,input,textarea,label,.slider,.reel,dialog,.bar';
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') { ptr.x = clamp(e.clientX / vw * 2 - 1, -1, 1); ptr.y = clamp(1 - e.clientY / innerHeight * 2, -1, 1); }
+  if (e.button || e.target.closest(quiet)) return;
+  const me = scenes[current ?? 0], x = e.clientX / vw, y = 1 - e.clientY / innerHeight;
+  if (me.id === 'hammer' && within(me, sy) < .5) { S.strike = 1; S.hits++; S.hit = [(x - .5) * 7, 2.7 + (y - .5) * 5.5]; mine.hits = (mine.hits || 0) + 1; save(mine); readBack(); sound('hammer'); }
+  else if (me.id === 'turin') sound('horse'); else if (me.id === 'rocken') sound('glass');
+  if (engine && !isStill()) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; engine.stroke(x + Math.cos(a) * .035, y + Math.sin(a) * .05, Math.cos(a) * .55, Math.sin(a) * .55, .004); }
+  wake();
+}, { passive: true });
 
-/* ---------- the page's own scrollbar ----------
-   With a live canvas behind the page, Chrome on Windows can freeze everything for a quarter of a second
-   each time it has to repaint the native one. This one is only ever moved. */
+/* the window can be broken by hand; scrolling would have done it anyway */
+$('#break').onclick = () => {
+  sound('glass'); letGo();
+  const from = scrollY, to = scenes[0].a + (scenes[0].b - scenes[0].a) * .55;
+  if (isStill()) return scrollTo({ top: to, behavior: 'instant' });
+  const t0 = performance.now(); let off = false; const stop = () => { off = true; }; addEventListener('wheel', stop, { once: true, passive: true }); addEventListener('touchstart', stop, { once: true, passive: true });
+  const step = (n) => { if (off) return; const q = clamp((n - t0) / 3200); scrollTo({ top: from + (to - from) * ease(q), behavior: 'instant' }); if (q < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
+
+/* ---------- the wheel: past the last line the walk starts over, a little changed ---------- */
+function again() {
+  round++; store.set('round', String(round)); letGo(); push = 0;
+  engine?.again(round); readBack();
+  S.hits = 0; S.planks = undefined; planks.value = 0; planks.style.setProperty('--v', '0%');
+  scrollTo({ top: 0, behavior: 'instant' }); sy = 0;
+}
+$('#turn').onclick = again;
+// only for someone who keeps going after the page has already ended
+let push = 0, pushed = 0;
+addEventListener('wheel', (e) => {
+  if (scrollY < root.scrollHeight - innerHeight - 4 || e.deltaY <= 0 || isStill() || $('#brief').open) { push = 0; return; }
+  const n = performance.now(); if (n - pushed > 1500) push = 0; pushed = n; push += Math.min(140, Math.abs(e.deltaY) * (e.deltaMode ? 34 : 1)); if (push > 900) again();
+}, { passive: true });
+
+/* ---------- the page's own scrollbar: with a live canvas behind the page, Chrome on Windows can freeze while repainting the native one ---------- */
 rail.addEventListener('pointerdown', (e) => {
   if (e.button) return;
-  e.preventDefault();
-  letGo();
+  e.preventDefault(); letGo();
   const box = thumb.getBoundingClientRect(), far = root.scrollHeight - innerHeight;
   if (e.clientY < box.top || e.clientY > box.bottom) { scrollBy({ top: (e.clientY < box.top ? -1 : 1) * innerHeight * .9, behavior: isStill() ? 'auto' : 'smooth' }); return; }
-  const hold = e.clientY - box.top;
-  const move = (v) => scrollTo({ top: (v.clientY - hold) / (innerHeight - grip) * far, behavior: 'instant' });
-  rail.setPointerCapture(e.pointerId);
-  rail.classList.add('held');
-  rail.addEventListener('pointermove', move);
+  const hold = e.clientY - box.top, move = (v) => scrollTo({ top: (v.clientY - hold) / (innerHeight - grip) * far, behavior: 'instant' });
+  rail.setPointerCapture(e.pointerId); rail.classList.add('held'); rail.addEventListener('pointermove', move);
   rail.addEventListener('lostpointercapture', () => { rail.removeEventListener('pointermove', move); rail.classList.remove('held'); }, { once: true });
 });
 
-/* ---------- header ---------- */
+/* ---------- header, quick read ---------- */
 let mark = scrollY;
-addEventListener('scroll', () => {
-  const y = scrollY;
-  bar.style.setProperty('--dark', clamp(y / 220).toFixed(3));   // darkens from the very first scroll
-  if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8 && !bar.classList.contains('open')); mark = y; }
-}, { passive: true });
+addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8 && !bar.classList.contains('open')); mark = y; } }, { passive: true });
 const menu = (open) => { bar.classList.toggle('open', open); $('#menu').setAttribute('aria-expanded', String(open)); document.body.style.overflow = open ? 'hidden' : ''; };
 $('#menu').onclick = () => menu(!bar.classList.contains('open'));
-$('#nav').onclick = (e) => { if (e.target.closest('a')) menu(false); };
+// a link goes to what the scene is about, past its spectacle
+const target = (id) => ({ job: '.job', work: '.piece', stack: '.piece', contact: '.hello' }[id] ? $(`#${id} ${{ job: '.job', work: '.piece', stack: '.piece', contact: '.hello' }[id]}`) : null);
+$('#nav').onclick = (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); menu(false); letGo(); const el = target(a.hash.slice(1)); history.replaceState(null, '', a.hash); scrollTo({ top: top(el) - 90, behavior: 'instant' }); };
+$('.mark').onclick = (e) => { e.preventDefault(); letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('open')) { menu(false); $('#menu').focus(); } });
-const here = new IntersectionObserver((es) => es.forEach((e) => { const a = $(`nav a[href="#${e.target.id}"]`); a?.classList.toggle('on', e.isIntersecting); }), { rootMargin: '-45% 0px -50%' });
-$$('section[id]').forEach((s) => here.observe(s));
+$('.egg').onclick = (e) => { const b = e.currentTarget, on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); if (on) sound('key'); };
+const brief = $('#brief');
+[$('#quick'), ...$$('[data-quick]')].forEach((b) => { b.onclick = () => { letGo(); brief.showModal(); brief.scrollTop = 0; }; });
+$('.x', brief).onclick = () => brief.close(); brief.onclick = (e) => { if (e.target === brief) brief.close(); };
 
 /* ---------- motion on or off ---------- */
 const motion = $('#motion');
-function setStill(on, save) {
-  root.classList.toggle('still', on);
-  motion.setAttribute('aria-pressed', String(on));
-  if (save) store.set('still', on ? '1' : '0');
-  letGo();
-  send({ still: on });
-  measure();
-  ring.draw(clock);
-}
+function setStill(on, keep) { root.classList.toggle('still', on); motion.setAttribute('aria-pressed', String(on)); if (keep) store.set('still', on ? '1' : '0'); letGo(); measure();  onStage.forEach((d) => { d.stop(); d.play(); }); plays.forEach((p) => p.on && p.draw(on ? 8.2 : clock)); }
 motion.onclick = () => setStill(!isStill(), true);
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setStill(e.matches));
 
-/* ---------- entrances and demos start when they come into view ---------- */
-$$('.copy>*,.stage,.list li,.gigs article,.role>*,.pair article,.hello>*:not(h2),.also,.edu,.techs,.uses').forEach((e) => {
-  e.classList.add('fade');
-  e.style.setProperty('--w8', `${Math.min(5, [...e.parentElement.children].indexOf(e)) * .045}s`);
-});
-const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -2% 0px' });
-$$('.fade,.rise,.feat,.bars').forEach((e) => seen.observe(e));
-// each block gets its own layer a screen ahead, so nothing has to be painted in the middle of a scroll
-const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { near.unobserve(e.target); if (!e.target.classList.contains('in')) e.target.classList.add('near'); } }), { rootMargin: '80% 0px' });
-$$('.fade').forEach((e) => {
-  near.observe(e);
-  e.addEventListener('transitionend', (v) => { if (v.target === e && v.propertyName === 'transform') e.classList.remove('near'); });
-});
-// what leaves the screen, or the tab, stops there and starts over when it is seen again
+/* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => {
-  const d = demos[e.target.id];
-  if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); e.isIntersecting && !document.hidden ? d.play() : d.stop(); }
-  if (e.target.id === 'hub') { seenHub = e.isIntersecting; kick(); }
-  else if (!d) e.target.classList.toggle('live', e.isIntersecting);
-}), { threshold: .2 });
-['graph', 'run', 'toss', 'kana', 'hub'].forEach((id) => live.observe($(`#${id}`)));
-$$('.pair article').forEach((e) => live.observe(e));
-
-/* ---------- small touches ---------- */
-$$('.btn').forEach((b) => b.addEventListener('pointerenter', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--bx', `${e.clientX - r.left}px`); b.style.setProperty('--by', `${e.clientY - r.top}px`); }));
-const go = (d) => { const f = $('.reel figure').offsetWidth + 24; reel.scrollBy({ left: d * f, behavior: isStill() ? 'auto' : 'smooth' }); };
+const live = new IntersectionObserver((es) => es.forEach((e) => { const d = demos[e.target.id]; if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas));
+const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
-reel.addEventListener('keydown', (e) => {
-  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (!d) return;
-  e.preventDefault();
-  if (reelMax) scrollBy({ top: d * (clvH - vh) / 5, behavior: 'smooth' }); else go(d);
-});
-$('#copy').onclick = async (e) => {
-  try { await navigator.clipboard.writeText('dquanbao@gmail.com'); } catch { return getSelection().selectAllChildren($('.mail a')); }
-  e.target.textContent = t('end.copied');
-  setTimeout(() => { e.target.textContent = t('end.copy'); }, 1800);
-};
+reel.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
+$('#copy').onclick = async (e) => { const b = label(e.currentTarget); try { await navigator.clipboard.writeText('dquanbao@gmail.com'); } catch { return getSelection().selectAllChildren($('.mail a')); } b.textContent = t('end.copied'); setTimeout(() => { b.textContent = t('end.copy'); }, 1800); };
 
-// the samurai does not like to be poked
-const poke = $('.poke');
-const stage = () => import('./duel.js');
-['pointerenter', 'focus', 'touchstart'].forEach((n) => poke.addEventListener(n, () => stage().then((d) => d.prepare()), { once: true, passive: true }));
-poke.onclick = async () => {
-  letGo();
-  (await stage()).duel($('.ronin'), { isStill, scene: send, onLock: (on) => { locked = on; if (!on) kick(); } });
-};
-
-/* ---------- start ---------- */
+/* ---------- start: the light in the keyhole rises as things arrive ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-measure();
-startScene();
-ring.draw(clock);
+const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
+$$('.ask h2').forEach(split); paintChoices(); readBack(); measure(); 
+const fonts = Promise.all([document.fonts.load('800 80px Grenze', 'Bao'), document.fonts.load('800 80px Grenze', 'ươảâ')]).catch(() => {});
+async function world() {
+  await fonts;                                                     // the name is painted into the glass with this face
+  const { createEngine } = await import('./gl/engine.js');
+  const canvas = $('#world'); engine = createEngine(canvas, { round });
+  if (!engine) { root.classList.add('dull'); return; }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine = null; root.classList.add('dull'); root.classList.remove('lit'); });
+  root.classList.add('lit');
+  const i = Math.max(0, scenes.findIndex((s) => scrollY < s.b)); await engine.warm(scenes[i].id);
+  if (engine.bad(scenes[i].id) && i === 0) root.classList.remove('lit');
+}
+const pieces = [fonts, world().catch((e) => { console.error(e); engine = null; root.classList.add('dull'); root.classList.remove('lit'); }), chosen === 'vi' ? setLang('vi') : null];
+let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load').style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
+Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1300); });
+// once the first world stands, the others are built quietly in walking order, so the menu never lands on an empty stage
+setTimeout(async () => { if (navigator.connection?.saveData) return; for (const s of scenes) { if (!engine) return; await engine.warm(s.id); await new Promise((r) => setTimeout(r, 250)); } }, 5000);
+window.__up = true;
 new ResizeObserver(measure).observe(document.body);
 addEventListener('resize', measure);
 document.fonts?.ready.then(measure);
-// Chrome paints a moving picture again from its file every so often, and the whole page waits a quarter of a second for it.
-// As a ready-made texture the art is only ever moved, never painted again.
-async function toTexture(img) {
-  try {
-    if (!window.ImageBitmapRenderingContext) return;
-    img.loading = 'eager';
-    await img.decode();
-    const bmp = await createImageBitmap(img), c = document.createElement('canvas');
-    c.width = bmp.width; c.height = bmp.height;
-    c.className = img.className;
-    c.getContext('bitmaprenderer').transferFromImageBitmap(bmp);
-    img.replaceWith(c);
-  } catch { /* the picture itself stays */ }
-}
-// The first screen is shown once it is whole: a moon waxes with each piece that has arrived.
-const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
-const face = (f, s) => document.fonts?.load(f, s);
-const pieces = [
-  ...$$('.art img').map(toTexture), wind.loaded,
-  face('800 80px Shoulders', 'Bao'), face('800 80px Shoulders', 'ươảâ'), face('700 80px Zen', '楊君寶'),
-  chosen === 'vi' ? setLang('vi') : null,
-];
-const veil = $('.load');
-let arrived = 0;
-pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => veil.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
-const start = () => {
-  root.classList.remove('loading');
-  $('.hero').classList.add('up');
-  setTimeout(() => veil.remove(), 900);
-};
-// never held up by one slow file, nor when the visitor lands further down the page
-Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, scrollY > innerHeight ? 600 : 5000))]).then(start);
-window.__up = true;
-addEventListener('load', () => $$('.beast img, .fig img').forEach(toTexture));
-// bring pictures in and unpack them while nothing is happening, not in the middle of a scroll
-addEventListener('load', async () => {
-  const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
-  for (const img of $$('img[loading=lazy]')) { await idle(); img.loading = 'eager'; await img.decode().catch(() => {}); }
-});
+if (/[?&]stats/.test(location.search)) window.__world = () => engine?.stats;

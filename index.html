@@ -3,103 +3,147 @@
 <head>
 <meta charset="utf-8">
 <title>Dương Quân Bảo</title>
-<meta name="claude:search" content="Personal portfolio of a fullstack developer in Hanoi. One long night scene that scrolls from moonrise to dawn, with a samurai, a phoenix and drifting petals, and small working demos of open-source developer tools. English and Vietnamese.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Fullstack developer in Hanoi. Enterprise IDaaS and ERP systems by day, open-source tools for coding agents by night.">
-<meta name="theme-color" content="#07061a">
+<meta name="description" content="Fullstack developer in Hanoi. A portfolio seen through one pair of ageing eyes, from a church in 1849 to silence in 1900, and through the questions philosophy never closed.">
+<meta name="theme-color" content="#0b0710">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://qxbao.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dương Quân Bảo, fullstack developer">
-<meta property="og:description" content="Enterprise systems by day, open-source tools for coding agents by night.">
+<meta property="og:description" content="Ten questions nobody has answered, and the software I made meanwhile.">
 <meta property="og:url" content="https://qxbao.github.io/">
 <meta property="og:image" content="https://qxbao.github.io/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/shoulders-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/shoulders-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/zen-jp.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/grenze-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/grenze-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script>
   // Hide things for their entrance only when script can bring them back.
   document.documentElement.classList.add('js', 'loading');
   try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
-  setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js'); }, 4000);
+  setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js', 'loading'); }, 5000);
 </script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
 <div class="load" aria-hidden="true"><i></i></div>
-<a class="skip" href="#work" data-t="skip">Skip to the work</a>
-
-<div class="sky" aria-hidden="true"><canvas id="sky"></canvas></div>
-<canvas id="petals" aria-hidden="true"></canvas>
+<a class="skip" href="#h-cave" data-t="skip">Skip to experience</a>
+<canvas id="world" aria-hidden="true"></canvas>
 
 <header class="bar">
   <a class="mark" href="#top" aria-label="qxbao, back to top">qxbao</a>
   <nav id="nav" aria-label="Sections">
-    <a href="#work" data-t="nav.work">Open source</a>
     <a href="#job" data-t="nav.job">Experience</a>
+    <a href="#work" data-t="nav.work">Open source</a>
     <a href="#stack" data-t="nav.stack">Stack</a>
     <a href="#contact" data-t="nav.contact">Contact</a>
   </nav>
   <div class="tools">
+    <button id="quick" type="button" data-t="nav.quick">Quick read</button>
     <button id="lang" type="button" aria-label="Đổi sang tiếng Việt"><span lang="en">EN</span><span lang="vi">VI</span></button>
-    <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg>
-    </button>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Sound" data-ta="ui.sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
+    <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button>
     <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
   </div>
-  <div class="orbit" aria-hidden="true"><i></i></div>
 </header>
 
 <main id="top">
 
-<section class="hero" aria-labelledby="name">
-  <div class="art">
-    <img class="crown" src="img/crown.webp" srcset="img/crown-s.webp 960w, img/crown.webp 1548w" sizes="(max-width: 760px) 100vw, 92vh" width="1548" height="1188" alt="" fetchpriority="high">
-    <img class="cliff" src="img/cliff.webp" srcset="img/cliff-s.webp 960w, img/cliff.webp 1548w" sizes="(max-width: 760px) 100vw, 92vh" width="1548" height="474" alt="" fetchpriority="high">
-    <div class="ronin"><canvas class="scarf"></canvas><img class="body" src="img/ronin.webp" width="625" height="960" alt="" fetchpriority="high"><button class="poke" type="button" aria-label="Poke the samurai" data-ta="hero.poke"></button></div>
-  </div>
-  <div class="intro">
-    <h1 id="name" lang="vi"><span class="ln"><b><i class="han" aria-hidden="true" lang="zh-Hant">楊</i>Dương</b></span> <span class="ln"><b>Quân<i class="han after" aria-hidden="true" lang="zh-Hant">君</i></b></span> <span class="ln"><b><i class="han" aria-hidden="true" lang="zh-Hant">寶</i>Bảo</b></span></h1>
+<section class="scene" data-scene="rocken" data-year="1849" data-age="4" aria-labelledby="name">
+  <div class="hero">
+    <h1 id="name" lang="vi">Dương Quân Bảo</h1>
     <p class="lede" data-t="hero.lede">Fullstack developer in Hanoi. I build IDaaS and ERP systems for enterprise clients, and open-source tools that hold AI agents accountable for their work.</p>
-    <p class="cta">
-      <a class="btn" href="#work" data-t="hero.work">See the work</a>
-      <a class="btn ghost" href="#contact" data-t="hero.contact">Get in touch</a>
-    </p>
+    <p class="cta"><button class="btn" id="break" type="button" data-t="hero.break">Break the window</button> <button class="btn ghost" type="button" data-quick data-t="nav.quick">Quick read</button></p>
+    <p class="kept" id="kept" hidden></p>
+  </div>
+  <div class="run"><div class="ask">
+    <h2 id="h-rocken" data-t="rocken.h">Why is there something rather than nothing?</h2>
+    <p data-t="rocken.p">Leibniz asked in 1714. Nobody has answered. Everything after this window is what people did instead.</p>
+  </div></div>
+</section>
+
+<section class="scene" data-scene="clockwork" data-year="1865" data-age="21" data-at=".62" aria-labelledby="h-clockwork">
+  <div class="run"><div class="ask">
+    <h2 id="h-clockwork" data-t="clockwork.h">Was all of this already decided?</h2>
+    <p data-t="clockwork.p">Laplace imagined a mind that knew where every atom was, and so knew the whole future. Nothing here moves unless you scroll. Scroll back, and time goes back.</p>
+  </div></div>
+
+  <article class="piece duo">
+    <div class="copy" data-calm>
+      <p class="bridge" data-t="prob.br">Laplace’s demon would say this coin was decided before you tossed it. It would be right, and you can check.</p>
+      <h3>qxprob</h3>
+      <p class="big" data-t="prob.big">Random results that anyone can replay and check.</p>
+      <p data-t="prob.p">Two seeds and a round number go in, and the same three always give the same result. The coin here is not staged: your browser works out each side with the library's own formula.</p>
+      <ul class="facts">
+        <li><b>12</b><span data-t="prob.f1">game engines, from roulette and blackjack to slots</span></li>
+        <li><b>0</b><span data-t="prob.f2">dependencies outside the Go standard library</span></li>
+      </ul>
+      <p class="links"><a href="https://github.com/qxbao/qxprob" data-t="link.gh">View on GitHub</a> <span class="lic">Go, MIT</span></p>
+    </div>
+    <div class="toss sight" id="toss" role="group" aria-label="Demo: a coin toss whose side can be checked" data-ta="toss.aria">
+      <div class="low" data-calm=".8">
+        <output aria-live="polite"></output>
+        <p class="ctl"><label><span data-t="toss.seed">Your seed</span><input type="text" value="fate" maxlength="24" autocomplete="off" spellcheck="false"></label><button type="button" class="go" data-t="toss.go">Toss</button><button type="button" class="again" data-t="toss.first">Replay</button></p>
+      </div>
+    </div>
+  </article>
+  <div class="choose" data-calm role="group" data-c="free" aria-labelledby="q-free"><p id="q-free" data-t="free.q">Could you have stopped scrolling before now?</p><p class="opts"><button type="button" data-v="a" data-t="free.a">Yes, any time</button><button type="button" data-v="b" data-t="free.b">I never could</button></p></div>
+</section>
+
+<section class="scene" data-scene="cave" data-year="1869" data-age="24" data-at=".8" id="job" aria-labelledby="h-cave">
+  <div class="run"><div class="ask">
+    <h2 id="h-cave" data-t="cave.h">If every plank is replaced, is it the same ship?</h2>
+    <p data-t="cave.p">You see a shadow and take it for the world. Then you turn around.</p>
+  </div></div>
+
+  <div class="planks" data-calm=".8"><label><span data-t="cave.slide">Replace the planks</span><input id="planks" type="range" min="0" max="100" value="0"></label></div>
+  <div class="choose" data-calm role="group" data-c="ship" aria-labelledby="q-ship"><p id="q-ship" data-t="ship.q">Is it still the same ship?</p><p class="opts"><button type="button" data-v="a" data-t="ship.a">The same</button><button type="button" data-v="b" data-t="ship.b">Another one</button></p></div>
+  <article class="piece job"><div data-calm>
+    <h3 data-t="job.h">Fullstack developer</h3>
+    <p class="big"><b>GMO-Z.com RUNSYSTEM</b></p>
+    <p class="big" data-t="job.role">Hanoi, July 2025 to November 2026. I worked directly with Japanese clients, from design to delivery.</p>
+    <ul class="facts">
+      <li><b>+150%</b><span data-t="job.f1">engineering throughput after we brought AI into planning, review and testing</span></li>
+      <li><b>−80%</b><span data-t="job.f2">time to complete a task</span></li>
+    </ul></div>
+  </article>
+  <article class="piece duo flip">
+    <div class="copy" data-calm>
+      <p class="bridge" data-t="id.br">One person joins a company and becomes 120 accounts. My job was to keep them one person.</p>
+      <h3 data-t="id.h">Japanese IDaaS platform</h3><p class="when" data-t="id.when">Sept 2025 to Nov 2026</p>
+      <p data-t="id.p1">When someone joins a company, their accounts should appear everywhere at once. I built that provisioning over SCIM and REST for more than 120 outside services, each with its own way to authenticate.</p>
+      <div class="kana" id="kana" role="img" aria-label="Illustration: a katakana name turning into kanji" data-ta="id.aria"><canvas></canvas><small></small></div>
+      <p data-t="id.p2">A parser turns katakana names into kanji. About 70% resolve on their own, and rules handle the rest.</p>
+      <p data-t="id.p3">A Playwright suite over the core flows cut the defects that escaped staging by 50%.</p>
+      <p class="tags">Go, Angular, Kafka, PostgreSQL, Docker</p>
+    </div>
+    <div class="hub" data-calm><canvas class="play" data-play="one" aria-hidden="true"></canvas><p><b>120+</b> <span data-t="id.hub">services</span></p></div>
+  </article>
+  <div class="two">
+    <article data-calm>
+      <header><h3 data-t="erp.h">ERP systems on Odoo</h3><p class="when" data-t="erp.when">Apr to Nov 2026</p></header>
+      <p data-t="erp.p">End-to-end business operations for enterprise clients, on the web and on mobile.</p>
+      <p class="tags">Odoo, PostgreSQL, REST, Flutter</p>
+    </article>
+    <article data-calm>
+      <header><h3 data-t="brand.h">Brand protection system</h3><p class="when" data-t="brand.when">July to Oct 2025</p></header>
+      <p data-t="brand.p">Browser automation that collects social-network data around the clock, an adapter that keeps sessions consistent between services, and a live dashboard for the operators.</p>
+      <p class="tags">Python, Go, Next.js, FastAPI, LangChain</p>
+    </article>
   </div>
 </section>
 
-<section class="wrap" id="work" aria-labelledby="h-work">
-  <h2 id="h-work" class="rise"><span class="ln"><b data-t="work.h1">AI writes code fast.</b></span> <span class="ln"><b data-t="work.h2">Often, fast isn’t enough.</b></span></h2>
+<section class="scene" data-scene="tragedy" data-year="1872" data-age="27" data-at=".66" id="work" aria-labelledby="h-tragedy">
+  <div class="run long"><div class="ask">
+    <h2 id="h-tragedy" data-t="tragedy.h">Is there a truth, or only where you stand?</h2>
+    <p data-t="tragedy.p">Keep walking around the statue. Not one grain is swapped, and the god changes.</p>
+  </div></div>
 
-  <article class="feat" style="--c:var(--mint)">
-    <p class="slip"><span>Go</span><span>Apache-2.0</span></p>
-    <div class="copy">
-      <h3>bgraph</h3>
-      <p class="big" data-t="bgraph.big">Runs only the tests a change can affect, and never silently skips one.</p>
-      <p data-t="bgraph.p">It walks the dependency graph backwards from the files you changed. When it can't be sure, it says why and runs more, not fewer.</p>
-      <ul class="facts">
-        <li><b>13</b><span data-t="bgraph.f1">language ecosystems, from TypeScript to Zig</span></li>
-        <li><b>0 / 58</b><span data-t="bgraph.f2">real bug fixes where it missed a needed test, in its published benchmark</span></li>
-        <li><b>&lt; 1 s</b><span data-t="bgraph.f3">median time to index both versions of a repo</span></li>
-      </ul>
-      <p class="links"><a href="https://github.com/qxbao/bgraph" data-t="link.gh">View on GitHub</a></p>
-    </div>
-    <div class="stage graph" id="graph" role="group" aria-label="Demo: pick a file and see which tests run" data-ta="bgraph.aria">
-      <svg class="wires" aria-hidden="true"></svg>
-      <div class="col src"><p data-t="graph.src">Change a file</p></div>
-      <div class="col mod"><p data-t="graph.mod">What uses it</p></div>
-      <div class="col tst"><p data-t="graph.tst">Tests to run</p></div>
-      <p class="say" aria-live="polite"></p>
-    </div>
-  </article>
-
-  <article class="feat flip" style="--c:var(--violet)">
-    <p class="slip"><span>Go</span><span>Apache-2.0</span></p>
-    <div class="copy">
+  <article class="piece duo">
+    <div class="copy" data-calm>
+      <p class="bridge" data-t="bint.br">Three agents look at one task from three places. The evidence decides which of them is right.</p>
       <h3>bint</h3>
       <p class="big" data-t="bint.big">One task manager over four coding agents.</p>
       <p data-t="bint.p">Let one agent plan, another write and a third review. Every task carries its scope, its acceptance checks and the evidence that they passed.</p>
@@ -108,189 +152,235 @@
         <li><b data-t="bint.f2b">Isolated</b><span data-t="bint.f2">each task can run in its own Git worktree, in parallel</span></li>
         <li><b>TUI</b><span data-t="bint.f3">a full terminal interface, in Vietnamese and English</span></li>
       </ul>
-      <p class="links"><a href="https://github.com/qxbao/bint" data-t="link.gh">View on GitHub</a></p>
+      <p class="links"><a href="https://github.com/qxbao/bint" data-t="link.gh">View on GitHub</a> <span class="lic">Go, Apache-2.0</span></p>
     </div>
-    <div class="stage run" id="run" role="group" aria-label="Demo: a task moves from plan to build to review" data-ta="bint.aria">
-      <ol class="stations">
-        <li><h4 data-t="run.plan">Plan</h4><button type="button" class="pick" data-i="0">Claude Code</button></li>
-        <li><h4 data-t="run.build">Build</h4><button type="button" class="pick" data-i="1">Codex</button></li>
-        <li><h4 data-t="run.review">Review</h4><button type="button" class="pick" data-i="2">Antigravity</button></li>
-      </ol>
-      <div class="rail" aria-hidden="true"><i class="ticket">TSK-1</i></div>
-      <ol class="log" aria-live="off"></ol>
-      <p class="tip"><span data-t="run.tip">Tap a name to swap the agent.</span> <button type="button" id="replay" data-t="run.replay">Replay</button></p>
-    </div>
-  </article>
-
-  <article class="feat" style="--c:var(--gold)">
-    <p class="slip"><span>Go</span><span>MIT</span></p>
-    <div class="copy">
-      <h3>qxprob</h3>
-      <p class="big" data-t="prob.big">Random results that anyone can replay and check.</p>
-      <p data-t="prob.p">Two seeds and a round number go in, and the same three always give the same result. The coin here is not staged: your browser works out each side with the library's own formula.</p>
-      <ul class="facts">
-        <li><b>12</b><span data-t="prob.f1">game engines, from roulette and blackjack to slots</span></li>
-        <li><b>0</b><span data-t="prob.f2">dependencies outside the Go standard library</span></li>
-      </ul>
-      <p class="links"><a href="https://github.com/qxbao/qxprob" data-t="link.gh">View on GitHub</a></p>
-    </div>
-    <div class="stage toss" id="toss" role="group" aria-label="Demo: a samurai tosses a coin whose side can be checked" data-ta="toss.aria">
-      <div class="scene" aria-hidden="true">
-        <div class="ground"><div class="fig"><canvas class="scarf"></canvas><img class="one" src="img/flick-1.webp" width="1240" height="1060" loading="lazy" decoding="async" alt=""><img class="two" src="img/flick-2.webp" width="1240" height="1060" loading="lazy" decoding="async" alt=""></div></div>
-        <i class="ring"></i>
-        <div class="coin"></div>
-      </div>
-      <div class="desk">
-        <output aria-live="polite"></output>
-        <p class="ctl"><label><span data-t="toss.seed">Your seed</span><input type="text" value="samurai" maxlength="24" autocomplete="off" spellcheck="false"></label><button type="button" class="go" data-t="toss.go">Toss</button><button type="button" class="again" data-t="toss.first">Replay</button></p>
+    <div class="run-demo sight" id="run" role="group" aria-label="Demo: a task moves from plan to build to review" data-ta="bint.aria">
+      <div class="low" data-calm=".9">
+        <canvas class="orbit" aria-hidden="true"></canvas>
+        <ol class="stands">
+          <li class="stand"><h4 data-t="run.plan">Plan</h4><button type="button" class="pick">Claude Code</button></li>
+          <li class="stand"><h4 data-t="run.build">Build</h4><button type="button" class="pick">Codex</button></li>
+          <li class="stand"><h4 data-t="run.review">Review</h4><button type="button" class="pick">Antigravity</button></li>
+        </ol>
+        <p class="now"></p>
+        <p class="tip"><span data-t="run.tip">Tap a name to swap the agent.</span> <button type="button" id="replay" data-t="run.replay">Replay</button></p>
       </div>
     </div>
   </article>
+  <div class="choose" data-calm role="group" data-c="god" aria-labelledby="q-god"><p id="q-god" data-t="god.q">Which god was the statue?</p><p class="opts"><button type="button" data-v="a" data-t="god.a">The calm one</button><button type="button" data-v="b" data-t="god.b">The drunk one</button><button type="button" data-v="c" data-t="god.c">Both, all along</button></p></div>
 </section>
 
-<section class="clv" id="clv" aria-labelledby="h-clv" style="--c:var(--pink)">
-  <div class="pin">
-    <div class="clv-head">
-      <div>
-        <h2 id="h-clv" lang="fr">C’est la vie</h2>
-        <p class="big" data-t="clv.big">Live one life, then another. Every choice follows you through all of them.</p>
-      </div>
-      <p class="year" aria-hidden="true"><span id="year">1850</span></p>
-    </div>
+<section class="scene" data-scene="sils" data-year="1881" data-age="36" data-at=".68" aria-labelledby="h-sils">
+  <div class="run"><div class="ask">
+    <h2 id="h-sils" data-t="sils.h">Would you live this life again, exactly as it was, forever?</h2>
+    <p data-t="sils.p">A demon asks you this in your loneliest hour. He isn’t offering a better one.</p>
+  </div></div>
+
+  <article class="piece clv">
+    <p class="bridge" data-calm data-t="clv.br">I turned the demon’s question into a game.</p>
+    <div data-calm><h3 lang="fr">C’est la vie</h3>
+    <p class="big" data-t="clv.big">Live one life, then another. Every choice follows you through all of them.</p></div>
     <div class="reel" id="reel" tabindex="0" role="region" aria-label="Screens from C'est la vie" data-ta="clv.aria">
-      <figure><img src="img/clv-hero.webp" srcset="img/clv-hero-s.webp 720w, img/clv-hero.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" loading="lazy" decoding="async" alt="Title screen: a pixel-art village at dawn behind the words c'est la vie" data-ta="clv.a1"><figcaption data-t="clv.c1">You start at dawn, in a village.</figcaption></figure>
-      <figure><img src="img/clv-birth.webp" srcset="img/clv-birth-s.webp 720w, img/clv-birth.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" loading="lazy" decoding="async" alt="A birth record on a paper scroll with a red seal" data-ta="clv.a2"><figcaption data-t="clv.c2">Your birthplace is drawn from the real births of that year.</figcaption></figure>
-      <figure><img src="img/clv-life.webp" srcset="img/clv-life-s.webp 720w, img/clv-life.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" loading="lazy" decoding="async" alt="The play screen: identity and stats on the left, a pixel-art village at night, a yearly focus and a ledger, skills on the right" data-ta="clv.a3"><figcaption data-t="clv.c3">Each year is a scene, a choice and a line in the ledger.</figcaption></figure>
-      <figure><img src="img/clv-judgment.webp" srcset="img/clv-judgment-s.webp 720w, img/clv-judgment.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" loading="lazy" decoding="async" alt="The judgment screen after death" data-ta="clv.a4"><figcaption data-t="clv.c4">Then you are judged by the faith you kept.</figcaption></figure>
-      <figure><img src="img/clv-afterlife.webp" srcset="img/clv-afterlife-s.webp 720w, img/clv-afterlife.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" loading="lazy" decoding="async" alt="The afterlife screen, with a role, stats and a quest journal" data-ta="clv.a5"><figcaption data-t="clv.c5">The afterlife has jobs too. Then you are born again.</figcaption></figure>
+      <figure><img src="img/clv-hero.webp" srcset="img/clv-hero-s.webp 720w, img/clv-hero.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="Title screen: a pixel-art village at dawn behind the words c'est la vie" data-ta="clv.a1"><figcaption data-t="clv.c1">You start at dawn, in a village.</figcaption></figure>
+      <figure><img src="img/clv-birth.webp" srcset="img/clv-birth-s.webp 720w, img/clv-birth.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="A birth record on a paper scroll with a red seal" data-ta="clv.a2"><figcaption data-t="clv.c2">Your birthplace is drawn from the real births of that year.</figcaption></figure>
+      <figure><img src="img/clv-life.webp" srcset="img/clv-life-s.webp 720w, img/clv-life.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="The play screen: identity and stats on the left, a pixel-art village at night, a yearly focus and a ledger, skills on the right" data-ta="clv.a3"><figcaption data-t="clv.c3">Each year is a scene, a choice and a line in the ledger.</figcaption></figure>
+      <figure><img src="img/clv-judgment.webp" srcset="img/clv-judgment-s.webp 720w, img/clv-judgment.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="The judgment screen after death" data-ta="clv.a4"><figcaption data-t="clv.c4">Then you are judged by the faith you kept.</figcaption></figure>
+      <figure><img src="img/clv-afterlife.webp" srcset="img/clv-afterlife-s.webp 720w, img/clv-afterlife.webp 1200w" sizes="(max-width: 899px) 84vw, 800px" width="1200" height="750" decoding="async" loading="lazy" draggable="false" alt="The afterlife screen, with a role, stats and a quest journal" data-ta="clv.a5"><figcaption data-t="clv.c5">The afterlife has jobs too. Then you are born again.</figcaption></figure>
     </div>
-    <div class="clv-foot">
-      <ul class="facts row">
-        <li><b data-t="clv.n1">12,213</b><span data-t="clv.f1">hand-curated event cards</span></li>
-        <li><b>1850–2150</b><span data-t="clv.f2">built on sourced history tables</span></li>
-        <li><b>100%</b><span data-t="clv.f3">replayable</span></li>
-      </ul>
-      <p class="links"><a class="btn" href="https://clv.qxbao.dev/" data-t="clv.play">Play now</a> <a href="https://github.com/qxbao/cestlavie" data-t="link.gh">View on GitHub</a></p>
-      <p class="reel-nav"><button type="button" data-d="-1" aria-label="Previous screen" data-ta="clv.prev">←</button><button type="button" data-d="1" aria-label="Next screen" data-ta="clv.next">→</button></p>
-    </div>
-  </div>
+    <p class="reel-nav"><button type="button" data-d="-1" aria-label="Previous screen" data-ta="clv.prev">←</button><button type="button" data-d="1" aria-label="Next screen" data-ta="clv.next">→</button></p>
+    <div data-calm><ul class="facts row">
+      <li><b data-t="clv.n1">12,213</b><span data-t="clv.f1">hand-curated event cards</span></li>
+      <li><b>1850–2150</b><span data-t="clv.f2">built on sourced history tables</span></li>
+      <li><b>100%</b><span data-t="clv.f3">replayable</span></li>
+    </ul>
+    <p class="links"><a class="btn" href="https://clv.qxbao.dev/" data-t="clv.play">Play now</a> <a href="https://github.com/qxbao/cestlavie" data-t="link.gh">View on GitHub</a></p></div>
+  </article>
+  <div class="choose" data-calm role="group" data-c="again" aria-labelledby="q-again"><p id="q-again" data-t="again.q">This page, this day, every mistake, in the same order. Again?</p><p class="opts"><button type="button" data-v="a" data-t="again.a">Again</button><button type="button" data-v="b" data-t="again.b">Once is enough</button></p></div>
 </section>
 
-<section class="wrap" aria-labelledby="h-more">
-  <article class="feat pi" style="--c:var(--mint)">
-    <p class="slip"><span>Next.js, Go</span><span>2025–</span></p>
-    <div class="copy">
-      <h3>qxbao.dev</h3>
-      <p class="big" data-t="dev.big">A whole SaaS platform that lives on a Raspberry Pi.</p>
-      <p data-t="dev.p">Role-based access tokens, layered rate limits and scheduled jobs on Redis. It connects to Google sign-in, Cloudflare R2 and Turnstile, Resend, VietQR and Grab.</p>
-      <p class="links"><a href="https://www.qxbao.dev/" data-t="dev.link">Visit qxbao.dev</a></p>
+<section class="scene" data-scene="void" data-year="1882" data-age="37" data-at=".62" id="stack" aria-labelledby="h-void">
+  <div class="run"><div class="ask">
+    <h2 id="h-void" data-t="void.h">What if none of it means anything?</h2>
+    <p data-t="void.p">Someone has wiped away the horizon. All that is left is what your lantern reaches.</p>
+  </div></div>
+
+  <article class="piece sky">
+    <p class="bridge" data-calm data-t="stack.br">No meaning so far. This is what the lantern does find.</p>
+    <h3 data-t="stack.h">What I use, and where</h3>
+    <div class="map" id="map" data-calm=".75">
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="techs" role="group" aria-label="Technologies" data-ta="stack.aria"></div>
+      <ul class="uses" aria-live="polite"></ul>
     </div>
-    <div class="stage build" id="build">
-      <p class="cap" data-t="dev.cap">Time from push to a finished build</p>
-      <div class="bars">
-        <p><span data-t="dev.before">Before</span><b data-t="dev.m15">15 min</b><i style="--w:100%"></i></p>
-        <p class="now"><span data-t="dev.after">After</span><b data-t="dev.m2">2 min</b><i style="--w:13.3%"></i></p>
-      </div>
+    <div data-calm=".9"><p class="also"><span data-t="stack.also">Also in the toolbox:</span> Java, NestJS, Gin, Echo, Tailwind CSS, Redux Toolkit, MongoDB, TypeORM, Prisma, Jest.</p>
+    <p class="edu"><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026.</span></p></div>
+  </article>
+  <div class="choose" data-calm role="group" data-c="mean" aria-labelledby="q-mean"><p id="q-mean" data-t="mean.q">No meaning was found. What do you do?</p><p class="opts"><button type="button" data-v="a" data-t="mean.a">Make one</button><button type="button" data-v="b" data-t="mean.b">Go on without</button></p></div>
+</section>
+
+<section class="scene" data-scene="rope" data-year="1883" data-age="38" data-at=".2" aria-labelledby="h-rope">
+  <div class="run"><div class="ask">
+    <h2 id="h-rope" data-t="rope.h">Six absurd arguments, all hard to refute</h2>
+    <p data-t="rope.p">You are on a rope. Don’t look for the ground, and answer quickly.</p>
+  </div></div>
+
+  <ol class="show">
+    <li class="ex" data-calm><canvas class="play" data-play="river" aria-hidden="true"></canvas>
+      <div><h3 data-t="river.h">The river</h3><p data-t="river.p">You step in twice. Heraclitus says neither the river nor you came back.</p>
+      <p class="opts" role="group" data-c="river" aria-label="The river" data-ta="river.h"><button type="button" data-v="a" data-t="river.a">Same river</button><button type="button" data-v="b" data-t="river.b">New river</button></p>
+      <p class="work"><a href="https://github.com/qxbao/insta-snap">InstaSnap</a> <span data-t="more.insta">Browser extension that tracks follower changes and stores only the differences. On the Chrome and Firefox stores.</span> <i>TypeScript, Vue</i></p></div></li>
+    <li class="ex" data-calm><canvas class="play" data-play="donkey" aria-hidden="true"></canvas>
+      <div><h3 data-t="donkey.h">The donkey</h3><p data-t="donkey.p">Two identical bales of hay, equally far away. A perfectly rational donkey has no reason to pick one, so it starves.</p>
+      <p class="opts" role="group" data-c="donkey" aria-label="The donkey" data-ta="donkey.h"><button type="button" data-v="a" data-t="donkey.a">Go left</button><button type="button" data-v="b" data-t="donkey.b">Go right</button></p>
+      <p class="work"><a href="https://github.com/qxbao/babayaga">babayaga</a> <span data-t="more.baba">Inference engine and server for small decision models, on CPU, CUDA and WebGPU, checked against the Python original.</span> <i>Rust</i></p></div></li>
+    <li class="ex" data-calm><canvas class="play" data-play="room" aria-hidden="true"></canvas>
+      <div><h3 data-t="room.h">The sealed room</h3><p data-t="room.p">The man inside answers every letter in perfect Chinese by following a rule book. He doesn’t know a word of it. Searle asks if anything in there understands.</p>
+      <p class="opts" role="group" data-c="room" aria-label="The sealed room" data-ta="room.h"><button type="button" data-v="a" data-t="room.a">Something does</button><button type="button" data-v="b" data-t="room.b">Nothing does</button></p>
+      <p class="work"><a href="https://github.com/qxbao/qldt-hanu-mcp">qldt-hanu-mcp</a> <span data-t="more.mcp">Lets an AI assistant talk to Hanoi University’s student portal.</span> <i>TypeScript, MCP</i></p></div></li>
+    <li class="ex" data-calm><canvas class="play" data-play="arm" aria-hidden="true"></canvas>
+      <div><h3 data-t="arm.h">The arm</h3><p data-t="arm.p">My arm goes up. I raise my arm. Wittgenstein asks what is left when you subtract the first from the second.</p>
+      <p class="opts" role="group" data-c="arm" aria-label="The arm" data-ta="arm.h"><button type="button" data-v="a" data-t="arm.a">Me</button><button type="button" data-v="b" data-t="arm.b">Nothing</button></p>
+      <p class="work"><a href="https://github.com/qxbao/mma_ai">MMA AI</a> <span data-t="more.mma">Trains a simulated elbow to move its own muscles, with 3D playback.</span> <i>Python, MuJoCo</i></p></div></li>
+    <li class="ex" data-calm><canvas class="play" data-play="prison" aria-hidden="true"></canvas>
+      <div><h3 data-t="prison.h">The two prisoners</h3><p data-t="prison.p">If both stay silent, both do well. Whatever the other does, talking pays you more. So two sensible people ruin each other.</p>
+      <p class="opts" role="group" data-c="prison" aria-label="The two prisoners" data-ta="prison.h"><button type="button" data-v="a" data-t="prison.a">Stay silent</button><button type="button" data-v="b" data-t="prison.b">Talk</button></p>
+      <p class="work"><a href="https://github.com/FitHanuSpecialSubject/GA-Webapp">GA-Webapp</a> <span data-t="more.ga">University team project: a web app for stable matching and game theory problems.</span> <i>React</i></p></div></li>
+    <li class="ex" data-calm><canvas class="play" data-play="machine" aria-hidden="true"></canvas>
+      <div><h3 data-t="machine.h">The machine</h3><p data-t="machine.p">Nozick offers you a tank that feels like the best possible life. You would never know it wasn’t real.</p>
+      <p class="opts" role="group" data-c="machine" aria-label="The machine" data-ta="machine.h"><button type="button" data-v="a" data-t="machine.a">Plug in</button><button type="button" data-v="b" data-t="machine.b">Stay out</button></p>
+      <p class="work"><a href="https://github.com/qxbao/virtual-exchange">VirtualX</a> <span data-t="more.vx">Practice crypto trading in real time.</span> <i>Next.js, MySQL</i></p></div></li>
+  </ol>
+  <button class="egg" type="button" aria-expanded="false" aria-label="A plucked chicken" data-ta="egg.l"><canvas class="play" data-play="chicken" aria-hidden="true"></canvas><span data-t="egg.p">Plato defined man as a two-legged animal without feathers. Diogenes plucked a chicken: “Here is Plato’s man.”</span></button>
+</section>
+
+<section class="scene" data-scene="hammer" data-year="1887" data-age="43" data-at=".64" aria-labelledby="h-hammer">
+  <div class="run long"><div class="ask">
+    <h2 id="h-hammer" data-t="hammer.h">What caused what?</h2>
+    <p data-t="hammer.p">Hume watched one thing follow another and never once saw the “because”. Strike the idol, then see what it was standing on.</p>
+  </div></div>
+
+  <article class="piece duo">
+    <div class="copy" data-calm>
+      <p class="bridge" data-t="bgraph.br">Hume never saw the “because”. In code it is written down, one import at a time.</p>
+      <h3>bgraph</h3>
+      <p class="big" data-t="bgraph.big">Runs only the tests a change can affect, and never silently skips one.</p>
+      <p data-t="bgraph.p">It walks the dependency graph backwards from the files you changed. When it can't be sure, it says why and runs more, not fewer.</p>
+      <ul class="facts">
+        <li><b>13</b><span data-t="bgraph.f1">language ecosystems, from TypeScript to Zig</span></li>
+        <li><b>0 / 58</b><span data-t="bgraph.f2">real bug fixes where it missed a needed test, in its published benchmark</span></li>
+        <li><b>&lt; 1 s</b><span data-t="bgraph.f3">median time to index both versions of a repo</span></li>
+      </ul>
+      <p class="links"><a href="https://github.com/qxbao/bgraph" data-t="link.gh">View on GitHub</a> <span class="lic">Go, Apache-2.0</span></p>
+    </div>
+    <div class="graph" id="graph" data-calm=".7" role="group" aria-label="Demo: pick a file and see which tests run" data-ta="bgraph.aria">
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="col src"><p data-t="graph.src">Change a file</p></div>
+      <div class="col mod"><p data-t="graph.mod">What uses it</p></div>
+      <div class="col tst"><p data-t="graph.tst">Tests to run</p></div>
+      <p class="say" aria-live="polite"></p>
     </div>
   </article>
+</section>
 
-  <h2 class="rise mid"><span class="ln"><b data-t="dev2.h">Enterprise-grade AI Platform</b></span></h2>
-  <div class="pair">
-    <article style="--c:var(--cyan)">
-      <svg class="flow" viewBox="0 0 400 96" aria-hidden="true">
-        <path class="base" d="M24 48H376"/><path class="done" pathLength="1" d="M24 48H376"/>
-        <g class="dots"><circle cx="24" cy="48" r="11"/><circle cx="112" cy="48" r="11"/><circle cx="200" cy="48" r="11"/><circle cx="288" cy="48" r="11"/><circle cx="376" cy="48" r="11"/></g>
-        <circle class="halt" cx="200" cy="48" r="20"/>
-      </svg>
+<section class="scene" data-scene="turin" data-year="1889" data-age="44" data-at=".72" aria-labelledby="h-turin">
+  <div class="run long"><div class="ask">
+    <h2 id="h-turin" data-t="turin.h">Who is deciding?</h2>
+    <p data-t="turin.p">They say he saw a cab horse beaten in the street and threw his arms around its neck. After that, only a few letters.</p>
+  </div></div>
+
+  <article class="piece oracle" id="oracle" data-calm>
+    <h3 data-t="or.h">Try to be unpredictable</h3>
+    <p data-t="or.p">Press left or right, in any order you like. Before each press the page has already made its guess. Free will should score 50%.</p>
+    <p class="keys"><button type="button" data-k="0" data-t="or.l">Left</button><button type="button" data-k="1" data-t="or.r">Right</button></p>
+    <p class="score" aria-live="polite" data-t="or.none">No presses yet. The first guess is made.</p>
+    <canvas class="tape" aria-hidden="true"></canvas>
+  </article>
+  <div class="lead" data-calm><p class="bridge" data-t="dev2.br">Here the agents do the work and a person decides. This time, that person is you.</p>
+  <h3 class="over" data-t="dev2.h">Enterprise-grade AI Platform</h3></div>
+  <div class="two">
+    <article data-calm>
       <h3 data-t="eng.h">AI workflow platform</h3>
+      <div class="gate" id="flow" data-kind="job"><canvas aria-hidden="true"></canvas>
+      <p class="act"><button type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
       <p data-t="eng.p">Runs AI agents as long, multi-step jobs. If a machine dies halfway, the job picks up where it stopped, and risky steps wait for a person to approve them.</p>
       <p class="tags">Rust, React, PostgreSQL</p>
     </article>
-    <article style="--c:var(--pink)">
-      <svg class="flow gate" viewBox="0 0 400 96" aria-hidden="true">
-        <path class="base" d="M24 48H376"/><path class="post" d="M270 8V88"/>
-        <g class="sheets"><rect x="16" y="22" width="40" height="52" rx="4"/><rect x="16" y="22" width="40" height="52" rx="4"/><rect x="16" y="22" width="40" height="52" rx="4"/></g>
-        <circle class="seal" cx="270" cy="48" r="17"/><path class="tick" d="M262 48l6 6 11-12"/>
-      </svg>
+    <article data-calm>
       <h3 data-t="mkt.h">AI marketing platform</h3>
+      <div class="gate" id="posts" data-kind="posts"><canvas aria-hidden="true"></canvas>
+      <p class="act"><button type="button" data-t="gate.go">Approve</button><span class="now" aria-live="polite"></span></p></div>
       <p data-t="mkt.p">Helps a business plan campaigns and prepare its ads and posts with AI agents. Nothing goes out until a person approves it.</p>
       <p class="tags">Rust, React</p>
     </article>
   </div>
-
-  <h2 id="h-more" class="rise mid"><span class="ln"><b data-t="more.h">Smaller things, all open source</b></span></h2>
-  <ul class="list">
-    <li><a href="https://github.com/qxbao/insta-snap"><b>InstaSnap</b><span data-t="more.insta">Browser extension that tracks follower changes and stores only the differences. On the Chrome and Firefox stores.</span><i>TypeScript, Vue</i></a></li>
-    <li><a href="https://github.com/qxbao/babayaga"><b>babayaga</b><span data-t="more.baba">Inference engine and server for small decision models, on CPU, CUDA and WebGPU, checked against the Python original.</span><i>Rust</i></a></li>
-    <li><a href="https://github.com/qxbao/qldt-hanu-mcp"><b>qldt-hanu-mcp</b><span data-t="more.mcp">Lets an AI assistant talk to Hanoi University's student portal.</span><i>TypeScript, MCP</i></a></li>
-    <li><a href="https://github.com/qxbao/mma_ai"><b>MMA AI</b><span data-t="more.mma">Trains a simulated elbow to move its own muscles, with 3D playback.</span><i>Python, MuJoCo</i></a></li>
-    <li><a href="https://github.com/FitHanuSpecialSubject/GA-Webapp"><b>GA-Webapp</b><span data-t="more.ga">University team project: a web app for stable matching and game theory problems.</span><i>React</i></a></li>
-    <li><a href="https://github.com/qxbao/virtual-exchange"><b>VirtualX</b><span data-t="more.vx">Practice crypto trading in real time.</span><i>Next.js, MySQL</i></a></li>
-  </ul>
-</section>
-
-<section class="wrap" id="job" aria-labelledby="h-job">
-  <h2 id="h-job" class="rise"><span class="ln"><b data-t="job.h1">Experienced in enterprise systems</b></span> <span class="ln"><b data-t="job.h2">for Japan and APAC.</b></span></h2>
-  <div class="job">
-    <div class="role">
-      <p class="big">GMO-Z.com RUNSYSTEM</p>
-      <p data-t="job.role">Fullstack developer in Hanoi, July 2025 to Nov 2026. I worked directly with Japanese clients, from design to delivery.</p>
-      <ul class="facts">
-        <li><b>+150%</b><span data-t="job.f1">engineering throughput after we brought AI into planning, review and testing</span></li>
-        <li><b>−80%</b><span data-t="job.f2">time to complete a task</span></li>
-      </ul>
+  <article class="piece duo">
+    <div class="copy" data-calm>
+      <h3>qxbao.dev</h3>
+      <p class="big" data-t="dev.big">A whole SaaS platform that lives on a Raspberry Pi.</p>
+      <p data-t="dev.p">Role-based access tokens, layered rate limits and scheduled jobs on Redis. It connects to Google sign-in, Cloudflare R2 and Turnstile, Resend, VietQR and Grab.</p>
+      <p class="links"><a href="https://www.qxbao.dev/" data-t="dev.link">Visit qxbao.dev</a> <span class="lic">Next.js, Go</span></p>
     </div>
-    <div class="gigs">
-      <article style="--c:var(--cyan)">
-        <header><h3 data-t="id.h">Japanese IDaaS platform</h3><p data-t="id.when">Sept 2025 to Nov 2026</p></header>
-        <div class="idaas">
-          <div class="hub"><canvas id="hub" width="520" height="520" aria-hidden="true"></canvas><p><b>120+</b><span data-t="id.hub">services</span></p></div>
-          <div>
-            <p data-t="id.p1">When someone joins a company, their accounts should appear everywhere at once. I built that provisioning over SCIM and REST for more than 120 outside services, each with its own way to authenticate.</p>
-            <div class="kana" id="kana" role="img" aria-label="Illustration: a katakana name turning into kanji" data-ta="id.aria"><span class="from"></span><i aria-hidden="true">→</i><span class="to"></span><small></small></div>
-            <p data-t="id.p2">A parser turns katakana names into kanji. About 70% resolve on their own, and rules handle the rest.</p>
-            <p data-t="id.p3">A Playwright suite over the core flows cut the defects that escaped staging by 50%.</p>
-          </div>
-        </div>
-        <p class="tags">Go, Angular, Kafka, PostgreSQL, Docker</p>
-      </article>
-      <article style="--c:var(--violet)">
-        <header><h3 data-t="erp.h">ERP systems on Odoo</h3><p data-t="erp.when">Apr to Nov 2026</p></header>
-        <p data-t="erp.p">End-to-end business operations for enterprise clients, on the web and on mobile.</p>
-        <p class="tags">Odoo, PostgreSQL, REST, Flutter</p>
-      </article>
-      <article style="--c:var(--pink)">
-        <header><h3 data-t="brand.h">Brand protection system</h3><p data-t="brand.when">July to Oct 2025</p></header>
-        <p data-t="brand.p">Browser automation that collects social-network data around the clock, an adapter that keeps sessions consistent between services, and a live dashboard for the operators.</p>
-        <p class="tags">Python, Go, Next.js, FastAPI, LangChain</p>
-      </article>
+    <div class="build" id="build" data-calm=".9">
+      <p class="cap" data-t="dev.cap">Time from push to a finished build</p>
+      <div class="coils"><canvas class="play" data-play="race" aria-hidden="true"></canvas><p><span data-t="dev.before">Before</span> <b data-t="dev.m15">15 min</b></p><p><span data-t="dev.after">After</span> <b data-t="dev.m2">2 min</b></p></div>
     </div>
-  </div>
-
+  </article>
 </section>
 
-<section class="wrap" id="stack" aria-labelledby="h-stack">
-  <h2 id="h-stack" class="rise"><span class="ln"><b data-t="stack.h">What I use, and where</b></span></h2>
-  <div class="map" id="map">
-    <svg class="wires" aria-hidden="true"></svg>
-    <div class="techs" role="group" aria-label="Technologies" data-ta="stack.aria"></div>
-    <ul class="uses" aria-live="polite"></ul>
-  </div>
-  <p class="also"><span data-t="stack.also">Also in the toolbox:</span> Java, NestJS, Gin, Echo, Tailwind CSS, Redux Toolkit, MongoDB, TypeORM, Prisma, Jest.</p>
-  <p class="edu"><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026.</span></p>
-</section>
+<section class="scene" data-scene="white" data-year="1900" data-age="55" data-at=".5" id="contact" aria-labelledby="h-white">
+  <div class="run"><div class="ask">
+    <h2 id="h-white" data-t="white.h">Then, for eleven years, almost nothing.</h2>
+    <p data-t="white.p">He sat by a window. People came to look at him.</p>
+  </div></div>
 
-<section class="dawn" id="contact" aria-labelledby="h-contact">
-  <div class="beast" aria-hidden="true"><div class="soar"><img src="img/phoenix.webp" srcset="img/phoenix-s.webp 960w, img/phoenix.webp 1620w" sizes="(max-width: 760px) 100vw, 72vh" width="1620" height="2008" loading="lazy" decoding="async" alt=""><i class="eye"></i></div></div>
-  <div class="hello">
-    <h2 id="h-contact" class="rise"><span class="ln"><b data-t="end.h1">The sun is up.</b></span> <span class="ln"><b data-t="end.h2">Say hello.</b></span></h2>
+  <div class="back" data-calm>
+    <h3 data-t="back.h">You, so far</h3>
+    <ul id="back"></ul>
+  </div>
+  <form class="last" data-calm id="last">
+    <label for="answer" data-t="last.q">If we all have to die, what is living for?</label>
+    <p data-t="last.p">This page doesn’t know. What you write stays in your browser and is sent to no one. It will be here when you come back.</p>
+    <textarea id="answer" rows="2" maxlength="240"></textarea>
+    <p><button class="btn" type="submit" data-t="last.keep">Keep it</button></p>
+  </form>
+  <div class="hello" data-calm>
+    <h3 data-t="end.h">Meanwhile, say hello.</h3>
     <p class="big" data-t="end.p">Hiring, building something, or stuck on a test suite that takes an hour? Get in touch.</p>
     <p class="mail"><a href="mailto:dquanbao@gmail.com">dquanbao@gmail.com</a><button type="button" id="copy" data-t="end.copy">Copy</button></p>
     <p class="links"><a href="https://github.com/qxbao">GitHub</a> <a href="https://www.qxbao.dev/">qxbao.dev</a></p>
   </div>
-  <footer><p class="sign"><span>© 2026</span><b lang="vi">Dương Quân Bảo</b></p><a class="rise-moon" href="#top"><i aria-hidden="true"></i><span data-t="end.top">Back to nightfall</span></a></footer>
+  <div class="turn" data-calm>
+    <p data-t="turn.p">A child, a game, a wheel that rolls out of itself.</p>
+    <p><button class="btn" type="button" id="turn" data-t="turn.b">Begin again</button></p>
+  </div>
+  <footer><p>© 2026 Dương Quân Bảo</p><p data-t="foot.eyes">The eyes were borrowed from Friedrich Nietzsche, 1844 to 1900. The melody is his too: Hymnus an das Leben.</p></footer>
 </section>
-
 </main>
+
+<div class="slider" aria-hidden="true"><i></i><b></b></div>
+
+<dialog id="brief" aria-labelledby="b-name">
+  <button type="button" class="x" aria-label="Close" data-ta="ui.close">×</button>
+  <h2 id="b-name" lang="vi">Dương Quân Bảo</h2>
+  <p class="big" data-t="b.lede">Fullstack developer in Hanoi. Go, TypeScript, Rust and Python.</p>
+  <p><a href="mailto:dquanbao@gmail.com">dquanbao@gmail.com</a> <a href="https://github.com/qxbao">github.com/qxbao</a> <a href="https://www.qxbao.dev/">qxbao.dev</a></p>
+  <h3 data-t="nav.job">Experience</h3>
+  <p><b>GMO-Z.com RUNSYSTEM</b> <span data-t="b.job">Fullstack developer, July 2025 to November 2026, directly with Japanese clients.</span></p>
+  <ul>
+    <li data-t="b.id">IDaaS platform: SCIM and REST provisioning for more than 120 services. Go, Angular, Kafka, PostgreSQL.</li>
+    <li data-t="b.erp">ERP systems on Odoo, on the web and on mobile. Odoo, Flutter.</li>
+    <li data-t="b.brand">Brand protection: social-network data collection around the clock. Python, Go, Next.js.</li>
+    <li data-t="b.ai">Bringing AI into planning, review and testing raised engineering throughput by 150%.</li>
+  </ul>
+  <h3 data-t="nav.work">Open source</h3>
+  <ul>
+    <li><a href="https://github.com/qxbao/bgraph">bgraph</a> <span data-t="bgraph.big">Runs only the tests a change can affect, and never silently skips one.</span></li>
+    <li><a href="https://github.com/qxbao/bint">bint</a> <span data-t="bint.big">One task manager over four coding agents.</span></li>
+    <li><a href="https://github.com/qxbao/qxprob">qxprob</a> <span data-t="prob.big">Random results that anyone can replay and check.</span></li>
+    <li><a href="https://clv.qxbao.dev/">C’est la vie</a> <span data-t="clv.big">Live one life, then another. Every choice follows you through all of them.</span></li>
+  </ul>
+  <h3 data-t="b.edu">Education</h3>
+  <p><b data-t="edu.b">Hanoi University</b> <span data-t="edu.p">Bachelor of Software Engineering, 2022 to 2026.</span></p>
+</dialog>
 </body>
 </html>
