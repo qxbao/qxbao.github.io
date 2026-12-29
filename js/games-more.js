@@ -26,6 +26,7 @@ export const ECHO = [
   ['machine', (m) => m.prison === 'b', 'machine.cell', 0], ['machine', (m) => m.prison === 'a', 'machine.silent'],
   ['abyss', (m) => m.machine === 'a', 'abyss.tank'], ['abyss', (m) => m.dream === '2' || m.dream === '3', 'abyss.wing'],
   ['hammer', (m) => m.eye, 'hammer.eye', 1],
+  ['others', (m) => m.shards, 'others.shards'], ['dream', (m) => m.sums, 'dream.sums'], ['hammer', (m) => m.veil && m.veil !== '1', 'hammer.veil'], ['trial', (m) => m.village, 'trial.village'], ['turin', (m) => m.desk, 'turin.desk'],
   ['turin', (m) => m.stone === '1', 'turin.stone'], ['turin', (m) => m.snake && m.snake !== '1', 'turin.snake'],
   ['white', (m) => m.donkey, 'white.donkey'], ['white', (m) => m.shadow === '2', 'white.shadow', 2],
 ];

@@ -1,3 +1,4 @@
+import { VI as DEEPER } from './vi-deep.js';
 export default {
   'nav.work': 'Mã nguồn mở', 'nav.job': 'Kinh nghiệm', 'nav.contact': 'Liên hệ',
   'hero.role': 'Lập trình viên fullstack tại Hà Nội',
@@ -430,4 +431,5 @@ export default {
   'why.e.4': 'Khi bỏ dấu hỏi|Còn lại hai câu ngắn, câu nào cũng đúng, đứng cạnh nhau. Câu này không xoá được câu kia. Bạn đã sống cùng cả hai từ lâu, phần lớn các ngày bạn còn không để ý.', 'why.write': 'Giờ tới lượt bạn viết', 'why.trace.loop': 'Bạn bắt đầu bằng câu “{x}”, đào {n} tầng rồi quay về đúng chỗ cũ. Được tự chọn sống bao lâu, bạn chọn: {a}.',
   'why.trace.self': 'Bạn bắt đầu bằng câu “{x}”, đào {n} tầng thì chạm một điều không để làm gì khác. Được tự chọn sống bao lâu, bạn chọn: {a}.', 'why.trace.blank': 'Bạn bắt đầu bằng câu “{x}”, đào {n} tầng rồi nói mình không biết. Được tự chọn sống bao lâu, bạn chọn: {a}.', 'back.why': 'Khi được hỏi sống vì điều gì, bạn đáp: “{x}”. Rồi bạn đào {n} tầng bên dưới câu ấy.', 'place.why': 'dưới gốc cây',
   'demon.why': 'Ngươi đào {n} tầng để tìm xem sống để làm gì, và lúc leo lên thì mọi thứ vẫn y như cũ. Lần nữa chứ?',
+  ...DEEPER,
 };

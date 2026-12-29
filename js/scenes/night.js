@@ -113,6 +113,14 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.40):vec2(.335,.02),R=UP?v
     for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec2 en=vec2(sg*L,0.)*rot(-(uK.y*.62+.02*sin(uT*.9)));en=transpose(rot(uK.y*.62+.02*sin(uT*.9)))*vec2(sg*L,0.);vec2 w=q-en;vec3 kc=i==0?red:gold;float hang=.105;c+=kc*thr(abs(w.x)-(-w.y)*.42,.0011)*step(w.y,0.)*step(-hang,w.y)*.55*k;vec2 pa=w+vec2(0.,hang);float el=length(pa*vec2(1.,3.4));c+=kc*(thr(el-.046,.0022)*.9+.0011/(dot(pa,pa)+.0022)*(.35+.9*max(0.,-uK.y*sg*2.+.3)))*k;}}
   // a pool of light where you stand
   c+=mix(gold,red,e2)*(.0035/(r*r+.020))*(.35+e1*1.0+e2*.5)+mix(gold,hue(.7),.4)*pow(n2(normalize(p+1e-4)*9.+uT*.08),4.)*exp(-r*4.)*(.4+1.1*e1);
+  // the case: two roads in the night, the same two seconds, and only on one of them somebody steps out
+  if(uWho.y>0.){float k=uWho.y*(1.-uK.x);vec2 q=p-vec2(0.,UP?-.02:-.03);float dim=ss(UP?.34:.44,.10,length(q*vec2(.82,1.05)));c*=1.-.88*k*dim;
+    for(int i=0;i<2;i++){float sg=i==0?-1.:1.,h=ss(-.23,.17,q.y),w=mix(.085,.004,h),X=q.x-sg*(.045+.115*h*h+.02*(1.-h))-sg*.05;float on=ss(-.24,-.18,q.y)*ss(.175,.15,q.y)*k;vec3 kc=i==0?gold:mix(gold,red,ss(.2,1.,uWho.z>0.?1.:.5+.5*sin(uT*.7)));
+      c+=mix(hue(.70),kc,.45)*(thr(abs(X)-w,.0016+.002*(1.-h))*.75+exp(-abs(abs(X)-w)*50.)*.07)*on;c+=vec3(1.,.9,.7)*thr(X,.0012+.0025*(1.-h))*step(.45,fract(1./(1.12-h)*3.-uT*.8))*.55*on;
+      float ph=fract(uT*.16),hy=mix(-.21,.15,i==0?ph:min(ph,.56)),hh=ss(-.23,.17,hy);vec2 cp=vec2(sg*(.045+.115*hh*hh+.02*(1.-hh))+sg*.05,hy),e=q-cp;float s=mix(.030,.004,hh);for(int j=0;j<2;j++){vec2 l=e-vec2((float(j)-.5)*2.*s,0.);c+=vec3(1.,.20,.12)*.00022*(1.+30.*s)/(dot(l,l)+.00010+.004*s*s)*on;}
+      c+=vec3(1.,.93,.78)*exp(-abs(e.x)*(18./(.3+6.*s+e.y*2.+.2)))*ss(0.,.03,e.y)*ss(.17,.0,e.y)*.30*on;
+      if(i==1){float f=ss(.44,.56,ph)*ss(1.,.86,ph);vec2 a=q-vec2(cp.x+.012,.045);float b=length(a*vec2(2.1,.62)-vec2(0.,.008));c+=vec3(1.,.92,.84)*(thr(b-.016,.0024)*1.1+.00035/(b*b+.0006))*f*on*1.4;c+=red*thr(length(a)-fract(uT*.32)*.16,.003)*f*k*.8*ss(.17,.05,length(a));}else{vec2 a=q-vec2(-.215,.158);float b=max(abs(a.x)-.010,abs(a.y)-.012);c+=gold*(ss(.002,-.002,b)*1.2+.0010/(dot(a,a)+.0025))*k;}}
+    if(uWho.z>.5){float h1_=uWho.z<1.5?1.:0.;c+=red*k*exp(-pow(length(q-vec2(.16,.02))*5.,2.))*.22*h1_;c+=mix(red,gold,.4)*k*thr(abs(q.y-.19-.02*sin(q.x*14.+uT)),.0018)*ss(.24,.05,abs(q.x))*(1.-h1_);}}
   // whoever has come down stands in front of the light, not in it
   c*=1.-.86*uK.x*ss(.30,.10,length(p*vec2(1.25,1.)));
   // guilty: it closes. let go: it opens

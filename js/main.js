@@ -8,6 +8,8 @@ import { createActs, createWatch } from './acts.js';
 import { ECHO } from './games-more.js';
 import { createGames } from './games.js';
 import { EN as PLAYED } from './lines-play.js';
+import { EN as DEEPER } from './lines-deep.js';
+import { DEEP } from './games-deep.js';
 import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -56,7 +58,7 @@ const EN = {
   'place.rocken': 'in the church', 'place.clockwork': 'inside the clockwork', 'place.cave': 'in the cave', 'place.tragedy': 'at the temple', 'place.sils': 'on the road that returns', 'place.god': 'before the god', 'place.void': 'in the dark, with a lantern', 'place.rope': 'on the rope', 'place.river': 'by the river', 'place.donkey': 'with the donkey', 'place.room': 'in the sealed room', 'place.arm': 'with the arm', 'place.prison': 'between two prisoners', 'place.machine': 'in front of the machine', 'place.hammer': 'by the idol', 'place.turin': 'in Turin', 'place.white': 'by the window',
   'known.gone': 'Erased',
   'back.idol.a': 'You killed a god, and then had to make your own sun.', 'back.idol.b': 'You killed a god by walking past.', 'back.eye.x': 'You held the gaze of the abyss. It still has no name for you.', 'back.eye.y': 'You held the gaze of the abyss. It called you: {x}.',
-  ...TALK, ...PLAYED,
+  ...TALK, ...PLAYED, ...DEEPER,
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent || EN[e.dataset.t]; });
 $$('[data-ta]').forEach((e) => { EN[e.dataset.ta] ??= e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
@@ -103,6 +105,8 @@ function readBack() {
   if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
   for (const k of ['doubt', 'others', 'dream', 'stone', 'shadow', 'snake']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`).replace('{x}', t(`who.${mine.othersX}`)));
+  for (const k of DEEP) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`).replace('{n}', mine.deskN));
+  if (mine.luck) out.push(t(`back.luck.${mine.luck}`));
   if (mine.trial) out.push(t('back.trial').replace('{n}', mine.trialN));
   if (mine.why) out.push(t('back.why').replace('{x}', t(`why.n.${mine.whyX}`)).replace('{n}', mine.whyN));
   if (mine.letters) out.push(mine.letters.length === 2 ? t('back.letters').replace('{x}', t(`letters.e.${mine.letters}`).split('|')[0]) : t(`back.letters.${mine.letters}`));
@@ -251,7 +255,7 @@ function pass(n, y, x, on, still) {
 }
 
 /* ---------- one clock: the glide, then the page, then the world behind it ---------- */
-const canvasEl = $('#world'), BED = { doubt: 'clockwork', others: 'void', dream: 'sils', stone: 'hammer', shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void' };
+const canvasEl = $('#world'), BED = { doubt: 'clockwork', others: 'void', dream: 'sils', stone: 'hammer', shadow: 'sils', snake: 'abyss', trial: 'hammer', letters: 'turin', why: 'sils', demon: 'void', shards: 'void', sums: 'sils', veil: 'abyss', village: 'hammer', desk: 'clockwork', unborn: 'white' };
 // where the film of an argument stands: not answered, or how long ago which answer was given
 const told = (id) => { const q = S.picks[id]; return !q ? null : !q.v ? .15 : q.v === 'a' ? .33 + Math.min(.26, q[2] * .045) : .65 + Math.min(.30, q[2] * .05); };
 const calm = new Float32Array(16), hush = new Float32Array(4);

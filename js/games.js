@@ -2,6 +2,7 @@
 // Each writes what its world needs into S.game[id] (see js/scenes/night.js) and keeps how it ended in the visitor's own browser.
 import { button, words as label } from './glass.js';
 import { addGames } from './games-more.js';
+import { addDeep, faced } from './games-deep.js';
 import { BENCH, WHY_AGE, WHY_STONE, WHY_AT } from './scenes/night.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const VOWEL = /[aeiouyà-ỹ]/i, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -21,7 +22,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     G.ask = (list) => { G.choices = list; opts.replaceChildren(...list.map(([f, go, cls]) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.textContent = f(); button(b); go(b); return b; })); opts.hidden = !list.length; };
     G.tap = (f) => (b) => { b.onclick = () => { sound('choose'); f(b); wake(); }; };
     // the last word is large, and there is always a way to try again
-    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const head = () => t(`${id}.e.${code}`).split('|')[0].replace('{x}', () => t(`who.${G.top}`)); end.textContent = head(); G.say(() => t(`${id}.e.${code}`).split('|')[1], null, .6); G.titled = () => { end.textContent = head(); }; G.ask([...extra, [say_('act.again'), G.tap(() => begin())]]); };
+    G.end = (code, extra = []) => { mine[id] = code; keep(); G.code = code; G.set('told'); const head = () => t(`${id}.e.${code}`).split('|')[0].replace('{x}', () => t(`who.${G.top}`)); end.textContent = head(); G.say(() => t(`${id}.e.${code}`).split('|')[1] + (rules.tail?.(code) || ''), null, .6); G.titled = () => { end.textContent = head(); }; G.ask([...extra, [say_('act.again'), G.tap(() => begin())]]); };
     G.far = () => { G.line = null; all_.textContent = a.textContent = b.textContent = ''; who.hidden = true; tool.replaceChildren(); G.ask([]); };
     const begin = () => { G.far(); G.set('play'); rules.start(G); };
     first.onclick = () => { sound('choose'); begin(); };
@@ -112,7 +113,14 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     start(G) { this.rest(G); const m = mine, s = (k) => ({ a: .3, b: -.3 }[(m[k] || '')[0]] || 0); G.v = [s('free'), s('mean'), .1 - .12 * Math.min(3, clashes(mine).length)]; G.list = CHARGES(); this.charge(G); },
     // one comes down into the middle; the one before goes back first
     call(G, who) { G.next_ = who == null ? -1 : BENCH.indexOf(who); if (isStill()) { G.g.up = G.next_; G.g.k[0] = G.next_ < 0 ? 0 : 1; } },
-    charge(G) { const [k, who] = G.list[G.n]; this.call(G, who); G.say(say_(`trial.c.${k}`), who, .5); G.ask(['yes', 'no', 'back'].map((p) => [say_(`trial.${p}`), G.tap(() => { PLEA[p].forEach((x, i) => { G.v[i] += x; }); G.say(say_(`trial.${p}.r${G.n}`), who); sound('hammer'); G.n++; G.ask([[say_(G.n < 3 ? 'trial.next' : 'trial.stand'), G.tap(() => (G.n < 3 ? this.charge(G) : this.plead(G)))]]); })])); },
+    charge(G) { const [k, who] = G.list[G.n]; this.call(G, who); G.say(say_(`trial.c.${k}`), who, .5); G.ask(['yes', 'no', 'back'].map((p) => [say_(`trial.${p}`), G.tap(() => { PLEA[p].forEach((x, i) => { G.v[i] += x; }); G.say(say_(`trial.${p}.r${G.n}`), who); sound('hammer'); G.n++; G.ask([[say_(G.n < 3 ? 'trial.next' : 'trial.case'), G.tap(() => (G.n < 3 ? this.charge(G) : this.luck(G)))]]); })])); },
+    // two people, the same two seconds, and only one of them unlucky: for once it is the visitor who judges
+    luck(G) {
+      this.call(G, null); G.g.who[1] = isStill() ? 1 : .001; G.say(say_('trial.k0'), 'strawson', .4);
+      G.ask(['a', 'b'].map((x) => [say_(`trial.k.${x}`), G.tap(() => { mine.luck = x; keep(); G.v[2] += x === 'b' ? .12 : -.06; G.g.who[2] = x === 'a' ? 1 : 2; sound('hammer'); G.say(say_(`trial.k0.${x}`), 'strawson'); G.ask([[say_('trial.k.on'), G.tap(() => {
+        const f = (mine.free || '')[0]; G.say(say_(f === 'a' || f === 'b' ? `trial.k1.f${f}` : 'trial.k1'), 'libet'); G.ask([['c', [.12, 0, 0]], ['d', [-.16, 0, .06]], ['e', [.04, .12, .06]]].map(([y, w]) => [say_(`trial.k.${y}`), G.tap(() => { w.forEach((z, i) => { G.v[i] += z; }); sound('hammer'); G.say(say_(`trial.k1.${y}`), 'libet'); G.ask([[say_('trial.stand'), G.tap(() => { G.g.who[3] = 1; this.plead(G); })]]); })]));
+      })]]); })]));
+    },
     plead(G) { this.call(G, null); G.say(say_('trial.words'), null); this.wheels(G); G.ask([[say_('trial.speak'), G.tap(() => this.vote(G)), 'btn']]); },
     wheels(G) { G.tool.replaceChildren(Object.assign(document.createElement('p'), { className: 'wheels' })); G.tool.firstChild.append(...G.pick.map((n, r) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t(`trial.w${r}${n}`); b.setAttribute('aria-label', t(`trial.w${r}${n}`)); b.onclick = () => { G.pick[r] = (G.pick[r] + 1) % 3; b.textContent = t(`trial.w${r}${G.pick[r]}`); b.setAttribute('aria-label', b.textContent); b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); sound('key'); }; return b; })); },
     vote(G) {
@@ -123,6 +131,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     hear(G) { const i = G.heard[G.h++ % 16], id = BENCH[i]; this.call(G, id); G.box.dataset.state = 'heard'; G.say(say_(`trial.${id}.${G.votes[i] > 0 ? 'a' : 'b'}`), id, .4); },
     step(G, dt) {
       const g = G.g, k = g.k; if (dt) { if (g.up !== G.next_) { k[0] -= dt * 1.7; if (k[0] <= 0) { k[0] = 0; g.up = G.next_; } } else if (g.up >= 0) k[0] = Math.min(1, k[0] + dt * 1.25); }
+      if (g.who[1] > 0) g.who[1] = g.who[3] ? Math.max(0, g.who[1] - dt / .9) : Math.min(1, g.who[1] + dt / 1.6);
       if (G.state === 'told') k[2] = Math.min(1, k[2] + dt / 2.4);
       if (G.votes) { for (let i = 0; i < G.i; i++) g.more[i] = near(g.more[i], G.votes[i] > 0 ? 1 : -1, 6, dt); let s = 0; for (let i = 0; i < 16; i++) s += g.more[i]; k[1] = near(k[1], s / 16, 3, dt); if (G.i < 16 && G.near) { G.wait -= dt; if (G.wait < 0) { G.wait = G.i > 12 ? .75 : .38; G.i++; sound(G.votes[G.i - 1] > 0 ? 'key' : 'plank'); if (G.i === 16) { G.wait = 1.2; } } } else if (G.state === 'play' && G.i === 16) { G.wait -= dt; if (G.wait < 0) this.done(G); } }
       else k[1] = near(k[1], .10 * Math.sin((G.t = (G.t || 0) + dt) * .8) + (G.v[2] + G.v[0]) * .12, 2, dt);
@@ -215,11 +224,11 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   table('demon', { k: [0, .15, 0, 0], who: [.1, 0, 0, 0] }, {
     rest(G) { Object.assign(G, { queue: [], fly: 0, tight: .15, near_: .1, no: 0, swap: 0, idle: 0, held: 0, down: false, tries: {}, e: 0 }); G.g.k = [G.g.k[0] % 97, .15, 0, 0]; G.g.who = [.1, 0, 0, 0]; },
     start(G) {
-      this.rest(G); const q = ASKED.filter((k) => mine[k]).slice(0, 5).map((k) => ({ k })); if (mine.idol === 'a') q.splice(2, 0, { s: 'idol' }); if (mine.snake) q.push({ s: `snake${mine.snake}` }); if (q.length < 3) q.push({ s: 'quiet' }); if (mine.stone) q.push({ s: 'stone' }); if (mine.why) q.push({ s: 'why' }); q.push({ s: 'page' }, { s: 'night' }); G.queue = q; G.near_ = .35; G.say(say_('demon.go'), 'demon'); G.ask([[say_('demon.listen'), G.tap(() => this.next(G))]]);
+      this.rest(G); const q = ASKED.filter((k) => mine[k]).slice(0, 5).map((k) => ({ k })); if (mine.idol === 'a') q.splice(2, 0, { s: 'idol' }); if (mine.snake) q.push({ s: `snake${mine.snake}` }); if (q.length < 3) q.push({ s: 'quiet' }); if (mine.stone) q.push({ s: 'stone' }); for (const s of mix(['shards', 'sums', 'veil', 'village', 'desk', 'unborn'].filter((x) => mine[x])).slice(0, 2)) q.push({ s }); if (mine.why) q.push({ s: 'why' }); if (faced(mine) > 2) q.push({ s: 'faced' }); q.push({ s: 'page' }, { s: 'night' }); G.queue = q; G.near_ = .35; G.say(say_('demon.go'), 'demon'); G.ask([[say_('demon.listen'), G.tap(() => this.next(G))]]);
     },
     next(G) {
       const q = G.queue[0]; G.idle = 0; if (!q) return this.done(G, G.swap ? '3' : G.no ? '2' : '1'); const n = G.tries[q.k || q.s] || 0;
-      G.say(q.k ? say_(n ? 'demon.re' : 'demon.q', { q: () => t(`${q.k}.${PARA[q.k] ? 'h' : 'q'}`), a: () => t(`${q.k}.${mine[q.k][0]}`) }) : say_(`demon.${q.s}`, { n: mine.whyN }), 'demon');
+      G.say(q.k ? say_(n ? 'demon.re' : 'demon.q', { q: () => t(`${q.k}.${PARA[q.k] ? 'h' : 'q'}`), a: () => t(`${q.k}.${mine[q.k][0]}`) }) : say_(`demon.${q.s}`, { n: q.s === 'faced' ? faced(mine) : mine.whyN }), 'demon');
       const list = [[say_('demon.yes'), (b) => this.yes(G, b), 'btn'], [say_('demon.no'), G.tap(() => this.not(G))]]; if (n && q.k) list.push([say_('demon.swap'), G.tap(() => this.swap(G, q))]); G.ask(list);
     },
     // "again" has to be held down: a yes that is let go of too early is not one
@@ -230,6 +239,8 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     ok(G) { G.down = false; G.held = 0; G.fly += 1.6; G.tight = Math.max(.15, G.tight - .10); G.queue.shift(); sound('sun'); this.next(G); },
     not(G) { G.no++; G.tight = Math.min(1.25, G.tight + .24); G.near_ = Math.min(.9, G.near_ + .13); const q = G.queue.shift(), key = q.k || q.s; G.tries[key] = (G.tries[key] || 0) + 1; G.queue.splice(Math.min(2, G.queue.length), 0, q); sound('plank'); if (G.no >= 6) return this.done(G, '4'); G.say(say_(`demon.n${Math.min(3, (G.no - 1) % 4)}`), 'demon'); G.ask([[say_('demon.on'), G.tap(() => this.next(G))]]); },
     swap(G, q) { const old = mine[q.k][0]; mine[q.k] = old === 'a' ? 'b' : 'a'; G.swap++; keep(true); G.queue.shift(); G.fly += .8; G.say(say_('demon.swapped', { a: () => t(`${q.k}.${old}`), b: () => t(`${q.k}.${old === 'a' ? 'b' : 'a'}`) }), 'demon'); sound('glass'); G.ask([[say_('demon.on'), G.tap(() => this.next(G))]]); },
+    // a yes weighs more after everyone who said no
+    tail: (c) => (c !== '4' && faced(mine) > 2 ? ` ${t('demon.tail').replace('{n}', faced(mine))}` : ''),
     done(G, c) { G.near_ = c === '4' ? .95 : .1; sound(c === '4' ? 'fall' : 'sun'); G.end(c, [[say_(c === '4' ? 'demon.turn4' : 'demon.turn'), (b) => { b.onclick = () => turn(c !== '4'); }, 'btn']]); if (isStill()) G.e = c === '4' ? 0 : 1; },
     step(G, dt) {
       const g = G.g, k = g.k; if (G.down) { G.held = Math.min(1, G.held + dt / 1.15); G.fly += dt * 1.3 * G.held; if (G.held >= 1) this.ok(G); } else G.held = Math.max(0, G.held - dt * 2.5); G.btn?.style.setProperty('--hold', G.held.toFixed(3));
@@ -242,6 +253,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   });
 
   addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, sound, isStill, wake, S });
+  addDeep({ table, say_, near, clamp, ss, mix, ptr, mine, sound, isStill, wake, S });
 
   /* ---------- the hand ---------- */
   const quiet = 'a,button,input,textarea,.bar,.slider,dialog', set = (e) => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / (S.vh || innerHeight) * 2; ptr.seen = true; ptr.touch = e.pointerType === 'touch'; };

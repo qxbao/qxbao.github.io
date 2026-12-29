@@ -3,7 +3,7 @@
 import { HEAD, NOISE } from './common.js';
 
 // keyed by the world that is being entered
-export const CUT = { clockwork: 'glass', doubt: 'lid', cave: 'iris', tragedy: 'fall', shadow: 'curtain', sils: 'lid', god: 'burn', void: 'sink', others: 'door', rope: 'tear', river: 'water', donkey: 'fold', room: 'door', snake: 'twist', arm: 'water', prison: 'bars', machine: 'cells', dream: 'water', abyss: 'fall', hammer: 'lid', trial: 'glass', stone: 'tear', turin: 'drip', letters: 'burn', white: 'smoke', why: 'ink', demon: 'twist' };
+export const CUT = { clockwork: 'glass', doubt: 'lid', cave: 'iris', tragedy: 'fall', shadow: 'curtain', sils: 'lid', god: 'burn', void: 'sink', others: 'door', rope: 'tear', river: 'water', donkey: 'fold', room: 'door', snake: 'twist', arm: 'water', prison: 'bars', machine: 'cells', dream: 'water', abyss: 'fall', hammer: 'lid', trial: 'glass', stone: 'tear', turin: 'drip', letters: 'burn', white: 'smoke', why: 'ink', demon: 'twist', shards: 'glass', sums: 'cells', veil: 'iris', village: 'burn', desk: 'lid', unborn: 'water' };
 
 const PRE = `${HEAD}in vec2 v;out vec4 o;${NOISE}
 uniform sampler2D uA,uB;uniform vec2 uRes;uniform float uX,uT;uniform vec3 uL;

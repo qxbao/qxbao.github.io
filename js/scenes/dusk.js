@@ -14,6 +14,11 @@ vec3 gem(vec2 q,float t){vec3 nc=vec3(-.5,-.809017,.309017),pb=vec3(.309017,0.,.
   if(dot(q,q)>1.7)return c;float dt=dither();for(int i=0;i<34;i++){vec3 p=vec3(q,-1.05+(float(i)+dt)*.062);p.xz*=rot(t*.23);p.yz*=rot(t*.17+.4);float L=length(p);for(int k=0;k<2;k++){float s=k==0?1.:.52;vec3 u=p/s;if(k==1)u.xy*=rot(-t*.4);
       for(int m=0;m<5;m++){u.xy=abs(u.xy);u-=2.*min(0.,dot(u,nc))*nc;}vec3 w=u-v0*.92;float a=length(w-min(0.,w.x)*vec3(1,0,0)),b=length(w-min(0.,w.y)*vec3(0,1,0)),e=length(w-min(0.,dot(w,nc))*nc);
       c+=(vec3(1.,.70,.32)*.00030/(a*a+.00030)+hue(.90+L*.25)*.00030/(b*b+.00030)+hue(.48+L*.2)*.00030/(e*e+.00030)+vec3(1.,.95,.85)*.0001/(dot(w,w)+.0004))*(k==0?.26:.13);}}return c;}
+// a moon that is light with weather in it, not a ball with a picture on
+vec4 lune(vec2 q,float R){float d=length(q)/R;if(d>1.)return vec4(0);float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(q/R,z),m=n;m.xz*=rot(uT*.04);float a=fbm(m*1.3+3.),b=fbm(m*2.6+a*1.6+vec3(0,uT*.015,0));float l=ss(-.55,1.,dot(n,normalize(vec3(-.55,.42,.55))));
+  // a million grains, crowded where the light falls
+  float g=h2(floor(q*1500.)+floor(uT*3.)*0.),sea=ss(.38,.58,b);vec3 k=mix(mix(hue(.03),vec3(.55,.68,1.),.55),vec3(1.,.94,.84),l);
+  vec3 c=k*(.05+l*l*(1.15-.42*sea))*(.45+1.1*step(1.-.78*l-.10,g)*(.4+.6*g))+k*thr(abs(fract(b*7.)-.5),.045)*.16*l;c+=mix(vec3(.45,.60,1.),k,l)*pow(1.-z,2.6)*(.45+1.2*l);return vec4(c,ss(1.,.93,d)*.96);}
 // weather: sheets of it, one behind the other, that pull each other along
 vec3 heaven(vec2 p,float hz){float y=p.y-hz;vec3 c=vec3(0);vec2 q=vec2(p.x/(1.+y*.5),y*(1.6-y*.5));for(int j=0;j<3;j++){float f=float(j);vec2 u=q*(2.+f*1.1)+vec2(uT*(.030+.018*f),f*7.);vec2 w=vec2(fbm2(u+uT*.02),fbm2(u+vec2(5.2,1.3)-uT*.017));float n=fbm2(u+2.6*w);
     float r=pow(1.-abs(n*2.-1.),7.);vec3 h=mix(hue(.50+w.x*.62+f*.10),vec3(1.,.62,.38),ss(.55,.0,y)*.40);c+=h*(ss(.30,.78,n)*.26+r*.62+thr(abs(fract(n*13.+w.y*3.)-.5),.06)*.20)*(1.-.22*f);}
@@ -29,13 +34,13 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float e
     float d0=hz-p.y,z=.20/(d0+.012);vec2 g=vec2(p.x*z*1.9,z*1.5+uT*.10);float h=0.;for(int i=0;i<3;i++){g+=.32*vec2(sin(g.y*1.3+uT*.4),cos(g.x*1.5-uT*.3));h+=n2(g*(1.3+float(i)))*.34;}
     float sl=(n2(g*2.2+vec2(.3,0))-n2(g*2.2))*1.6;vec2 rf=vec2(p.x+sl*d0*.9,2.*hz-p.y+sl*d0*.6);vec3 R=heaven(rf,hz)*sky;R+=moon*exp(-pow((p.x-M.x+sl*.12)/(.030+d0*.20),2.))*mo*(1.1+thr(abs(fract(h*9.)-.5),.10)*2.2);
     float li=thr(abs(fract(h*8.-uT*.05)-.5),.05+.012*z)*.8+thr(abs(fract(h*32.)-.5),.09)*.14;c+=(R*(.40+.60*exp(-d0*3.))+mix(hue(.62+h*.4),gold,.22)*li*(.20+.55*exp(-d0*2.)))*gr*ss(0.,.018,d0);c+=vec3(1.,.72,.50)*thr(d0,.0016)*gr*.9;}
-  {vec2 q=mix(uv-C,p,e3>0.?1.:.35)-M;float R=.105,d=length(q);if(p.y>hz-.0){float s=ss(R,R*.985,d);vec2 u=q/R;float zz=sqrt(max(1.-dot(u,u),0.));vec3 nn=vec3(u,zz);float ht=fbm(nn*2.3+vec3(uT*.03,0,3.)),cr=n3(nn*6.+4.),dt=fbm(nn*2.3+vec3(uT*.03+.05,.03,3.))-ht;float li=sat(dot(nn,normalize(vec3(-.62,.42,.52))));
-      vec3 mc=mix(vec3(1.,.84,.66),moon,.45+.5*ht)*(li*(.55+1.75*ht)*(1.-.40*ss(.56,.70,cr))+dt*6.*li+.06)+hue(.62+ht*.3)*pow(1.-zz,3.)*.55+moon*thr(abs(fract(ht*16.)-.5),.09)*.20*li;c=mix(c,mc,s*mo);c+=moon*mo*(1.-s)*(.0042/(d*d+.010)*.42+exp(-(d-R)*17.)*.30+thr(d-R*1.5-.006*n2(vec2(atan(q.y,q.x)*2.,uT*.2)),.0014)*.25);}}
+  {vec2 q=mix(uv-C,p,e3>0.?1.:.35)-M;float R=.105,d=length(q);if(p.y>hz-.0){vec4 lu=lune(q,R);float s=lu.a;c=mix(c,lu.rgb,s*mo);c+=moon*mo*(1.-s)*(.0042/(d*d+.010)*.42+exp(-(d-R)*17.)*.30+thr(d-R*1.5-.006*n2(vec2(atan(q.y,q.x)*2.,uT*.2)),.0014)*.25);}}
   {vec2 q=(p-vec2(-.150,.085))/.150;float o=pres(uMore[0].w,q*.2);if(o>0.)c=c*(1.-.72*o*ss(1.12,.55,length(q)))+gem(q,uT*(1.+.0*lie)+lie*away*2.*sin(uT*.6))*o;}
   // one's own eye, which is always in the picture and never seen: fibres all round, lit by whatever it is looking at
   {float o=uMore[1].y;vec2 E=UP?vec2(.50,.40):vec2(.60,.44),q=(uv-C)/E;float a=atan(q.y,q.x);vec2 ca=vec2(cos(a),sin(a));float rr=length(q)+.030*n2(ca*3.+uT*.12)+.012*sin(uT*.8);float d=rr-1.;
     if(d>-.06){float f=fbm2(ca*(5.+rr*.8)+vec2(rr*.55,uT*.02)),f2=n2(ca*42.+vec2(rr*1.3,0.)),f3=n2(ca*110.+rr*2.);float fi=pow(1.-abs(f*2.-1.),3.)*.75+pow(f2,2.4)*.95+pow(f3,3.)*.45;vec3 k=mix(mix(vec3(1.,.70,.26),vec3(1.,.22,.12),ss(.0,.42,d)),hue(.86-d*.30+f*.25),ss(.18,.9,d));
       float ring=.6+.4*sin(d*26.-1.5*f-uT*.25);vec3 w=k*fi*(.40+.6*ring)*exp(-max(d,0.)*1.25)*1.45;w+=vec3(1.,.82,.52)*(thr(d,.010)*.9+exp(-abs(d)*16.)*.35);float in_=ss(-.02,.03,d),po=pres(o,q);c=mix(c,w,po*in_);c+=vec3(1.,.8,.5)*po*exp(-abs(d)*22.)*.25;}}
+  {float g=0.;for(int i=0;i<4;i++)g+=uMore[0][i];g=1.-g/4.;if(g>0.&&e4<1.)c+=heaven(vec2(uv.x-C.x,abs(uv.y-C.y))+vec2(0.,.05),0.)*g*.16*(1.-e4)*vec3(.75,.7,1.1);}
   // whoever is doing the doubting
   {float left=0.;for(int i=0;i<4;i++)left+=uMore[0][i];left+=uMore[1].x+uMore[1].y;float al=1.-left/6.;al=al*al*(1.-e3)*(1.-e4);float bt=.85+.15*sin(uT*1.7);vec2 q=uv-C,u=q/r;
     float lg=log(r+.015);vec2 tw=rot(lg*.9-uT*.07)*u;float ry=fbm2(tw*2.6+vec2(lg*.9-uT*.22,0.)),fil=pow(1.-abs(ry*2.-1.),9.);c+=mix(gold,hue(.98-r*.55+ry*.3),ss(.05,.5,r))*(fil*1.5+pow(n2(u*9.+uT*.1),4.)*.8)*exp(-r*(4.6-3.4*e1))*al*(.75+1.0*e1)*bt;
@@ -100,6 +105,11 @@ vec4 wing(vec2 q,float sz,float beat,float sd){q=rot(.42)*q;float sg=q.x<0.?-1.:
   vec2 cell=vec2(fract(a*n/1.5)-.5,(u-.90)*4.2);c+=vec3(1.,.90,.74)*ss(.20,.08,length(cell*vec2(1.,1.4)))*.9;c+=k*thr(length(q-vec2(cos(.55),sin(.55))*.42)-.075*(1.+.3*sin(a*3.)),.016)*.5;
   c+=mix(vec3(1.,.93,.82),k,.4)*thr(d/sz,.018)*1.1;float bd=length(vec2(q.x,(q.y+.08)*.13))-.030;in_=max(in_,ss(.008,-.008,bd));c=mix(c,vec3(1.,.86,.62)*(.10+thr(abs(fract(q.y*11.)-.5),.14)*.75),ss(.008,-.004,bd));
   float an=thr(q.x-.03-.30*pow(max(q.y-.10,0.),1.5),.010)*step(.12,q.y)*step(q.y,.78)+ss(.030,.012,length(q-vec2(.198,.78)));c+=vec3(1.,.86,.64)*an*(1.-in_);return vec4(c,max(in_,sat(an)*.7));}
+// a moon that is light with weather in it, not a ball with a picture on
+vec4 lune(vec2 q,float R){float d=length(q)/R;if(d>1.)return vec4(0);float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(q/R,z),m=n;m.xz*=rot(uT*.04);float a=fbm(m*1.3+3.),b=fbm(m*2.6+a*1.6+vec3(0,uT*.015,0));float l=ss(-.55,1.,dot(n,normalize(vec3(-.55,.42,.55))));
+  // a million grains, crowded where the light falls
+  float g=h2(floor(q*1500.)+floor(uT*3.)*0.),sea=ss(.38,.58,b);vec3 k=mix(mix(hue(.03),vec3(.55,.68,1.),.55),vec3(1.,.94,.84),l);
+  vec3 c=k*(.05+l*l*(1.15-.42*sea))*(.45+1.1*step(1.-.78*l-.10,g)*(.4+.6*g))+k*thr(abs(fract(b*7.)-.5),.045)*.16*l;c+=mix(vec3(.45,.60,1.),k,l)*pow(1.-z,2.6)*(.45+1.2*l);return vec4(c,ss(1.,.93,d)*.96);}
 vec3 dusky(vec2 P,float S1){vec3 c=vec3(0);for(int j=0;j<3;j++){float f=float(j);vec2 q=P*vec2(1.,1.9)*(1.2+f*.8)+vec2(uT*(.018+.012*f),f*5.);vec2 w=vec2(fbm2(q+uT*.02),fbm2(q+3.7-uT*.016));float n=fbm2(q+2.3*w),rg=pow(1.-abs(n*2.-1.),7.);c+=hue(.56+w.x*.42+S1*.36+f*.07)*(ss(.32,.85,n)*.24+rg*.52)*(1.-.22*f);}
   vec2 g=P*26.;vec2 id=floor(g);float s=h2(id);c+=vec3(.85,.92,1.)*step(.93,s)*.004/(dot(fract(g)-.5,fract(g)-.5)+.004)*(.5+.5*sin(uT*1.1+s*60.))*.35;return c;}
 // flowers without number, small, asleep; each is a few petals of light on a stem that isn't there
@@ -108,7 +118,7 @@ vec3 meadow(vec2 P,float top,float S1,float lit){vec3 c=vec3(0);for(int j=0;j<5;
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.24):vec2(.24,.0);float s=uK.y,e=uK.z,n=uWho.z,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);vec2 p=uv-C;float r=length(p)+1e-4;
   // the two change places by turning the plane inside out: what was far is in the middle
   float S1=mix(s,ss(-.06,.06,p.x+.03*sin(p.y*9.+uT*.4)),e3)*(1.-e1);vec2 P=mix(p,p*.105/(r*r+.004),S1);P=rot(S1*.5*sin(uT*.11))*P;float R=length(P);vec3 moon=vec3(.78,.86,1.),gold=vec3(1.,.76,.42),c=dusky(P,S1);float lk=exp(-S1*max(R-1.2,0.)*.6);c*=lk;
-  vec2 M=vec2(.23,.25);{vec2 q=P-M;float R0=.085,d=length(q),in_=ss(R0,R0*.97,d);vec2 u=q/R0;float zz=sqrt(max(1.-dot(u,u),0.));vec3 nn=vec3(u,zz);float ht=fbm(nn*2.4+7.),li=sat(dot(nn,normalize(vec3(-.5,.4,.65))));c=mix(c,moon*(li*(.35+1.1*ht)+thr(abs(fract(ht*13.)-.5),.08)*.16)+hue(.66)*pow(1.-zz,3.)*.4,in_*(1.-ss(.0,.35,S1)));c+=moon*(1.-S1*.8)*(1.-in_)*(.0030/(d*d+.012)*.5+exp(-(d-R0)*12.)*.26);
+  vec2 M=vec2(.23,.25);{vec2 q=P-M;float R0=.085,d=length(q);vec4 lu=lune(q,R0);float in_=lu.a;c=mix(c,lu.rgb,in_*(1.-ss(.0,.35,S1)));c+=moon*(1.-S1*.8)*(1.-in_)*(.0030/(d*d+.012)*.5+exp(-(d-R0)*12.)*.26);
     float ry=pow(n2(normalize(q)*5.+uT*.05),3.);c+=moon*ry*exp(-d*3.4)*.55*(1.-in_)*(1.-S1*.8);}
   // the ranges, with mist lying between them. The nearest breathes, because it is somebody
   for(int j=3;j>=0;j--){float f=float(j),x=P.x*(1.+.22*f)+f*.37,br=.012*sin(uT*.55)*exp(-pow((x+.05)/.22,2.))*step(f,.5),yb=-.115+.050*f+(j==0?ridge(x)+br:.15*fbm2(vec2(x*2.4+f*9.,1.))-.02),d=yb-P.y;if(d>0.){float hh=fbm2(vec2(x*4.,d*6.+f*3.)),g=d*(30.-5.*f)+2.0*hh+.12*sin(uT*.3+x*7.);vec3 k=mix(hue(.60+.09*f+.34*S1+d*.45+hh*.12),mix(moon,gold,S1),.18);float dx=n2(vec2(x*9.,d*5.))-n2(vec2(x*9.+.3,d*5.));
