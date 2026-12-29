@@ -111,6 +111,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.40):vec2(.335,.02),R=UP?v
     for(int i=0;i<2;i++){float sg=i==0?-1.:1.;vec2 en=vec2(sg*L,0.)*rot(-(uK.y*.62+.02*sin(uT*.9)));en=transpose(rot(uK.y*.62+.02*sin(uT*.9)))*vec2(sg*L,0.);vec2 w=q-en;vec3 kc=i==0?red:gold;float hang=.105;c+=kc*thr(abs(w.x)-(-w.y)*.42,.0011)*step(w.y,0.)*step(-hang,w.y)*.55*k;vec2 pa=w+vec2(0.,hang);float el=length(pa*vec2(1.,3.4));c+=kc*(thr(el-.046,.0022)*.9+.0011/(dot(pa,pa)+.0022)*(.35+.9*max(0.,-uK.y*sg*2.+.3)))*k;}}
   // a pool of light where you stand
   c+=mix(gold,red,e2)*(.0035/(r*r+.020))*(.35+e1*1.0+e2*.5)+mix(gold,hue(.7),.4)*pow(n2(normalize(p+1e-4)*9.+uT*.08),4.)*exp(-r*4.)*(.4+1.1*e1);
+  // whoever has come down stands in front of the light, not in it
+  c*=1.-.86*uK.x*ss(.30,.10,length(p*vec2(1.25,1.)));
   // guilty: it closes. let go: it opens
   c+=red*e2*thr(abs(fract(log(r+.01)*2.6+uT*.45)-.5),.035)*.55*ss(.02,.25,r)*ss(.75,.3,r);c+=gold*e1*thr(abs(fract(log(r+.01)*2.6-uT*.35)-.5),.035)*.45*ss(.9,.2,r);c+=e3*thr(p.x,.0022)*vec3(1.,.95,.9)*ss(.5,.1,abs(p.y));
   return vec4(c,60.);}`, {
