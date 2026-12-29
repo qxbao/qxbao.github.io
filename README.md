@@ -13,11 +13,12 @@ npx serve .
 | `index.html` | The page and its English text |
 | `js/vi.js` | Vietnamese text |
 | `js/main.js` | Scroll, scene changes, language, choices, start-up |
-| `js/scenes/` | One file per world: its camera, its shader, its dust. `absurd.js` holds the six arguments, whose worlds change with the answer given (`S.picks`); `night.js` and `dusk.js` the ten that are played (`S.game`) |
+| `js/scenes/` | One file per world: its camera, its shader, its dust. `absurd.js` holds the six arguments, whose worlds change with the answer given (`S.picks`); `night.js`, `dusk.js` and `depths.js` the sixteen that are played (`S.game`); `relics.js` puts a heart or a skull into one of them |
 | `js/gl/engine.js` | Draws the worlds and adjusts quality to the machine |
 | `js/gl/dust.js` | Up to a million particles, moved on the graphics card |
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
 | `js/gl/body.js`, `img/b/` | People who walk, sit and run: baked anatomy, unpacked for the graphics card |
+| `js/gl/relic.js` | The skull, the heart and the ribs: scanned meshes drawn as grains, and the line where a face gives way to the bone under it |
 | `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll (VP9 with an alpha channel, so that browsers decode them in software: some cards fail when wound back and forth), and the same heads on a plain canvas |
 | `js/gl/cuts.js`, `js/cutouts.js` | The way from one world to the next, a cut of its own for each: broken glass, a shutter, a curtain, burning paper, a door. The first file is for the graphics card, the second cuts the same shapes out of the films |
 | `js/gl/post.js` | The plain scene change, brush strokes, lens, echo, cracks, wet paint |
@@ -28,8 +29,9 @@ npx serve .
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
 | `js/glass.js` | The speech panes, cut glass the renderer bends the world through, and the wrapper every button gets |
 | `js/acts.js`, `js/gl/idol.js` | The two acts: a god of sixteen faces that breaks under a held finger and becomes the visitor's own sun, and an eye that looks back for as long as nobody moves |
-| `js/games.js`, `js/lines-play.js` | Six of the ten that are played: a shadow that follows the lamp in your hand, a snake to bite in time, a trial by sixteen thinkers over your own answers, a letter to hold together with two hands, the closing question dug at through four layers, and a demon who asks for everything again and winds the page back |
-| `js/games-more.js` | The other four: a room that lies about everything while you look elsewhere, three people who each know who you are, a butterfly that takes over the steering, and a stone that always rolls back (the page's own slider goes with it). `ECHO` is what the scenes remember of one another: a line on the way in, and sometimes a mark on the picture |
+| `js/games.js`, `js/lines-play.js` | Six of the sixteen that are played: a shadow that follows the lamp in your hand, a snake to bite in time, a trial by sixteen thinkers over your own answers, a letter to hold together with two hands, the closing question dug at through four layers, and a demon who asks for everything again and winds the page back |
+| `js/games-more.js` | Four more: a room that lies about everything while you look elsewhere, three people who each know who you are, a butterfly that takes over the steering, and a stone that always rolls back (the page's own slider goes with it). `ECHO` is what the scenes remember of one another: a line on the way in, and sometimes a mark on the picture |
+| `js/games-deep.js`, `js/lines-deep.js`, `js/vi-deep.js` | The last six: a god that broke into everything, a sum that wants to be large, four veils over the sky, a village that needs somebody to blame, a night at a desk, and somebody who was never asked |
 | `js/forget.js`, `js/scenes/lethe.js` | “Forget everything about me”, on the last screen: a tunnel, then the river Lethe, where a memory gets clearer each time you touch it and only goes when you leave it alone. Tearing the last note deletes the four keys this page keeps in the browser, and nothing else at this address. Loaded only when asked for. |
 
 ## Adding a world
