@@ -290,3 +290,6 @@ html.still .ask .wd,html.still .ask p{opacity:1;filter:none;transform:none}html.
   .last{background:rgba(6,4,9,.80);box-shadow:0 0 50px 40px rgba(6,4,9,.80);min-height:0}
   .hero{padding-bottom:28px}.lede{font-size:17px}
 }
+
+/* a mask over a moving canvas is dear without a graphics card */
+.dull .gates canvas{-webkit-mask:none;mask:none}

@@ -1,7 +1,7 @@
 // The working pictures: bgraph's selection, bint's task loop, names, services, five lives on a wheel, two gates, and the stack map.
 // Each one tells the world behind the page what it is doing.
 
-import { line, ring, glow, sheet } from './plays.js';
+import { line, ring, glow, sheet, paper } from './plays.js';
 import { words } from './glass.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -169,55 +169,60 @@ export function wheel(isStill) {
 /* ---- a person approves: nothing gets past the line until the visitor says so ---- */
 export function gate(root, t, isStill, world) {
   const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 230, innerWidth > 900 ? 1.5 : 1), EYE = 372, Y = 115;
-  let on = false, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
+  let on = false, turn = 0, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
   const tell = () => { const s = say ? t(say).replace('{n}', posts.filter((q) => !q.ok).length).replace('{m}', passed) : ''; if (now.textContent !== s) now.textContent = s; };
   const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
+  // where every line is laid by the processor: fewer of them, and only the main ones have a halo
+  const slim = () => paper.fine < 1, few = (n, m) => (slim() ? m : n);
+  const thin = (c, P, col, w, a) => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.strokeStyle = col; c.lineWidth = w; c.globalAlpha = a; c.stroke(); };
+  const lay = (c, P, col, w, a) => (slim() && w < 1.3 ? thin(c, P, col, w * 1.25, a) : line(c, P, col, w, a));
   const curve = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
   // everything on the sheet runs towards the eye, and out again on the other side
   function field(c) {
-    for (let i = 0; i < 15; i++) {
-      const s = (i - 7) / 7, sway = Math.sin(clock * .35 + i * 1.7) * 5, near = 1 - Math.abs(s) * .6;
-      line(c, curve(26, (u) => { const v = u * (EYE - 70), q = 1 - u; return [v, Y + s * (112 * q ** 1.3 + 5) + sway * q * Math.sin(u * 5 + i)]; }), i % 3 ? '#4a7fd0' : '#8a6cff', .7, .20 * near);
-      line(c, curve(18, (u) => [EYE + 70 + u * 82, Y + s * (118 * u ** 1.2 + 5) + sway * u]), i % 3 ? '#ffb070' : '#ff7f9a', .7, (.12 + .5 * open) * near);
+    const F = few(15, 9);
+    for (let i = 0; i < F; i++) {
+      const s = i / (F - 1) * 2 - 1, sway = Math.sin(clock * .35 + i * 1.7) * 5, near = 1 - Math.abs(s) * .6;
+      lay(c, curve(few(26, 12), (u) => { const v = u * (EYE - 70), q = 1 - u; return [v, Y + s * (112 * q ** 1.3 + 5) + sway * q * Math.sin(u * 5 + i)]; }), i % 3 ? '#4a7fd0' : '#8a6cff', .7, .20 * near);
+      lay(c, curve(few(18, 8), (u) => [EYE + 70 + u * 82, Y + s * (118 * u ** 1.2 + 5) + sway * u]), i % 3 ? '#ffb070' : '#ff7f9a', .7, (.12 + .5 * open) * near);
     }
   }
   // the eye: shut until someone says yes. Lids laid one over another, an iris cut in rays
   function eye(c) {
     const o = 5 + open * 44, w = 78, look = Math.sin(clock * .7) * 5 * open, lid = (a) => (1 - a * a) ** 1.25 * o;
-    for (let k = 0; k < 9; k++) for (const s of [-1, 1]) {
+    for (let k = 0; k < 9; k += few(1, 2)) for (const s of [-1, 1]) {
       const g = 1 + k * .055, up = k * (s < 0 ? 4.6 : 3.2) * (1 + .12 * Math.sin(clock * .9 + k));
-      line(c, curve(30, (u) => { const a = u * 2 - 1; return [EYE + a * w * g, Y + s * (lid(a) + up * (1 - a * a) ** .8) + 2 * a * a * 4]; }), k ? (k % 3 === 2 ? '#ff8d6a' : '#ffc98a') : '#fff0d2', k ? .8 : 1.7, k ? .62 * (1 - k / 10) : 1);
+      lay(c, curve(few(30, 18), (u) => { const a = u * 2 - 1; return [EYE + a * w * g, Y + s * (lid(a) + up * (1 - a * a) ** .8) + 2 * a * a * 4]; }), k ? (k % 3 === 2 ? '#ff8d6a' : '#ffc98a') : '#fff0d2', k ? .8 : 1.7, k ? .62 * (1 - k / 10) : 1);
     }
-    for (let i = 0; i < 21; i++) { const a = i / 10 - 1, dir = open * 2 - 1, l = (15 + 9 * (1 - a * a)) * dir, x = EYE + a * w * .94, y = Y - lid(a * .94); line(c, [[x, y], [x + a * 5, y - l * .55], [x + a * 13 + Math.sin(clock + i) * .8, y - l]], '#ffd9a4', .8, .5); }
+    for (let i = 0; i < 21; i++) { const a = i / 10 - 1, dir = open * 2 - 1, l = (15 + 9 * (1 - a * a)) * dir, x = EYE + a * w * .94, y = Y - lid(a * .94); lay(c, [[x, y], [x + a * 5, y - l * .55], [x + a * 13 + Math.sin(clock + i) * .8, y - l]], '#ffd9a4', .8, .5); }
     if (open < .04) return; glow(c, EYE + look, Y, 95 * open, '#ffb060', .5 * open);
     const x0 = EYE + look, inside = (x, y) => Math.abs(y) < lid(Math.max(-1, Math.min(1, (x + look) / w))) - 1.5;
-    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, r1 = 33 - 5 * h(i), P = []; for (let k = 0; k <= 6; k++) { const r = 10 + (r1 - 10) * k / 6, t_ = a + .10 * Math.sin(k * .9 + clock * .8 + i), x = Math.cos(t_) * r, y = Math.sin(t_) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); } if (P.length > 1) line(c, P, i % 4 ? '#ffb765' : '#fff1cf', .8, (.35 + .6 * h(i + 5)) * open); }
-    for (const r of [9, 34, 37]) { let P = []; const put = () => { if (P.length > 1) line(c, P, r < 10 ? '#fff6e0' : '#ff9a55', r < 10 ? 1.5 : 1, .9 * open); P = []; }; for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.2832, x = Math.cos(a) * r, y = Math.sin(a) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); else put(); } put(); }
+    for (let i = 0; i < 72; i += few(1, 2)) { const a = i / 72 * 6.2832, r1 = 33 - 5 * h(i), P = []; for (let k = 0; k <= 6; k++) { const r = 10 + (r1 - 10) * k / 6, t_ = a + .10 * Math.sin(k * .9 + clock * .8 + i), x = Math.cos(t_) * r, y = Math.sin(t_) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); } if (P.length > 1) lay(c, P, i % 4 ? '#ffb765' : '#fff1cf', .8, (.35 + .6 * h(i + 5)) * open); }
+    for (const r of [9, 34, 37]) { let P = []; const put = () => { if (P.length > 1) lay(c, P, r < 10 ? '#fff6e0' : '#ff9a55', r < 10 ? 1.5 : 1, .9 * open); P = []; }; for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.2832, x = Math.cos(a) * r, y = Math.sin(a) * r; if (inside(x, y)) P.push([x0 + x, Y + y]); else put(); } put(); }
   }
   // a long job: threads wound round each other, and pulled apart where they broke
   function strand(c, a, b, cols, al, fray = 0) {
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 9; k += few(1, 1.5)) {
       const at = (q) => { const f = fray * Math.max(0, 1 - (b - q) / 90) ** 2, z = q * .052 + k * .698 + clock * .7; return [q, Y + Math.sin(z) * (24 + 3 * Math.sin(q * .02 + clock * .4)) + f * (k - 4) * 15 + f * Math.sin(q * .16 + k * 2 + clock * 2) * 6, Math.cos(z)]; };
-      for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => at(q + (e - q) * u)), n = .5 + .5 * P[2][2]; c.strokeStyle = cols[k % cols.length]; c.lineWidth = .7 + n * 1.1; c.globalAlpha = al * (.14 + .86 * n * n); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); if (n > .8 && al > .6) { c.lineWidth = 6; c.globalAlpha = al * .13; c.stroke(); } }
+      for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => at(q + (e - q) * u)), n = .5 + .5 * P[2][2]; c.strokeStyle = cols[k % cols.length]; c.lineWidth = .7 + n * 1.1; c.globalAlpha = al * (.14 + .86 * n * n); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); if (n > .8 && al > .6 && !slim()) { c.lineWidth = 6; c.globalAlpha = al * .13; c.stroke(); } }
     }
   }
   // a post: a sheet hung in the air, a view cut on it in lines, and a few words. Once out it is in several places, then everywhere
   function page(c, q) {
     const g = Math.max(0, (q.x - EYE) / 150), al = Math.min(1, (q.x + 10) / 50) * (1 - g); if (g >= 1) return;
     const HUE = (q.id * 67 + 190) % 360, warm = q.ok, ink = warm ? '#ffd59a' : '#dff0ff', pic = warm ? '#ffb765' : `hsl(${HUE} 85% 72%)`, pic2 = warm ? '#ff8d6a' : `hsl(${(HUE + 60) % 360} 85% 74%)`, sun = [h(q.id) * 34 - 17, -30 + h(q.id + 4) * 10];
-    const copies = g > 0 ? 5 : 1;
+    const copies = g > 0 ? few(5, 3) : 1;
     for (let n = 0; n < copies; n++) {
-      const an = (n - 2) * .62, far = g * 95, yaw = .55 + .14 * Math.sin(clock * 1.1 + q.id) + n * .3 * g, cs = Math.cos(yaw), sn = Math.sin(yaw), z = 1 - g * .45, ox = copies > 1 ? Math.cos(an) * far * .5 : 0, oy = copies > 1 ? Math.sin(an) * far : 0;
-      const to = (u, v) => { const s = z / (1 + u * sn * .007); return [q.x + ox + u * cs * s, Y + oy + v * s + Math.sin(clock * 1.3 + q.id) * 3]; }, draw = (P, col, w, a) => line(c, P.map((p) => to(...p)), col, w, a * al);
+      const an = (n - (copies - 1) / 2) * .62, far = g * 95, yaw = .55 + .14 * Math.sin(clock * 1.1 + q.id) + n * .3 * g, cs = Math.cos(yaw), sn = Math.sin(yaw), z = 1 - g * .45, ox = copies > 1 ? Math.cos(an) * far * .5 : 0, oy = copies > 1 ? Math.sin(an) * far : 0;
+      const to = (u, v) => { const s = z / (1 + u * sn * .007); return [q.x + ox + u * cs * s, Y + oy + v * s + Math.sin(clock * 1.3 + q.id) * 3]; }, draw = (P, col, w, a) => lay(c, P.map((p) => to(...p)), col, w, a * al);
       const box = [[-38, -56], [38, -56], [38, 56], [-38, 56], [-38, -56]]; draw(box, ink, 1.3, .95); draw(box.map(([u, v]) => [u * 1.10, v * 1.07]), pic, .7, .35);
-      for (let k = 0; k < 9; k++) { const y = -4 - k * 1.6; draw(curve(14, (u) => { const x = u * 70 - 35; return [x, Math.min(4, y + k * 2.4 - (9 - k) * (1.1 + Math.sin(x * .11 + q.id * 2) + .4 * Math.sin(x * .31 + q.id + clock * .5)))]; }), k % 2 ? pic : pic2, .8, .8 - k * .05); }
+      for (let k = 0; k < 9; k += few(1, 2)) { const y = -4 - k * 1.6; draw(curve(14, (u) => { const x = u * 70 - 35; return [x, Math.min(4, y + k * 2.4 - (9 - k) * (1.1 + Math.sin(x * .11 + q.id * 2) + .4 * Math.sin(x * .31 + q.id + clock * .5)))]; }), k % 2 ? pic : pic2, .8, .8 - k * .05); }
       for (const r of [6, 9, 12.5]) draw(ring(sun[0], sun[1], r, r, 28), r < 7 ? '#fff3d8' : pic2, r < 7 ? 1.3 : .7, r < 7 ? 1 : .45);
       [60, 50, 58, 30].forEach((l, k) => draw([[-32, 15 + k * 9], [-32 + l, 15 + k * 9]], ink, k ? 1.1 : 2, k ? .6 : .95));
     }
   }
   function paint() {
     const c = from(); field(c);
-    if (job) { const dead = state === 'dead'; strand(c, 0, 520, ['#6d8fd0', '#7f74d8'], .30); strand(c, 0, Math.max(1, x), dead ? ['#ff8fb0', '#ff6f7f'] : ['#86dcff', '#b9f0ff', '#8fa0ff'], 1, dead ? 1 : 0); if (knot) for (const r of [0, 4, 8]) line(c, ring(170, Y, 11 + r, 34 + r, 40), '#fff', 1.2 - r * .08, .85 - r * .08, true); if (dead) line(c, ring(x, Y, 8 + since * 50), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 40, '#e8f8ff', 1); }
+    if (job) { const dead = state === 'dead'; strand(c, 0, 520, ['#6d8fd0', '#7f74d8'], .30); strand(c, 0, Math.max(1, x), dead ? ['#ff8fb0', '#ff6f7f'] : ['#86dcff', '#b9f0ff', '#8fa0ff'], 1, dead ? 1 : 0); if (knot) for (const r of [0, 4, 8]) lay(c, ring(170, Y, 11 + r, 34 + r, 40), '#fff', 1.2 - r * .08, .85 - r * .08, true); if (dead) line(c, ring(x, Y, 8 + since * 50), '#ff8fb0', 1.4, Math.max(0, 1 - since / 1.4), true); else glow(c, x, Y, 40, '#e8f8ff', 1); }
     else for (const q of posts) page(c, q);
     eye(c);
   }
@@ -235,7 +240,7 @@ export function gate(root, t, isStill, world) {
     let line_ = 0; for (const q of posts) { if (q.ok) { if (open > .5 || q.x > EYE - 40) q.x += dt * 130; } else q.x = Math.min(EYE - 128 - line_++ * 92, q.x + dt * 80); } while (posts[0]?.x > EYE + 152) posts.shift(); say = 'gate.q';
   }
   const ready = () => { btn.disabled = job ? state !== 'wait' : !posts.some((q) => !q.ok && q.x > EYE - 140); };
-  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); paint(); ready(); tell(); if (on) beat = requestAnimationFrame(step); };
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); if (!slim() || !(turn = (turn + 1) % 3)) paint(); ready(); tell(); if (on) beat = requestAnimationFrame(step); };
   btn.onclick = () => { if (job) { state = 'pass'; say = ''; } else { const q = posts.find((s) => !s.ok); if (!q) return; q.ok = true; passed++; } world(); if (isStill()) still(); else { ready(); tell(); } };
   // with motion off the picture stands at the eye, and one press takes it to the end
   function still() { knot = true; if (job) { const y = state === 'pass'; x = y ? 504 : EYE - 78; open = y ? 1 : 0; state = y ? 'end' : 'wait'; say = y ? 'gate.done' : 'gate.wait'; } else { posts.length = 0; [0, 1, 2].forEach((k) => add(EYE - 128 - k * 92)); say = 'gate.q'; } paint(); ready(); tell(); }
