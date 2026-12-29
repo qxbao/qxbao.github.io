@@ -19,7 +19,8 @@ npx serve .
 | `js/gl/face.js`, `js/faces.js`, `img/f/` | Whoever speaks, and the horse and hand of Turin: carved heads redrawn in grains, with where their eyes and mouths are |
 | `js/gl/body.js`, `img/b/` | People who walk, sit and run: baked anatomy, unpacked for the graphics card |
 | `js/film.js`, `img/v/` | For machines without a graphics card: the same worlds as films wound by the scroll (VP9 with an alpha channel, so that browsers decode them in software: some cards fail when wound back and forth), and the same heads on a plain canvas |
-| `js/gl/post.js` | Scene change, brush strokes, lens, echo, cracks, wet paint |
+| `js/gl/cuts.js`, `js/cutouts.js` | The way from one world to the next, a cut of its own for each: broken glass, a shutter, a curtain, burning paper, a door. The first file is for the graphics card, the second cuts the same shapes out of the films |
+| `js/gl/post.js` | The plain scene change, brush strokes, lens, echo, cracks, wet paint |
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
 | `js/audio.js` | Generated sound, and a theme by Nietzsche |
 | `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
