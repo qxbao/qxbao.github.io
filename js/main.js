@@ -4,6 +4,7 @@ import { play } from './plays.js';
 import { thread, words as label } from './thread.js';
 import { toss } from './toss.js';
 import { load, save, createOracle } from './choices.js';
+import { talk, clashes, EN as TALK, TREES, ENDS } from './talk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,8 +39,9 @@ const EN = {
   'back.prison.a': 'You stayed silent for a stranger.', 'back.prison.b': 'You talked. So did the other one.',
   'back.hits': 'You struck the idol {n} times.', 'back.hit': 'You struck the idol once.', 'back.or': 'Trying to be unpredictable, you were guessed {p}% of the time.',
   'back.none': 'You answered nothing. That is also an answer, and an old one.',
+  ...TALK,
 };
-$$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
+$$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent || EN[e.dataset.t]; });
 $$('[data-ta]').forEach((e) => { EN[e.dataset.ta] ??= e.getAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label'); });
 let words = EN;
 const t = (k) => words[k] ?? EN[k] ?? k;
@@ -58,17 +60,22 @@ soundBtn.onclick = async () => {
 /* ---------- what the visitor answers ---------- */
 const mine = load();
 const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, tall: false, strike: 0, planks: undefined, hits: 0, hit: null };
-function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); }
+function paintChoices() { $$('[data-c]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(mine[g.dataset.c] === b.dataset.v)))); $$('[data-r]').forEach((p) => { const v = mine[p.dataset.r]; p.hidden = !v; p.textContent = v ? t(`${p.dataset.r}.r${v}`) : ''; }); }
 $$('[data-c]').forEach((g) => { g.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; mine[g.dataset.c] = b.dataset.v; save(mine); paintChoices(); readBack(); sound('choose'); if (isStill()) plays.forEach((p) => p.on && (p.draw(8.2), p.draw(20))); wake(); }; });
 function readBack() {
   const out = [], n = mine.hits || 0;
-  for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k]}`));
+  for (const k of ['free', 'ship', 'god', 'again', 'mean']) if (mine[k]) out.push(t(`back.${k}.${mine[k][0]}`));
   if (mine.donkey) out.push(t('back.donkey'));
   if (mine.prison) out.push(t(`back.prison.${mine.prison}`));
   if (mine.machine) out.push(t(`back.machine.${mine.machine}`));
   if (n) out.push(t(n === 1 ? 'back.hit' : 'back.hits').replace('{n}', n));
   if (mine.orN >= 8) out.push(t('back.or').replace('{p}', Math.round(mine.orH / mine.orN * 100)));
   $('#back').replaceChildren(...(out.length ? out : [t('back.none')]).map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+  // two answers that cannot both be kept, and how much of the arguments is still unwalked
+  const roads = Object.values(mine.seen || {}).join(' ').split(' ').filter(Boolean).length, odd = clashes(mine), box = $('#clash');
+  box.hidden = Object.keys(TREES).filter((k) => mine[k]).length < 2;
+  $('ul', box).replaceChildren(...(odd.length ? odd : ['clash.none']).map((k) => Object.assign(document.createElement('li'), { textContent: t(k) })));
+  $('.count', box).textContent = t('clash.roads').replace('{n}', roads).replace('{m}', ENDS);
   const kept = $('#kept'), said = mine.answer ? t('hero.kept').replace('{x}', mine.answer) : round > 1 ? t('hero.again').replace('{n}', round) : round === 1 ? t('hero.once') : '';
   kept.textContent = said; kept.hidden = !said;
 }
@@ -86,13 +93,22 @@ $('#last').onsubmit = (e) => { e.preventDefault(); mine.answer = $('#answer').va
 
 /* ---------- demos ---------- */
 const nudge = (v) => { S.act = Math.min(1, (S.act || 0) + v); wake(); };
+// while the statue is being argued about, it faces the way of the god that was chosen
+let arguing = false; const godly = () => (arguing && mine.god ? { a: 0, b: 1, c: .5 }[mine.god[0]] : null);
 const demos = {
   graph: graph(t, isStill, () => { S.strike = Math.max(S.strike, .5); S.hit = null; nudge(.3); }),
-  run: run(t, isStill, (v) => { S.stand = v; wake(); }),
+  run: run(t, isStill, (v) => { S.stand = v ?? godly(); wake(); }),
   kana: kana(t, isStill), map: map(t, () => nudge(.5)), toss: toss(t, isStill, sound, (w) => { Object.assign(S, w); wake(); }), reel: wheel(isStill),
   flow: gate($('#flow'), t, isStill, () => { sound('choose'); nudge(1); }), posts: gate($('#posts'), t, isStill, () => { sound('key'); nudge(.7); }),
 };
 const plays = $$('.play').map((c) => { const k = c.dataset.play, p = play(c, () => mine[k]); c.addEventListener('ready', () => { if (isStill()) p.draw(8.2); }); return { ...p, k, on: false }; });
+
+// an argument can move the world it stands in: a god turns the statue, a cause strikes it
+const talks = $$('[data-tree]').map((el) => talk(el, { t, mine, isStill, keep: () => { save(mine); readBack(); }, onStep(k, p) {
+  sound(p.length === 2 ? 'glass' : 'choose'); nudge(p.length === 2 ? 1 : .6);
+  if (k === 'god') { arguing = true; S.stand = godly(); }
+  if (k === 'cause' && p) { S.strike = 1; S.hit = null; }
+} }));
 
 /* questions arrive a word at a time */
 function split(e) {
@@ -107,7 +123,7 @@ async function setLang(lang) {
   $$('[data-ta]').forEach((e) => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t(e.dataset.ta)));
   $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt');
   $('#motion').setAttribute('aria-label', t('ui.pause'));
-  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); tell(); readBack(); measure();
+  demos.map.label(); demos.kana.show(); demos.run.retext(); demos.toss.retext(); demos.flow.retext(); demos.posts.retext(); talks.forEach((d) => d.retext()); paintChoices(); tell(); readBack(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
@@ -209,7 +225,7 @@ addEventListener('pointerdown', (e) => {
 /* the window can be broken by hand; scrolling would have done it anyway */
 $('#break').onclick = () => {
   sound('glass'); letGo();
-  const from = scrollY, to = scenes[0].a + (scenes[0].b - scenes[0].a) * .55;
+  const from = scrollY, to = scenes[0].knee * .57;
   if (isStill()) return scrollTo({ top: to, behavior: 'instant' });
   const t0 = performance.now(); let off = false; const stop = () => { off = true; }; addEventListener('wheel', stop, { once: true, passive: true }); addEventListener('touchstart', stop, { once: true, passive: true });
   const step = (n) => { if (off) return; const q = clamp((n - t0) / 3200); scrollTo({ top: from + (to - from) * ease(q), behavior: 'instant' }); if (q < 1) requestAnimationFrame(step); };
@@ -266,8 +282,8 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) =>
 /* ---------- demos run only while they are seen ---------- */
 const onStage = new Set();
 document.addEventListener('visibilitychange', () => onStage.forEach((d) => (document.hidden ? d.stop() : d.play())));
-const live = new IntersectionObserver((es) => es.forEach((e) => { const d = demos[e.target.id]; if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
-['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas));
+const live = new IntersectionObserver((es) => es.forEach((e) => { const d = demos[e.target.id] || talks.find((x) => x.root === e.target); if (e.target.dataset.tree === 'god') { arguing = e.isIntersecting; S.stand = godly(); wake(); } if (d) { onStage[e.isIntersecting ? 'add' : 'delete'](d); if (e.isIntersecting && !document.hidden) d.play(); else d.stop(); } else if (e.target.dataset.play) { const p = plays.find((x) => x.canvas === e.target); p.on = e.isIntersecting; if (p.on) { p.load(); if (isStill()) p.draw(8.2); } wake(); } else if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .2 });
+['graph', 'run', 'toss', 'kana', 'reel', 'flow', 'posts'].forEach((id) => live.observe($(`#${id}`))); plays.forEach((p) => live.observe(p.canvas)); talks.forEach((d) => live.observe(d.root));
 const reel = $('.reel'), go = (d) => demos.reel.go(d);
 $$('.reel-nav button').forEach((b) => { b.onclick = () => go(+b.dataset.d); });
 reel.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(d); } });
