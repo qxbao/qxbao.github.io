@@ -44,7 +44,7 @@ export default {
   'clv.a3': 'Màn chơi: lý lịch và chỉ số bên trái, ngôi làng pixel ban đêm, trọng tâm của năm và sổ ghi chép, kỹ năng bên phải', 'clv.a4': 'Màn phán xét sau khi chết', 'clv.a5': 'Màn hậu kiếp với vai trò, chỉ số và nhật ký nhiệm vụ',
   'clv.c1': 'Bạn bắt đầu lúc bình minh, ở một ngôi làng.', 'clv.c2': 'Nơi sinh được chọn ngẫu nhiên theo số ca sinh thật của năm đó.',
   'clv.c3': 'Mỗi năm là một khung cảnh, một lựa chọn và một dòng trong sổ.', 'clv.c4': 'Rồi bạn chịu phán xét theo đức tin mình đã giữ.', 'clv.c5': 'Cõi âm cũng có việc để làm. Sau đó bạn đầu thai.',
-  'clv.n1': '12.213', 'clv.f1': 'thẻ sự kiện biên soạn thủ công', 'clv.f2': 'dựa trên các bảng số liệu lịch sử có dẫn nguồn', 'clv.f3': 'tái hiện được',
+  'clv.n1': '12.213', 'clv.f1': 'thẻ sự kiện biên soạn thủ công', 'clv.f2': 'dựa trên các bảng số liệu lịch sử có dẫn nguồn', 'clv.f3': 'chơi lại được y hệt',
   'clv.play': 'Chơi ngay', 'clv.prev': 'Màn trước', 'clv.next': 'Màn sau',
   'dev.big': 'Cả một nền tảng SaaS chạy trên một chiếc Raspberry Pi.',
   'dev.p': 'Token truy cập phân quyền theo vai trò, rate limit nhiều tầng và tác vụ định kỳ trên Redis. Tích hợp đăng nhập Google, Cloudflare R2 và Turnstile, Resend, VietQR và Grab.',
