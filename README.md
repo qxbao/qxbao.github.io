@@ -21,6 +21,7 @@ npx serve .
 | `js/choices.js` | The visitor's answers (kept in their browser only) and the left/right predictor |
 | `js/audio.js` | Generated sound, and a theme by Nietzsche |
 | `js/demos.js`, `js/toss.js` | The project demos, and what each one does to the world behind it |
+| `js/talk.js` | The eight arguments that branch: 34 roads, the tree that grows with them, and the contradictions read back at the end |
 | `js/plays.js` | Small running drawings: the seven thought experiments, the 120 accounts, the build times |
 | `js/thread.js` | Every button: a loop of light that closes when chosen |
 
