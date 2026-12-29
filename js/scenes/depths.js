@@ -117,6 +117,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=VC,p=uv-C;float un=uK.x*(1.-uWho.z),s
   return vec4(c,60.);}`, grains(18));
 
 /* ---- the desk. Kept plain on purpose, until it is seen from further off. uK: how far back one stands, the lamp, the end, the stamp. uWho: the ending, how many are signed, how many are opened again ---- */
+const FILES = ['reid', 'hume', 'pyrrho', 'strawson', 'bergson', 'socrates', 'hobbes', 'libet', 'eubulides'];
 const desk = act('desk', { k: [0, 1, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ bloom: .8 + .2 * k[0], echo: .10 + .22 * k[0], trip: .04 + .42 * k[0], vig: .5 }),
   (q) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, n = e ? 8 : Math.min(8, q / .4 * 8); return { k: [S(.46, .70, q), 1, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e === 1 ? 1 : e ? 2 : 0, Math.floor(n), e === 2 ? S(0, .08, (q - .75) % .125) : 0, 0] }; }, `${NEB}
 float cell(vec2 i){return h2(i*1.7+11.);}
@@ -135,8 +136,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
     if(y>0.){float zz=1./(1.+y*1.6);vec2 g=vec2(q.x*zz,y*zz*2.2);float gr=fbm2(vec2(g.x*2.5,g.y*26.+2.*n2(g*3.)));d=mix(d,vec3(.62,.36,.17)*(.03+.42*thr(abs(fract(gr*7.)-.5),.10))*exp(-dot(g,g)*2.6)*1.3,ss(0.,.01,y)*ss(.86,.80,abs(q.x)));d+=lampc*thr(y,.003)*exp(-q.x*q.x*4.)*.8*step(abs(q.x),.86);}
     d+=vec3(1.,.93,.78)*(thr(abs(q.y-.36),.004)*step(abs(q.x-.02),.10)*2.+exp(-length((q-vec2(.02,.35))*vec2(1.,2.4))*8.)*.9)*uK.y;
     // the paper in hand, and the ones underneath
-    for(int j=3;j>=0;j--){float f=float(j);vec2 v=q-vec2(.02+.012*f*sin(f*3.),-.02-.010*f);v=rot((h1(f+floor(done))-.5)*.10*(j==0?.4:1.))*v;v.y*=1.+.12*v.y;float b=max(abs(v.x)-.170,abs(v.y)-.225),in_=ss(.002,-.002,b);vec3 k=mix(vec3(1.,.95,.85),cold,.12*f);float fi=fbm2(v*vec2(22.,60.));vec3 s=k*(.075+.05*fi)*(1.-.18*f);
-      if(j==0){float ln=(v.y+.20)*62.,row=floor(ln),pa=step(.5,mod(row+floor(done),6.)),w=.137*(.50+.50*h1(row+floor(done)*7.))*step(3.5,row)*step(row,19.5)*pa;float wd=n2(vec2(v.x*95.+row*9.,row*3.+floor(done)*5.)),hw=n2(vec2(v.x*420.,row*7.));s+=k*.55*thr(fract(ln)-.5+(hw-.5)*.34,.075)*step(-.137,v.x)*step(v.x,-.137+w*2.)*ss(.30,.36,wd);s+=k*.5*thr(abs(max(abs(v.x+.106)-.030,abs(v.y-.164)-.034)),.0012)+k*.6*(ss(.013,.009,length(v-vec2(-.106,.172)))+ss(.026,.022,length((v-vec2(-.106,.128))*vec2(1.,.9)))*step(.131,v.y))*(.4+.6*fi);
+    for(int j=3;j>=0;j--){float f=float(j);vec2 v=q-vec2(.02+.012*f*sin(f*3.),-.02-.010*f);v.x+=.007*sin(v.y*9.+uT*.7+f)*(.3+f*.5)*ss(-.25,.25,v.y);v.y+=.005*sin(v.x*11.-uT*.6+f*2.);v=rot((h1(f+floor(done))-.5)*.10*(j==0?.4:1.))*v;v.y*=1.+.12*v.y;float b=max(abs(v.x)-.170,abs(v.y)-.225),in_=ss(.002,-.002,b);vec3 k=mix(vec3(1.,.95,.85),cold,.12*f);float fi=fbm2(v*vec2(22.,60.));vec3 s=k*(.075+.05*fi)*(1.-.18*f);
+      if(j==0){float ln=(v.y+.20)*62.,row=floor(ln),pa=step(.5,mod(row+floor(done),6.)),w=.137*(.50+.50*h1(row+floor(done)*7.))*step(2.5,row)*step(row,14.5)*pa;float wd=n2(vec2(v.x*95.+row*9.,row*3.+floor(done)*5.)),hw=n2(vec2(v.x*420.,row*7.));s+=k*.55*thr(fract(ln)-.5+(hw-.5)*.34,.075)*step(-.137,v.x)*step(v.x,-.137+w*2.)*ss(.30,.36,wd);{float fr=max(abs(v.x+.082)-.062,abs(v.y-.128)-.076);s=mix(s,k*(.012+.035*fi),ss(.002,-.002,fr));s+=k*thr(fr,.0010)*.45;}
         vec2 t=rot(-.22)*(v-vec2(.070,-.120));float tb=abs(max(abs(t.x)-.058,abs(t.y)-.022));s+=red*st*(thr(tb,.0022)*1.8+exp(-tb*60.)*.35+step(max(abs(t.x)-.046,abs(t.y)-.011),0.)*thr(abs(fract(t.x*70.)-.5),.14)*.9);}
       d=mix(d,s*(.35+.9*uK.y),in_);d+=k*thr(b,.0012)*(.50-.09*f);}
     c=mix(c*(1.-.0*al),c*(1.-ss(.75,.2,length(q))*.80*al)+d,al);}
@@ -145,7 +146,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
   if(e1>0.){float w=abs(fract((uv.y-C.y)*7.-uT*.10)-.5);c*=1.-.35*e1;c+=red*thr(w,.04)*.12*e1;}
   if(e2>0.){float rr=length(uv-C);vec2 u=(uv-C)/(rr+1e-4);c+=lampc*(rays(u,7.,uT*.05)*exp(-rr*1.7)*.9+thr(abs(rr-fract(uT*.09)*1.2),.006)*.35)*e2;}
   if(e3>0.){c*=1.-.55*e3*ss(.5,.05,length(uv-C));vec2 q=uv-C-vec2(.0,-.02);float b=max(abs(q.x)-.07-.02*q.y,abs(q.y)-.20);c+=lampc*e3*(ss(.01,-.01,b)*.8+exp(-max(b,0.)*11.)*.42);}
-  return vec4(c,60.);}`, grains(19, 'walk', 4.4));
+  return vec4(c,60.);}`, { ...grains(19, 'walk', 4.4), relics: ['skull'],
+  // every file is somebody. The one in hand looks out of it, and a signature takes the flesh off
+  cast(p, s) { const g = s.game?.desk, k = g?.k || [0, 1, 0, 0], w = g?.who || [0, 0, 0, 0], h = 1 - SS(.02, .16, k[0]); if (h < .01) return []; const z = 1 + 10 * k[0] ** 4, C = s.tall ? [0, .22] : [.29, -.02];
+    return [put(s, null, C[0] - .062 / z, C[1] + .098 / z, .155 / z, { id: FILES[Math.floor(w[1]) % FILES.length], here: h, bone: k[3] ? .25 + .85 * k[3] : 0, gain: .95, turn: [.25 * Math.sin(s.t * .4), .05 * Math.sin(s.t * .3)], blink: Math.max(0, Math.sin(s.t * .9) - .97) * 33, eyes: .4, seed: 3 + w[1] })]; } });
 
 /* ---- the one who has not been asked. uK: which of the two is looked at (this one, that one), the end, a breath. uWho: the ending, a good day or a bad one, how much of it is left ---- */
 const unborn = act('unborn', { k: [.5, .5, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ bloom: .95, echo: .28 + .2 * k[2], trip: .25 + .35 * w[2] + .3 * k[2] }),

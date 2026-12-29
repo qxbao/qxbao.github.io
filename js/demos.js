@@ -102,14 +102,14 @@ export function run(t, isStill, world) {
   const root = $('#run'), st = $$('.stand', root), now = $('.now', root), picks = $$('.pick', root), begin_ = sheet($('.orbit', root), 600, 320, 1.4);
   let i = -1, timer = 0, on = false, u = 0, beat = 0, last = 0, clock = 0; const tail = [];
   // three places to stand on one curve; work goes round the front, and what fails comes back by the other side
-  const at = (q, back) => [96 + q * 204, 168 + Math.sin(q / 2 * Math.PI) * (back ? -46 : 40)], H = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }; let whole = .3, glad = 0;
+  const at = (q, back) => [96 + q * 204, 168 + Math.sin(q / 2 * Math.PI) * (back ? -46 : 40)], H = (n) => DICE[(n * 1013.7) & 65535]; let whole = .3, glad = 0;
   function paint() {
     const c = begin_(), s = STEPS[Math.max(0, i)], col = s.bad ? '#ff5f78' : s.done ? '#9fe8b8' : '#ffb27a';
     for (const [back, tint, al] of [[0, '#ff9a78', .5], [1, '#b06cff', .32]]) { c.fillStyle = tint; for (let k = 0; k < 1700 * paper.fine; k++) { const q = (H(k + back * 900) * 2 + clock * (back ? -.05 : .05) + 2) % 2, [x, y] = at(q, back), o = (H(k + 77) - .5) ** 3 * 170; c.globalAlpha = al * H(k + 5); c.fillRect(x, y + o, 1.3, 1.3); } }
     // where each one stands: a cloud of light, turning slowly, that takes fire when the work comes to it
     [0, 1, 2].forEach((n) => { const [x, y] = at(n), hot = Math.max(0, 1 - Math.abs(u - n) * 1.7), two = ['#ff7a5c', '#b06cff', '#4f8dff'][n]; glow(c, x, y, 96 + hot * 60, two, .16 + hot * .20); glow(c, x + 14, y - 8, 60, col, hot * .22);
-      for (let k = 0; k < 3400 * paper.fine; k++) { const q = H(k + n * 51), arm = k % 3, r = 6 + 128 * q ** 1.5 * (.8 + hot * .3), a = arm * 2.094 + 5.2 * Math.sqrt(r / 128) + (H(k + 7) + H(k + 19) - 1) * (.55 + q) - clock * (.10 + .5 / (1 + r * .05)) * (n % 2 ? 1 : -1) + n, X = Math.cos(a) * r, Z = Math.sin(a) * r, puff = (H(k + 33) + H(k + 41) - 1) * (26 - 16 * q);
-        c.fillStyle = q < .16 ? '#fff0dc' : k % 4 ? (hot > .3 && k % 2 ? col : two) : '#8a7bff'; c.globalAlpha = (.16 + .62 * hot) * (1 - q * .62) * (.3 + .7 * H(k + 3)); c.fillRect(x + X, y + Z * .52 + puff + X * (n - 1) * .16, 1.05, 1.05); } });
+      for (let k = 0; k < 2600 * paper.fine; k++) { const q = H(k + n * 51), arm = k % 3, r = 6 + 128 * q ** 1.5 * (.8 + hot * .3), a = arm * 2.094 + 5.2 * Math.sqrt(r / 128) + (H(k + 7) + H(k + 19) - 1) * (.55 + q) - clock * (.10 + .5 / (1 + r * .05)) * (n % 2 ? 1 : -1) + n, X = Math.cos(a) * r, Z = Math.sin(a) * r, puff = (H(k + 33) + H(k + 41) - 1) * (26 - 16 * q);
+        c.fillStyle = q < .16 ? '#fff0dc' : k % 4 ? (hot > .3 && k % 2 ? col : two) : '#8a7bff'; c.globalAlpha = (.16 + .62 * hot) * (1 - q * .62) * (.3 + .7 * H(k + 3)); c.fillRect(x + X, y + Z * .52 + puff + X * (n - 1) * .16, 1.2, 1.2); } });
     // the work itself: a knot. An outline at first, tied while it is built, thrown apart when it fails, shining when it is proved
     const [x, y] = tail.at(-1) || at(0), ca = Math.cos(clock * .7), sa = Math.sin(clock * .7), loose = 1 - whole; glow(c, x, y, 104, col, .24 + glad * .14);
     for (let k = 0; k < 4200; k++) { const a = H(k) * 6.2832, b = H(k + 21) * 6.2832, w = 2 + Math.cos(3 * a), tb = .52, X = (w + tb * Math.cos(b)) * Math.cos(2 * a), Z = (w + tb * Math.cos(b)) * Math.sin(2 * a), Y = Math.sin(3 * a) * 1.15 + tb * Math.sin(b), rx = X * ca + Z * sa, rz = Z * ca - X * sa, ry = Y * .85 + rz * .42, d = .5 + (rz * .85 - Y * .42) / 6.4, f = loose * (6 + 74 * H(k + 31) ** 2), g = k * 2.4 + clock;
@@ -156,7 +156,7 @@ export function wheel(isStill) {
   const root = $('#reel'), figs = $$('figure', root), N = figs.length; let at = 0, to = 0, timer = 0, beat = 0, last = 0;
   function place() {
     figs.forEach((f, i) => { let d = ((i - at) % N + N) % N; if (d > N / 2) d -= N; const a = d / N * Math.PI * 2, z = (Math.cos(a) + 1) / 2, front = Math.abs(d) < .5;
-      f.style.transform = `translate3d(${(Math.sin(a) * 62).toFixed(2)}%,${((1 - z) * -16).toFixed(2)}%,0) scale(${(.34 + .66 * z ** 1.4).toFixed(3)}) rotate(${(Math.sin(a) * 7).toFixed(2)}deg)`; f.style.opacity = Math.min(1, z * 1.9).toFixed(3); f.style.filter = `brightness(${(.22 + .78 * z ** 2.4).toFixed(3)})`; f.style.zIndex = Math.round(z * 100); f.classList.toggle('front', front); f.setAttribute('aria-hidden', String(!front)); });
+      f.style.transform = `translate3d(${(Math.sin(a) * 62).toFixed(2)}%,${((1 - z) * -16).toFixed(2)}%,0) scale(${(.34 + .66 * z ** 1.4).toFixed(3)}) rotate(${(Math.sin(a) * 7).toFixed(2)}deg)`; f.style.opacity = Math.min(1, z * 1.9).toFixed(3); f.style.filter = `brightness(${(.46 + .54 * z ** 2.4).toFixed(3)}) saturate(${(.5 + .5 * z).toFixed(2)})`; f.style.zIndex = Math.round(z * 100); f.classList.toggle('front', front); f.setAttribute('aria-hidden', String(!front)); });
   }
   const step = (now) => { beat = 0; const dt = Math.min(.05, (now - last) / 1000); last = now; at += (to - at) * (1 - Math.exp(-dt * 4.5)); if (Math.abs(to - at) < .001) at = to; place(); if (at !== to) beat = requestAnimationFrame(step); };
   const go = (n) => { to = Math.round(to) + n; if (isStill()) { at = to; place(); } else if (!beat) { last = performance.now(); beat = requestAnimationFrame(step); } };
@@ -167,12 +167,14 @@ export function wheel(isStill) {
   return { go(n) { go(n); if (timer) loop(); }, play() { if (!timer) loop(); }, stop() { clearTimeout(timer); timer = 0; } };
 }
 
+// chance, looked up instead of worked out: these drawings ask for it tens of thousands of times a frame
+const DICE = Float32Array.from({ length: 65536 }, (_, n) => { const q = Math.sin(n * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); });
 /* ---- a person approves: nothing gets past the line until the visitor says so ---- */
 export function gate(root, t, isStill, world) {
   const job = root.dataset.kind === 'job', now = $('.now', root), btn = $('button', root), from = sheet($('canvas', root), 520, 230, innerWidth > 900 ? 1.5 : 1), EYE = 372, Y = 115;
-  let on = false, turn = 0, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
+  let due_ = -1, on = false, turn = 0, beat = 0, last = 0, clock = 0, say = '', passed = 0, x = 16, state = 'go', since = 0, open = 0, due = 0, knot = false; const posts = [];
   const tell = () => { const s = say ? t(say).replace('{n}', posts.filter((q) => !q.ok).length).replace('{m}', passed) : ''; if (now.textContent !== s) now.textContent = s; };
-  const h = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
+  const h = (n) => DICE[(n * 1013.7) & 65535];
   // where every line is laid by the processor: fewer of them, and only the main ones have a halo
   const slim = () => paper.fine < 1, few = (n, m) => (slim() ? m : n);
   const thin = (c, P, col, w, a) => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.strokeStyle = col; c.lineWidth = w; c.globalAlpha = a; c.stroke(); };
@@ -203,9 +205,9 @@ export function gate(root, t, isStill, world) {
   // a long job: a current of grains wound round itself, with a few threads in it to hold it together
   function strand(c, a, b, cols, al, fray = 0) {
     const wind = (q, k) => { const f = fray * Math.max(0, 1 - (b - q) / 90) ** 2, z = q * .034 + k * .698 + clock * .7, w = 34 + 9 * Math.sin(q * .017 - clock * .5); return [q, Y + Math.sin(z) * w + f * (k - 4) * 15 + f * Math.sin(q * .16 + k * 2 + clock * 2) * 6, Math.cos(z)]; };
-    for (let i = few(21000, 6000) * al * (b - a) / 520 | 0; i > 0; i--) {
+    for (let i = few(13000, 5000) * al * (b - a) / 520 | 0; i > 0; i--) {
       const q = a + (b - a) * ((h(i) + clock * .035 * (1 + h(i + 3))) % 1), k = i % 9 + (h(i + 11) + h(i + 23) - 1) * .42, [x_, y, z] = wind(q, k), n = .5 + .5 * z, o = (h(i + 41) - .5) ** 3 * 90, ends = Math.min(1, (q - a) / 40 + .1);
-      c.fillStyle = n > .86 && i % 3 ? '#f2fbff' : cols[i % cols.length]; c.globalAlpha = al * ends * (.10 + .75 * n * n) * (.35 + .65 * h(i + 5)); c.fillRect(x_ + Math.sin(i) * 2, y + o, .7 + n * .4, .7 + n * .4);
+      c.fillStyle = n > .86 && i % 3 ? '#f2fbff' : cols[i % cols.length]; c.globalAlpha = al * ends * (.10 + .75 * n * n) * (.35 + .65 * h(i + 5)); c.fillRect(x_ + Math.sin(i) * 2, y + o, .85 + n * .4, .85 + n * .4);
     }
     if (al < .6) return;
     for (let k = 0; k < 9; k += 3) for (let q = a; q < b - 1; q += 20) { const e = Math.min(b, q + 20), P = curve(5, (u) => wind(q + (e - q) * u, k)), n = .5 + .5 * P[2][2]; thin(c, P, cols[k % cols.length], .6 + n * .7, al * .7 * n * n); }
@@ -223,10 +225,16 @@ export function gate(root, t, isStill, world) {
     for (let n = 0; n < copies; n++) {
       const an = (n - (copies - 1) / 2) * .62, far = g * 95, yaw = .55 + .14 * Math.sin(clock * 1.1 + q.id) + n * .3 * g, cs = Math.cos(yaw), sn = Math.sin(yaw), z = 1 - g * .45, ox = copies > 1 ? Math.cos(an) * far * .5 : 0, oy = copies > 1 ? Math.sin(an) * far : 0;
       const to = (u, v) => { const s = z / (1 + u * sn * .007); return [q.x + ox + u * cs * s, Y + oy + v * s + Math.sin(clock * 1.3 + q.id) * 3]; }, draw = (P, col, w, a) => lay(c, P.map((p) => to(...p)), col, w, a * al);
-      const box = [[-38, -56], [38, -56], [38, 56], [-38, 56], [-38, -56]]; draw(box, ink, 1.3, .95); draw(box.map(([u, v]) => [u * 1.10, v * 1.07]), pic, .7, .35);
-      for (let k = 0; k < 9; k += few(1, 2)) { const y = -4 - k * 1.6; draw(curve(14, (u) => { const x = u * 70 - 35; return [x, Math.min(4, y + k * 2.4 - (9 - k) * (1.1 + Math.sin(x * .11 + q.id * 2) + .4 * Math.sin(x * .31 + q.id + clock * .5)))]; }), k % 2 ? pic : pic2, .8, .8 - k * .05); }
-      for (const r of [6, 9, 12.5]) draw(ring(sun[0], sun[1], r, r, 28), r < 7 ? '#fff3d8' : pic2, r < 7 ? 1.3 : .7, r < 7 ? 1 : .45);
-      [60, 50, 58, 30].forEach((l, k) => draw([[-32, 15 + k * 9], [-32 + l, 15 + k * 9]], ink, k ? 1.1 : 2, k ? .6 : .95));
+      const wave = (u, v) => 2.6 * Math.sin(v * .06 + clock * 1.6 + q.id * 2) + 1.4 * Math.sin(u * .09 - clock * 1.1), at = (u, v) => to(u + wave(u, v) * .6, v + wave(v, u) * .5), hill = (x) => -8 - 15 * Math.abs(Math.sin(x * .055 + q.id * 2.1)) - 6 * Math.abs(Math.sin(x * .13 + q.id)) - 3 * h(Math.floor(x * .7) + q.id);
+      // the picture is worked out once for every sheet, then only carried
+      q.g ||= Array.from({ length: few(2300, 900) }, (_, k) => {
+        const u = h(k + q.id * 7) * 76 - 38, v0 = h(k * 1.7 + q.id * 3 + 5), rim = k % 7 === 0, v = rim ? (k % 2 ? -56 : 56) * (k % 4 < 2 ? 1 : v0 * 2 - 1) : v0 * 58 - 54, U = rim && k % 4 > 1 ? (k % 8 < 4 ? -38 : 38) : u, land = v > hill(u), s = Math.hypot(u - sun[0], v - sun[1]);
+        return [U + (rim ? (h(k + 3) - .5) * 2.4 : 0), v + (rim ? (h(k + 6) - .5) * 2.4 : 0), rim ? 0 : s < 7 ? 3 : land ? (k % 3 ? 1 : 0) : 2, rim ? .85 : land ? .28 + .8 * Math.max(0, 1 - (v - hill(u)) / 26) : .12 + Math.exp(-s * .13)];
+      });
+      const tone = [ink, pic, pic2, '#fff6e0'];
+      for (let k = 0; k < q.g.length; k += copies) { const e = q.g[k], [X, Y_] = at(e[0], e[1]); c.fillStyle = tone[e[2]]; c.globalAlpha = al * e[3]; c.fillRect(X, Y_, 1.15, 1.15); }
+      { const [gx, gy] = at(sun[0], sun[1]); glow(c, gx, gy, 24, pic2, .5 * al); }
+      [60, 50, 58, 30].forEach((l, k) => { for (let w = 0; w < l * 5; w++) { const u = -32 + h(w + k * 90 + q.id) * l, o = (h(w + 7) - .5) * (k ? 1.6 : 3); if (Math.sin(u * .9 + k * 4 + q.id) < -.75) continue; const [X, Y_] = at(u, 15 + k * 9 + o); c.fillStyle = ink; c.globalAlpha = al * (k ? .45 : .85); c.fillRect(X, Y_, .95, .95); } });
     }
   }
   function paint() {
@@ -249,7 +257,7 @@ export function gate(root, t, isStill, world) {
     let line_ = 0; for (const q of posts) { if (q.ok) { if (open > .5 || q.x > EYE - 40) q.x += dt * 130; } else q.x = Math.min(EYE - 128 - line_++ * 92, q.x + dt * 80); } while (posts[0]?.x > EYE + 152) posts.shift(); say = 'gate.q';
   }
   const ready = () => { btn.disabled = job ? state !== 'wait' : !posts.some((q) => !q.ok && q.x > EYE - 140); };
-  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); if (!slim() || !(turn = (turn + 1) % 3)) paint(); ready(); tell(); if (on) beat = requestAnimationFrame(step); };
+  const step = (n) => { beat = 0; const dt = Math.min(.05, (n - last) / 1000); last = n; clock += dt; (job ? stepJob : stepPosts)(dt); if (slim() ? !(turn = (turn + 1) % 3) : clock - due_ > .015) { due_ = clock; paint(); } ready(); tell(); if (on) beat = requestAnimationFrame(step); };
   btn.onclick = () => { if (job) { state = 'pass'; say = ''; } else { const q = posts.find((s) => !s.ok); if (!q) return; q.ok = true; passed++; } world(); if (isStill()) still(); else { ready(); tell(); } };
   // with motion off the picture stands at the eye, and one press takes it to the end
   function still() { knot = true; if (job) { const y = state === 'pass'; x = y ? 504 : EYE - 78; open = y ? 1 : 0; state = y ? 'end' : 'wait'; say = y ? 'gate.done' : 'gate.wait'; } else { posts.length = 0; [0, 1, 2].forEach((k) => add(EYE - 128 - k * 92)); say = 'gate.q'; } paint(); ready(); tell(); }
@@ -297,16 +305,16 @@ export function map(t, world, isStill) {
     const a = Math.PI * .5 - i * TURN; want = a + Math.round((rot - a) / 6.2832) * 6.2832; hold = 1; if (W) world(); if (!beat) paint(0);
   }
   function size() {
-    W = root.clientWidth; H = root.clientHeight; row = techs.clientHeight / N; const w = techs.clientWidth; R = Math.min(230, w * .36); X = w * .5; from = sheet(cv, W, H);
+    W = root.clientWidth; H = root.clientHeight; row = techs.clientHeight / N; const w = techs.clientWidth; R = Math.min(330, w * .40); X = w * .5; from = sheet(cv, W, H);
   }
   function paint(dt) {
     if (!W) return; clock += dt; since += dt; const still = isStill();
     if (still) { rot = want; lead = 1; } else { hold *= Math.exp(-dt * (touched ? .02 : .16)); rot += (want + .22 * Math.sin(clock * .5) - rot) * (1 - Math.exp(-dt * 3.2)); lead = 1 - Math.exp(-since * 2.4); }
     const c = from();
     // two strands of grains and the steps between them
-    for (let i = 0; i < 5200; i++) { const h = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, g = Math.abs(Math.sin(i * 311.7) * 24634.6) % 1, s = i % 5, q = ((h * N + clock * .10 * (s === 4 ? 0 : 1)) % N) - .5; let x, y, z;
+    for (let i = 0; i < 7000 * paper.fine; i++) { const h = DICE[i], g = DICE[(i * 7 + 20011) & 65535], s = i % 5, q = ((h * N + clock * .10 * (s === 4 ? 0 : 1)) % N) - .5; let x, y, z;
       if (s === 4) { const k = Math.floor(h * N), a = at(k), b = at(k, Math.PI); x = a[0] + (b[0] - a[0]) * g; y = a[1]; z = a[2] + (b[2] - a[2]) * g; } else { [x, y, z] = at(q, s < 2 ? 0 : Math.PI); const w = (g - .5) ** 3 * 8; x += w * 22 * (1 + z * .4); y += Math.sin(i + clock) * 4 + w * 9; }
-      const d = (z + 1) / 2; c.globalAlpha = (s === 4 ? .34 : .95) * (.14 + d * d); c.fillStyle = s < 2 ? '#ffc27a' : s === 4 ? '#ffd9b0' : i % 3 ? '#8f7bff' : '#ff6fae'; const k = .8 + d * 1.3; c.fillRect(x, y, k, k); }
+      const d = (z + 1) / 2, clear = s < 2 ? Math.min(1, Math.max(.06, (Math.abs(q - Math.round(q)) - .20) * 8)) : 1; c.globalAlpha = clear * (s === 4 ? .34 : .95) * (.14 + d * d); c.fillStyle = s < 2 ? '#ffc27a' : s === 4 ? '#ffd9b0' : i % 3 ? '#8f7bff' : '#ff6fae'; const k = .8 + d * 1.3; c.fillRect(x, y, k, k); }
     const i = names.indexOf(on), a = at(i), b = at(i, Math.PI); line(c, [a.slice(0, 2), b.slice(0, 2)], '#ffcf8a', 1.4, .8);
     B.forEach((e, j) => { const [x, y, z] = at(j), d = (z + 1) / 2, me = j === i; e.style.transform = `translate3d(${x.toFixed(1)}px,${(y - row / 2).toFixed(1)}px,0) translateX(-50%) scale(${(me ? 1.22 : .84 + d * .20).toFixed(3)})`; e.style.opacity = me ? 1 : (.58 + .42 * d * d).toFixed(3); e.style.zIndex = me ? 9 : Math.round(d * 8); });
     // the threads, and the list at the height of its word

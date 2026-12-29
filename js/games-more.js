@@ -95,7 +95,7 @@ export function addGames({ table, say_, near, clamp, ss, mix, ptr, mine, t, soun
 
   /* ============ the butterfly: you steer it, and after a while the thread pulls the other way ============ */
   const BED = (tall) => (tall ? [[-.13, .16], [.12, .22], [-.06, .36], [.15, .38], [.02, .10]] : [[.06, .20], [.44, .16], [.24, .28], [.55, -.02], [.15, -.05]]);
-  table('dream', { k: [0, 0, 0, 0], who: [.2, .1, 0, 0], hand: [.26, .06], more: new Float32Array(32) }, {
+  table('dream', { k: [0, 0, 0, 0], who: [.02, .14, 0, 0], hand: [.02, .14], more: new Float32Array(32) }, {
     rest(G) { Object.assign(G, { t: 0, lit: [0, 0, 0, 0, 0], n: 0, swap: 0, turn: 0, auto: -1, still_: 0, vx: 0, vy: 0, fought: 0, asked: false }); G.g.k = [G.g.k[0], 0, 0, 0]; G.g.who[2] = 0; },
     start(G) { this.rest(G); G.say(say_('dream.o'), null); if (isStill()) { G.swap = 1; G.lit = [1, 1, 1, 1, 1]; return this.ask(G); } this.fly(G); },
     fly(G) { G.ask([[say_('dream.fly'), G.tap(() => { G.auto = G.lit.findIndex((x) => x < 1); })]]); },

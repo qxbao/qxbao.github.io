@@ -132,9 +132,9 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     lum=min(lum,9.)+10.*tone;return AT(C)+q*8.;}
 #elif uShape==16
   { // ten people one could name, then thirty thousand
-    vec2 C=UP?vec2(0.,.25):vec2(.30,.03);float x=uK.x,N=max(10.,floor(10.*pow(3000.,uWho.y)+.5)),i=floor(h.w*N),rad=sqrt((i+.5)/N)*(UP?.34:.47),an=i*2.39996+uT*.012*(1.+x*2.),s=min(.200,.50/sqrt(N)*(UP?.72:1.));vec4 g2=vec4(g.xyz,fract(h.w*N*7.31+h.x));vec3 m=who(uFolk0,uTri0,uKeys.x,g2,uT*.22+h1(i),.15);
+    vec2 C=UP?vec2(0.,.25):vec2(.30,.03);float x=uK.x,N=max(10.,floor(10.*pow(3000.,uWho.y)+.5)),i=floor(h.w*N),rad=sqrt((i+.5)/N)*(UP?.34:.47),an=i*2.39996+uT*.012*(1.+x*2.),s=min(.200,.50/sqrt(N)*(UP?.92:1.));vec4 g2=vec4(g.xyz,fract(h.w*N*7.31+h.x));float own=h1(i*3.7+2.);vec3 m=who(uFolk0,uTri0,uKeys.x,g2,uT*(.13+.17*own)+h1(i)*7.,.18+.30*own);m.x*=h1(i+9.)>.5?1.:-1.;m.xy*=.72+.50*own;{float l=smoothstep(.55,1.,h.y)*(1.-smoothstep(.05,.02,s))*fract(h.x*5.+uT*(.10+.1*own));m+=vec3(-.55*l+.10*sin(uT+h.z*9.)*l,.42*l*h.z,0.);}
     float e4=uK.z*step(abs(uWho.x-4.),.5),hb=h1(i+4.);vec2 at=vec2(cos(an),sin(an)*.92)*rad;at.y+=.006*sin(uT+i);vec3 q=vec3(at+m.xy*vec2(1.,1.)*s/1.78-vec2(0.,s*.52),m.z*s*.4);float dot_=smoothstep(.030,.016,s);vec3 o=normalize(h33(h.xyz*31.7)-.5+1e-4);q=mix(q,vec3(at,0.)+o*s*.34*g.x,dot_);
-    lum=mix((rim(vec3(0,0,1))*1.9+.10),1.1,dot_)*mix(1.,.40,x)*(.55+.6*hb);if(e4>0.){vec2 f=vec2(-.09,-.06);bool me=h.y<.10;if(me){m=who(uFolk0,uTri0,uKeys.x,g,uT*.15,.2);q=mix(q,vec3(f+m.xy*.13-vec2(0.,.12),0.),e4);lum=mix(lum,(rim(vec3(0,0,1))*1.8+.1)*1.6,e4);}else lum*=1.-.75*e4;}
+    lum=mix((rim(vec3(0,0,1))*1.9+.10)*(UP?.50:.85),1.1,dot_)*mix(1.,.40,x)*(.55+.6*hb);if(e4>0.){vec2 f=vec2(-.09,-.06);bool me=h.y<.10;if(me){m=who(uFolk0,uTri0,uKeys.x,g,uT*.15,.2);q=mix(q,vec3(f+m.xy*.13-vec2(0.,.12),0.),e4);lum=mix(lum,(rim(vec3(0,0,1))*1.8+.1)*1.6,e4);}else lum*=1.-.75*e4;}
     float warm=clamp(floor(uK.y*7.99),0.,7.);lum=min(lum,9.)+10.*(warm*3.+floor(hb*3.));return AT(C)+q*8.;}
 #elif uShape==17
   { // somebody small, and what comes loose from each veil as it is taken down
@@ -210,7 +210,7 @@ void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos
   if(uShape==0)c=mix(vec3(1.,.80,.55),h33(vec3(floor(h.x*9.)))*1.4,.45)*.8;
   else if(uShape==1)c=mix(vec3(1.,.62,.22),vec3(.35,.95,.95),step(.7,h.y));
   else if(uShape==2)c=tone>.5?mix(vec3(.10,.85,.95),vec3(.55,1.,.85),h.y):mix(vec3(1.,.26,.04),vec3(1.,.70,.30),h.y);
-  else if(uShape==3){c=mix(vec3(.34,.40,.62),vec3(1.,.90,.80),V.w);c=mix(c,vec3(1.,.13,.20),clamp(uStir*1.4+sp*.8,0.,1.));c*=.10+V.w*V.w*.9;}
+  else if(uShape==3){c=mix(vec3(.34,.40,.62),vec3(1.,.90,.80),V.w);c=mix(c,vec3(1.,.13,.20),clamp(uStir*1.4,0.,1.));c*=.10+V.w*V.w*.9;}
   else if(uShape==4)c=mix(vec3(1.,.90,.74),vec3(1.,.66,.28),step(.82,h.x));
   else if(uShape==5)c=vec3(1.,.62,.28);
   else if(uShape==6)c=tone>.5?mix(vec3(1.,.55,.08),vec3(.10,.80,.62),smoothstep(.35,.8,h.x)*.8):vec3(1.,.93,.85);

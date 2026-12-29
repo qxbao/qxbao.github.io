@@ -98,7 +98,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.16):vec2(.35,-.12);vec2 p
 
 /* ---- 1885. Somebody asleep the size of a mountain range, and a butterfly. uK: the beat of its wings, how far the two have changed places, how far the end has gone, light gathered. uHand: the butterfly.
    uWho: you (a ring), how it ended, which way it leans. uMore: five flowers: where, how open, which ---- */
-const dream = act('dream', { k: [0, 0, 0, 0], who: [.2, .1, 0, 0], hand: [.26, .06], more: more() }, (k, w) => ({ echo: .26 + (w[2] === 4 ? .34 * (1 - k[2]) : .34) * k[1] - (w[2] === 4 ? .16 : -.2) * k[2], trip: .26 + .55 * k[1] + .3 * k[2] }),
+const dream = act('dream', { k: [0, 0, 0, 0], who: [.02, .14, 0, 0], hand: [.02, .14], more: more() }, (k, w) => ({ echo: .26 + (w[2] === 4 ? .34 * (1 - k[2]) : .34) * k[1] - (w[2] === 4 ? .16 : -.2) * k[2], trip: .26 + .55 * k[1] + .3 * k[2] }),
   (q, t) => ({ k: [t * 5, S(.25, .6, q), 0, S(0, .5, q)], who: [9, 9, 0, 0], hand: [9, 9], more: more() }), `
 float ridge(float x){return .145*exp(-pow((x+.40)/.075,2.))+.030*exp(-pow((x+.455)/.016,2.))+.075*exp(-pow((x+.12)/.15,2.))+.050*exp(-pow((x-.10)/.10,2.))+.125*exp(-pow((x-.36)/.075,2.))+.05*exp(-pow((x-.62)/.06,2.));}
 float edge(float a){float up=ss(1.22,.86,a)*(.50+.50*ss(-.20,.80,a))*step(-.16,a)*ss(-.22,-.08,a),lo=ss(-1.52,-1.12,a)*(.55+.05*sin(a*19.)+.30*exp(-pow((a+1.08)/.085,2.)))*ss(.20,-.12,a);return max(up,lo);}

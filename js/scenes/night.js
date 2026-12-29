@@ -206,7 +206,7 @@ const why = act('why', { k: [0, .7, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ ech
   (q, t, tall) => {
     const n = q < .68 ? 0 : 1 + Math.min(3, Math.floor((q - .68) / .08)), v = q > .32 && q < .56 ? (q - .32) / .24 * 4 : 2, sky = q >= .32 && q < .62, more = new Float32Array(32);
     more.set([v, q >= .32 && q < .56 ? 1 : 0, q >= .56 && q < .62 ? 1 : 0, S(.58, .60, q), ...WHY_AT[sky ? 'sky' : 'mid'](tall)]);
-    return { k: [q < .32 ? S(0, .05, q) + q * 26 : 0, WHY_AGE(v), WHY_STONE(v), q >= .56 && q < .62 ? 1 : 0], who: [n, n ? S(0, .05, (q - .68) % .08) : 0, S(0, .03, q), .4 + .4 * Math.sin(t * 5)], more };
+    return { k: [q < .32 ? S(.035, .07, q) + Math.max(0, q - .04) * 28 : 0, WHY_AGE(v), WHY_STONE(v), q >= .56 && q < .62 ? 1 : 0], who: [n, n ? S(0, .05, (q - .68) % .08) : 0, S(.035, .06, q), .4 + .4 * Math.sin(t * 5)], more };
   }, `
 #define SC .765
 vec2 cm(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}

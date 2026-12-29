@@ -11,7 +11,7 @@ export default {
     return { ro, ta: [-Math.cos(a) * side, 3.1 - w * (s.tall ? 2.4 : 1.5) - S(.8, 1, p) * 1.4 * (1 - w), Math.sin(a) * side], f: s.tall ? 1.25 : 1.62, roll: Math.sin(s.t * .3) * .05 * S(.4, .7, p) * (1 - w) };
   },
   // each agent on the page sends the camera to where that agent stands
-  knobs: (p, s) => { const w = s.godw || 0; return [S(.3, .75, p) * (1 - w) + (s.god || 0) * w, 0, 0, 0]; },
+  knobs: (p, s) => { const w = s.godw || 0; return [S(.3, .75, p) * (1 - w) + (s.god || 0) * w, S(.62, .95, p) * (1 - w), 0, 0]; },
   look: (p) => ({ bloom: .9, echo: .12 + .20 * S(.35, .65, p), expo: 1.05, warm: 0, trip: .1 + .75 * S(.4, .7, p) }),
   dust: { a: 3, firm: 1, n: 1, size: .72, gain: 5.5, stir: (p, s) => S(.62, .95, p) * (1 - (s.godw || 0)) },
   frag: `
@@ -25,7 +25,7 @@ vec3 cols(vec3 p,float t){float w=uK.x;vec3 q=p;float y=p.y;q.x+=w*.8*sin(y*.7+u
   float cap=length(vec2(length(c)-1.05,y-9.8));g+=tone(id*.31+.4)*lw/(cap*cap+lw)*.8;
   float ring=min(length(vec2(r-16.6,y-10.2)),min(length(vec2(r-18.4,y-10.2)),length(vec2(r-17.5,y-10.9))));g+=tone(.2+a*.3)*lw*1.4/(ring*ring+lw)*(.5+.8*pow(.5+.5*sin(a*9.-uT),6.));
   return g;}
-vec3 sky(vec3 r){float h=r.y,w=uK.x;vec3 c=mix(vec3(.05,.06,.20),vec3(.22,.02,.06),w)*exp(-abs(h)*3.);
+vec3 sky(vec3 r){float h=r.y,w=uK.x;vec3 c=mix(vec3(.05,.06,.20),vec3(.10,.012,.05),w)*exp(-abs(h)*3.);
   // Apollo's sky is ruled with circles; Dionysus' is a storm of curtains
   float a=atan(r.x,r.z);float rad=length(vec2(a,h-.23));for(int i=0;i<5;i++){float R=.16+float(i)*.17;c+=vec3(.9,.7,.36)*thr(rad-R,.0022)*(1.-w)*(.30-.03*float(i))*(.6+.4*sin(atan(h-.23,a)*float(3+i)+uT*.2));}
   float v=fbm(vec3(a*2.6,h*3.-uT*.10,uT*.06));float cu=pow(1.-abs(v*2.-1.),12.);c+=hue(.30+v*.6+uT*.01)*cu*w*.8*ss(-.02,.15,h);
@@ -42,6 +42,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     col+=air(ro,rd,tw,int(18.*uQ)+10);col=mix(col,sky(normalize(vec3(rd.x,.01,rd.z))),1.-exp(-tw*.010));}
   else{col=sky(rd)+air(ro,rd,60.,int(34.*uQ)+14);}
   col+=klu(uv*(1.7-.4*uK.x),uK.x)*ss(.35,.9,length(uv))*uK.x*.16;
+  // nothing shines through a face: what is behind the statue goes dark, so its eyes and mouth are shadow and not wine
+  {vec3 R=vec3(2.1,3.1,2.1),o=(ro-vec3(0,3.5,0))/R,d=normalize(rd/R);float k=length(o-d*dot(o,d));col*=1.-.88*ss(1.16,.58,k)*(1.-uK.y);}
   return vec4(col,hit);}
 `,
 };
