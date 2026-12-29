@@ -150,7 +150,7 @@ button.node{min-height:44px}button.node{text-decoration:underline;text-decoratio
 .say{grid-column:1/-1;font:400 16px/1.45 Archivo;color:var(--text);margin-top:18px;min-height:2.9em}
 .reel{position:relative;height:clamp(300px,54vw,700px);margin:5vh 0 24px;touch-action:pan-y;cursor:grab;user-select:none}
 .reel figure{position:absolute;left:0;right:0;top:0;margin:0 auto;width:min(94%,860px);will-change:transform}.reel img{width:100%;height:auto;mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
-.reel figcaption{margin-top:6px;text-align:center;font:var(--w) clamp(21px,1.8vw,30px)/1.25 var(--head);opacity:0;transition:opacity .4s}.reel .front figcaption{opacity:1}
+.reel figcaption{width:fit-content;max-width:100%;margin:2px auto 0;padding:10px 34px;background:radial-gradient(closest-side,rgba(var(--slab),.92) 45%,rgba(var(--slab),.75) 70%,transparent);text-align:center;font:var(--w) clamp(21px,1.8vw,30px)/1.25 var(--head);opacity:0;transition:opacity .4s}.reel .front figcaption{opacity:1}
 .reel-nav{display:flex;gap:10px;margin-bottom:34px;justify-content:center}.reel-nav button{width:64px;padding:0}
 /* the stack is a night sky: --n is how close the lantern is */
 .map{position:relative;display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(32px,9vw,170px);margin:28px 0 40px;align-items:center}
