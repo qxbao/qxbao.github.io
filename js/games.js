@@ -212,7 +212,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
   /* ============ the demon: every answer again, and each "no" winds it tighter ============ */
   const ASKED = ['free', 'mean', 'ship', 'god', 'again', 'prison', 'machine', 'donkey', 'cause', 'self'], PARA = { prison: 1, machine: 1, donkey: 1 };
   table('demon', { k: [0, .15, 0, 0], who: [.1, 0, 0, 0] }, {
-    rest(G) { Object.assign(G, { queue: [], fly: 0, tight: .15, near_: .1, no: 0, swap: 0, idle: 0, held: 0, down: false, tries: {} }); G.g.k = [G.g.k[0] % 97, .15, 0, 0]; G.g.who = [.1, 0, 0, 0]; },
+    rest(G) { Object.assign(G, { queue: [], fly: 0, tight: .15, near_: .1, no: 0, swap: 0, idle: 0, held: 0, down: false, tries: {}, e: 0 }); G.g.k = [G.g.k[0] % 97, .15, 0, 0]; G.g.who = [.1, 0, 0, 0]; },
     start(G) {
       this.rest(G); const q = ASKED.filter((k) => mine[k]).slice(0, 5).map((k) => ({ k })); if (mine.idol === 'a') q.splice(2, 0, { s: 'idol' }); if (mine.snake) q.push({ s: `snake${mine.snake}` }); if (q.length < 3) q.push({ s: 'quiet' }); if (mine.why) q.push({ s: 'why' }); q.push({ s: 'page' }, { s: 'night' }); G.queue = q; G.near_ = .35; G.say(say_('demon.go'), 'demon'); G.ask([[say_('demon.listen'), G.tap(() => this.next(G))]]);
     },
@@ -229,10 +229,12 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     ok(G) { G.down = false; G.held = 0; G.fly += 1.6; G.tight = Math.max(.15, G.tight - .10); G.queue.shift(); sound('sun'); this.next(G); },
     not(G) { G.no++; G.tight = Math.min(1.25, G.tight + .24); G.near_ = Math.min(.9, G.near_ + .13); const q = G.queue.shift(), key = q.k || q.s; G.tries[key] = (G.tries[key] || 0) + 1; G.queue.splice(Math.min(2, G.queue.length), 0, q); sound('plank'); if (G.no >= 6) return this.done(G, '4'); G.say(say_(`demon.n${Math.min(3, (G.no - 1) % 4)}`), 'demon'); G.ask([[say_('demon.on'), G.tap(() => this.next(G))]]); },
     swap(G, q) { const old = mine[q.k][0]; mine[q.k] = old === 'a' ? 'b' : 'a'; G.swap++; keep(true); G.queue.shift(); G.fly += .8; G.say(say_('demon.swapped', { a: () => t(`${q.k}.${old}`), b: () => t(`${q.k}.${old === 'a' ? 'b' : 'a'}`) }), 'demon'); sound('glass'); G.ask([[say_('demon.on'), G.tap(() => this.next(G))]]); },
-    done(G, c) { G.near_ = c === '4' ? .95 : .1; sound(c === '4' ? 'fall' : 'sun'); G.end(c, [[say_(c === '4' ? 'demon.turn4' : 'demon.turn'), (b) => { b.onclick = () => turn(c !== '4'); }, 'btn']]); if (isStill()) G.g.k[3] = c === '4' ? 0 : 1; },
+    done(G, c) { G.near_ = c === '4' ? .95 : .1; sound(c === '4' ? 'fall' : 'sun'); G.end(c, [[say_(c === '4' ? 'demon.turn4' : 'demon.turn'), (b) => { b.onclick = () => turn(c !== '4'); }, 'btn']]); if (isStill()) G.e = c === '4' ? 0 : 1; },
     step(G, dt) {
       const g = G.g, k = g.k; if (G.down) { G.held = Math.min(1, G.held + dt / 1.15); G.fly += dt * 1.3 * G.held; if (G.held >= 1) this.ok(G); } else G.held = Math.max(0, G.held - dt * 2.5); G.btn?.style.setProperty('--hold', G.held.toFixed(3));
-      const d = G.fly * (1 - Math.exp(-dt * 2.2)); G.fly -= d; k[0] += d + dt * (.07 + .10 * k[1] + (k[3] ? .9 : 0)); k[2] = near(k[2], G.held, 6, dt); const over = G.state === 'told'; k[1] = near(k[1], over && G.code !== '4' ? .1 : G.tight, 1.4, dt); g.who[0] = near(g.who[0], G.near_, 1.1, dt); if (over && G.code !== '4') k[3] = Math.min(1, k[3] + dt / 3);
+      const d = G.fly * (1 - Math.exp(-dt * 2.2)); G.fly -= d; k[0] += d + dt * (.07 + .10 * k[1] + (k[3] ? .9 : 0)); k[2] = near(k[2], G.held, 6, dt); const over = G.state === 'told'; k[1] = near(k[1], over && G.code !== '4' ? .1 : G.tight, 1.4, dt); g.who[0] = near(g.who[0], G.near_, 1.1, dt); if (over && G.code !== '4') G.e = Math.min(1, (G.e || 0) + dt / 3);
+      // and on the last screen it has gone whether it was answered or not
+      const last = $('.turn').getBoundingClientRect(); k[3] = Math.max(G.e || 0, ss(.75, .15, last.top / innerHeight));
       if (G.state === 'play' && G.queue.length && G.near && dt && !G.down) { G.idle += dt; if (G.idle > 26) { G.idle = 0; G.say(say_('demon.silence'), 'demon'); G.queue.shift(); G.fly += 1; setTimeout(() => G.state === 'play' && this.next(G), 3600); } }
     },
     film: (G) => (G.g.k[3] ? .76 + .22 * G.g.k[3] : .05 + .62 * clamp((G.g.k[1] - .15) / .9)),

@@ -3,7 +3,7 @@
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, NONE = new Float32Array(32);
 // how grown the tree of the last question is, and how much of it has turned to stone, from a day to for ever (0 to 4)
 export const WHY_AGE = (v) => (v < 1 ? .16 + .36 * v : Math.min(1, .52 + .48 * (v - 1))), WHY_STONE = (v) => (v < 2 ? 0 : S(0, 1, (v - 2) / 2));
-const act = (id, rest, look, pose, frag, more = {}) => ({
+export const act = (id, rest, look, pose, frag, more = {}) => ({
   id, quiet: true, cam: () => ({ ro: [0, 0, 0], ta: [0, 0, 8], f: 1, roll: 0 }),
   knobs: (p, s) => (s.game?.[id] || rest).k, more: (s) => { const g = s.game?.[id] || rest; return { uWho: g.who, uHand: g.hand || [0, 0], 'uMore[0]': g.more || NONE }; },
   pose: (q, t, tall) => ({ game: { [id]: { ...rest, ...pose(q, t, tall) } } }),
@@ -160,21 +160,22 @@ const demon = act('demon', { k: [0, .15, 0, 0], who: [.1, 0, 0, 0] }, (k) => ({ 
   (q, t) => ({ k: [t * .10 + S(.75, 1, q) * 9, .15 + S(.2, .7, q) * .85 * (1 - S(.75, .85, q)), 0, S(.78, .95, q)], who: [.1 + S(.1, .7, q) * .6, 0, 0, 0] }), `
 uniform sampler2D uMem;uniform float uMemN;
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.30):vec2(.29,.02);vec2 p=uv-C+uM*.02;float r=length(p)+1e-4,e=uK.w;vec3 moon=vec3(.74,.84,1.),gold=vec3(1.,.74,.36);
-  // square rings, one inside the other; winding turns them against each other
-  float lr=log(r),tw=uK.y*1.15;vec2 q=rot(lr*tw*.75+.10*sin(uT*.1))*p;float m=mix(pow(pow(abs(q.x)*.86,5.)+pow(abs(q.y),5.),.2),r,.25+.6*sat(uK.y));float z=-log(m+1e-4)*1.75+uK.x,id=floor(z),f=fract(z);
-  float a=atan(q.y,q.x)/6.28318+.5,N=6.;float ax=a*N+id*.5,ai=mod(floor(ax),N),af=fract(ax);vec3 c=vec3(0);
-  float k=h2(vec2(ai,mod(id,97.)));vec2 t=clamp(vec2(af,1.-f)*.94+.03+.012*vec2(sin(f*9.+uT),cos(af*9.-uT*.8)),.01,.99);vec3 im;
-  if(uMemN>.5){float n=floor(k*uMemN*.999);im=texture(uMem,(vec2(mod(n,4.),floor(n/4.))+t)/vec2(4.,3.)).rgb;im=im*im*2.1;}else im=klu((t-.5)*2.4+k,.7)*.5;
-  // they are engraved like everything else here
-  float L=dot(im,vec3(.3,.5,.2)),cut=ss(.0,.34,sqrt(L)*1.15+.08-abs(fract(f*15.+.35*n2(t*7.+k*9.))-.5)*.9);float dep=ss(.015,.42,r),edge=min(min(af,1.-af)*1.1,min(f,1.-f));
-  c+=mix(im,mix(hue(.68+k*.2),moon,.4)*L*1.5,.35)*mix(.45,1.35,cut)*dep*ss(.02,.07,edge)*(.55+.45*h2(vec2(ai+9.,mod(id,97.)))+.6*e)*mix(1.,.22,ss(.42,1.05,r));
-  vec3 fr=mix(moon*.8,gold,.25+.75*max(uK.z,e));c+=fr*(thr(min(f,1.-f),.020)*.55+thr(min(af,1.-af),.014)*.30)*ss(.02,.3,r)*(1.+uK.z*1.4);
-  // a web across it, in moonlight
-  {float w=a*13.,wf=abs(fract(w+.03*sin(lr*3.+uT*.3))-.5),sa=(fract(w)-.5);float arc=abs(fract(-lr*3.1+sa*sa*1.5+uT*.0)-.5);float g=ss(.03,.12,r)*(.55+.45*n2(p*5.+uT*.1));c+=moon*(thr(wf,.012)*.20+thr(arc,.020)*.17)*g*(1.-e*.8);
-    // the spider
-    vec2 s=p-vec2(.20*cos(uT*.13)+.02*sin(uT*2.1),.17*sin(uT*.17));s=rot(uT*.13)*s*.80;float ab=length(s*vec2(1.,.74)-vec2(0.,.011))-.0088,th=length(s+vec2(0.,.006))-.0042,sg=9.;vec2 S=vec2(abs(s.x),s.y+.005);
-    for(int i=0;i<4;i++){float j=float(i),an=.55+j*.62+.07*sin(uT*3.+j*2.1+step(0.,s.x)*1.7),l=(j==0.||j==3.)?1.25:.95;vec2 dr=vec2(sin(an),-cos(an)),kn=dr*.021*l+vec2(0.,.004),ft=dr*.050*l+vec2(-.002,0.);sg=min(sg,length(S-kn*sat(dot(S,kn)/dot(kn,kn))));vec2 A=S-kn,B=ft-kn;sg=min(sg,length(A-B*sat(dot(A,B)/dot(B,B))));}
-    float bd=min(ab,th);c*=mix(1.,ss(-.001,.005,bd),1.-e);c+=(1.-e)*(moon*(thr(bd,.0009)*.95+thr(sg,.00065)*.75)+mix(gold,moon,.4)*step(ab,0.)*thr(abs(fract(length(s*vec2(1.,.74)-vec2(0.,.004))*330.)-.5),.16)*.55);}
+  // everything that happened lies on one ribbon, and the ribbon winds into its own beginning
+  float lr=log(r),tw=uK.y,a=atan(p.y,p.x)/6.28318+.5,kk=1.05+.75*tw,wb=.05*sin(a*12.566+uT*.23)+.035*sin(a*18.85-uT*.17+lr*2.);float z=-lr*kk+a+wb+uK.x*.22,id=floor(z),f=z-id,L=(id-a)*6.+uK.x*.35;vec3 c=vec3(0);
+  float n0=floor(L),lf=L-n0,h0=h2(vec2(mod(n0,97.),3.)),h9=h2(vec2(mod(n0+1.,97.),3.));vec3 im=vec3(0);float dep=ss(.02,.36,r);
+  if(uMemN>.5){vec2 t=vec2(lf,1.-f);t+=.02*vec2(sin(f*7.+uT*.6),cos(lf*8.-uT*.5));vec2 t0=clamp(vec2(.16+t.x*.62,.1+t.y*.8),.02,.98),t9=clamp(vec2(.16+(t.x-1.)*.62+.0,.1+t.y*.8),.02,.98);float m0=mod(n0*5.+floor(h0*2.),uMemN),m9=mod((n0+1.)*5.+floor(h9*2.),uMemN);
+    vec3 i0=texture(uMem,(vec2(mod(m0,4.),floor(m0/4.))+t0)/vec2(4.,3.)).rgb,i9=texture(uMem,(vec2(mod(m9,4.),floor(m9/4.))+t9)/vec2(4.,3.)).rgb;im=mix(i0,i9,ss(.50,1.,lf+.30*(n2(vec2(L*3.,f*5.))-.5)));im=im*im*1.7;im/=1.+1.9*dot(im,vec3(.33));}
+  // cut in lines that run the way the ribbon runs, so that one picture flows into the next
+  float Lm=dot(im,vec3(.3,.5,.2)),run=f*19.+.55*n2(vec2(L*2.2,f*4.))+.5*sin(L*1.3),cu=ss(.0,.42,sqrt(Lm)*1.35-abs(fract(run)-.5)*.72);float sd=ss(.0,.10,f)*ss(1.,.90,f),sh=.30+.70*pow(sin(3.14159*f),.7);
+  vec3 ton=mix(mix(vec3(.30,.34,.95),moon,sat(Lm*2.5)),mix(vec3(.95,.34,.16),gold,sat(Lm*2.5)),sat(e+.35*sin(L*.5)*(1.-e)*.6));
+  c+=(mix(im,ton*Lm*1.9,.62)*mix(.35,1.5,cu)+ton*thr(abs(fract(run)-.5),.055)*.10)*sd*sh*dep*(1.+.25*e)*mix(1.,.55,ss(.55,1.2,r));
+  // its two edges are plaited, and a light runs along them towards the middle
+  float ew=min(f,1.-f)/kk*r;for(int j=0;j<3;j++){float g=float(j),an=L*9.+g*2.094+uT*.9,go=pow(.5+.5*cos(L*1.57-uT*.8+g),10.);c+=mix(moon,gold,.35+.65*max(uK.z,e))*thr(ew-.0045-.0032*sin(an),.0011)*(.42+.38*cos(an)+1.1*go)*dep*(1.+uK.z*1.2);}
+  c+=mix(moon,gold,e)*exp(-ew*70.)*.09*dep;
+  // moonlight, and one spider in it, on a thread
+  {float hx=UP?-.27:-.30,sy=.10+.035*sin(uT*.31);vec2 s=p-vec2(hx+.012*sin(uT*.43),sy);float th=thr(s.x-.002*sin(p.y*20.+uT),.0007)*step(0.,s.y);vec2 q=s*1.15;float ab=length(q*vec2(1.,.72)-vec2(0.,.010))-.0100,hd=length(q+vec2(0.,.009))-.0050,sg=9.;vec2 S=vec2(abs(q.x),q.y+.006);
+    for(int i=0;i<4;i++){float j=float(i),up=1.-j*.62,l=.026+.004*abs(j-1.5);vec2 kn=vec2(l*.80,l*(.55+up*.75)+.003*sin(uT*1.3+j*1.9)),ft=kn+vec2(l*.62,-l*(1.15-.25*up));vec2 A=S-kn*sat(dot(S,kn)/dot(kn,kn));sg=min(sg,length(A));vec2 g=S-kn,B=ft-kn;sg=min(sg,length(g-B*sat(dot(g,B)/dot(B,B))));}
+    float bd=min(ab,hd),on=1.-e;c*=1.-on*.75*ss(.075,.02,length(s));c*=mix(1.,ss(-.001,.004,bd),on);c+=on*moon*(th*.45+thr(bd,.0009)+thr(sg,.0008)*.85+step(ab,0.)*thr(abs(fract(length(q-vec2(0.,.02))*300.)-.5),.15)*.5);}
   // the bottom
   float hole=.05+.20*uWho.x;c*=mix(ss(hole*.4,hole*1.7,r),1.,e);c+=e*gold*(.012/(r*r+.012)+1.2*pow(n2(p/r*8.+uT*.12),4.)*exp(-r*2.));c+=gold*uK.z*.0040/(r*r+.012);
   return vec4(c,60.);}`, {
