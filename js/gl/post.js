@@ -28,7 +28,7 @@ const CALM = `uniform vec4 uCalm[4],uHush;
 float calm(vec2 a){float q=0.,n=(n2(v*a*2.6+uT*.05)-.5)*.16+(n2(v*a*7.-uT*.04)-.5)*.05;for(int i=0;i<4;i++){if(uHush[i]<.01)continue;vec2 d=max(uCalm[i].xy-v,v-uCalm[i].zw)*a;float e=length(max(d,0.))+min(max(d.x,d.y),0.);q=max(q,uHush[i]*smoothstep(.17,-.03,e+n));}return q;}
 `;
 export const COMPOSE = `${F}${NOISE}
-uniform sampler2D uS,uDust,uBloom,uPrev,uSmear;uniform vec2 uRes,uLens;uniform float uGlow,uEcho,uExpo,uWarm,uVel,uT,uFlash,uPull,uTrip;
+uniform sampler2D uS,uDust,uBloom,uPrev,uSmear;uniform vec2 uRes,uLens;uniform vec4 uVeil[3];uniform float uGlow,uEcho,uExpo,uWarm,uVel,uT,uFlash,uPull,uTrip;
 ${CALM}vec3 pic(vec2 q){return min(textureLod(uS,q,0.).rgb,vec3(12.));}
 void main(){
   vec2 asp=uRes/min(uRes.x,uRes.y),px=1./uRes;vec2 sm=texture(uSmear,v).xy;vec2 uv=v-sm;vec2 c0=uv-.5;
@@ -44,19 +44,46 @@ void main(){
       float kc=min(abs(1./max(k.a,.2)-1./uLens.x)*uLens.y,.016);if(k.a>mid_.a)kc=min(kc,co);float w=smoothstep(f*R-.0012,f*R+.0004,kc);vec3 kk=min(k.rgb,vec3(14.));w*=1.+.25*dot(kk,vec3(.33));c+=kk*w;ws+=w;}c/=ws;}
   // speed and the edge of the eye pull colours apart
   float ab=(.0012+.010*uVel)*dot(c0*asp,c0*asp)*2.;c.r=mix(c.r,pic(uv+off+c0*ab*2.).r,.6);c.b=mix(c.b,pic(uv+off-c0*ab*2.).b,.6);
-  vec3 glo=texture(uBloom,uv).rgb;c+=texture(uDust,uv).rgb;float hu=calm(asp);c=mix(c,min(glo,vec3(1.))*.020+min(c,vec3(1.))*.030,hu);c+=glo*uGlow*(1.-.93*hu);
+  vec3 glo=texture(uBloom,uv).rgb;
+  // whoever steps forward brings their own darkness with them
+  float veil=0.;for(int i=0;i<3;i++){vec2 q=(v-uVeil[i].xy)*asp/max(uVeil[i].z,.01);q.x*=1.25;veil=max(veil,uVeil[i].w*smoothstep(.72,.18,length(q)));}c=mix(c,min(c,vec3(.9)),veil)*(1.-.93*veil);glo*=1.-.45*veil;
+  c+=texture(uDust,uv).rgb;float hu=calm(asp);c=mix(c,min(glo,vec3(1.))*.020+min(c,vec3(1.))*.030,hu);c+=glo*uGlow*(1.-.93*hu);
   c*=uExpo;c=mix(c,vec3(1.35,1.28,1.18),uFlash);
   c=max(c,0.);vec3 t=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=t;c=mix(c,c*c*(3.-2.*c),.22);c*=mix(vec3(1),vec3(1.06,1.,.90),uWarm);
   // what you just saw has not quite left
   vec2 p=v-.5;float an=.0035+uTrip*.006*sin(uT*.13);p=mat2(cos(an),sin(an),-sin(an),cos(an))*p*(.9865-.006*uTrip);p+=uTrip*.0016*vec2(sin(p.y*22.+uT*.7),cos(p.x*22.-uT*.6));vec3 pr=texture(uPrev,p+.5).rgb;
   {float ha=.03+.075*uTrip,ca=cos(ha),sa=sin(ha);vec3 ax=vec3(.57735);pr=pr*ca+cross(ax,pr)*sa+ax*dot(ax,pr)*(1.-ca);float g=min(pr.r,min(pr.g,pr.b));pr=max(pr-g*(.02+.05*uTrip),0.)*(1.-.5*hu);}
-  c=mix(c,max(c,pr*.972),uEcho);
+  c=mix(c,max(c,pr*.972),uEcho*(1.-.92*veil));
   o=vec4(clamp(c,0.,1.),1.);}`;
 
+/* cut glass: black and clear, with a narrow ground edge. Nothing is painted on it: all its light is the world's, the hand's, or the speaker's */
+const PANES = `uniform vec4 uPane[14],uPaneK[14];uniform vec2 uPtr,uFace;uniform vec3 uTint;uniform float uPx;uniform sampler2D uSoft;
+vec3 soft(vec2 q){vec3 c=texture(uSoft,clamp(q,.002,.998)).rgb;return c/(1.+c);}
+vec3 glassy(vec3 c,vec2 asp){
+  for(int i=0;i<14;i++){vec4 b=uPane[i],k=uPaneK[i];if(k.w<.004)continue;vec2 hs=(b.zw-b.xy)*.5*uRes,q=(v-(b.xy+b.zw)*.5)*uRes;vec2 a=abs(q)-hs;if(max(a.x,a.y)>40.*uPx)continue;
+    bool big=k.z>15.;float C=min(hs.y*.5,(big?22.:12.)*uPx),e2=(a.x+a.y+C)*.7071;float d=max(max(a.x,a.y),e2);vec2 sg=sign(q);vec2 n=e2>max(a.x,a.y)?sg*.7071:a.x>a.y?vec2(sg.x,0.):vec2(0.,sg.y);
+    float in_=smoothstep(.7,-.7,d),dp=max(-d,0.)/uPx;
+    // where its light comes from: the hand for a button, a face for the pane someone is speaking through
+    vec2 src=big?uFace:uPtr,tp=(src-v)*asp;float tl=length(tp);vec2 td=tp/(tl+1e-3);float lamp=max(dot(n,td),0.)*exp(-tl*(big?1.5:3.2));
+    float o_=max(d,0.)/uPx;c*=1.-.5*exp(-o_/9.)*k.w*(1.-in_);c+=uTint*(k.y*.16+k.x*.05)*exp(-o_/13.)*(1.-in_)*k.w;
+    // thick at the rim, so the rim pulls in what is far away; the middle is nearly flat
+    float rim=exp(-dp/(big?9.:5.));vec2 u=v-n*rim*(big?64.:34.)*uPx/uRes-(q/uRes)*.05*(1.-rim);
+    vec3 cl=vec3(at(clamp(u+n*rim*3.*uPx/uRes,0.,1.)).r,at(clamp(u,0.,1.)).g,at(clamp(u-n*rim*3.*uPx/uRes,0.,1.)).b);
+    vec3 f=mix(cl*(big?.07:.15)+soft(u)*(big?.05:.11),cl*.95+soft(u)*.35,rim*.85);f+=uTint*.012;
+    // light entering at the rim and dying on its way in
+    float sp=length((uPtr-v)*uRes)/uPx;f+=uTint*exp(-sp*sp/(big?30000.:4200.))*(big?.035:.26)*k.x;if(big)f+=mix(vec3(.8,.85,1.),uTint,.5)*lamp*exp(-dp/60.)*.16;
+    float up=(q.y+hs.y)/(2.*hs.y);f+=k.y*uTint*(.05+.60*exp(-up*4.2))+k.y*uTint*.10*rim;
+    // one hair of light where the edge was ground, bright only on the side that faces a lamp
+    float l=smoothstep(1.15,.0,abs(d+.75*uPx)/uPx),l2=smoothstep(1.,.0,abs(dp-(big?6.:4.)));vec3 sky=soft(v+n/asp*.12);
+    float key=.10+.16*max(dot(n,vec2(-.35,.94)),0.);vec3 lc=mix(vec3(1.),uTint,.35);
+    f+=l*(lc*(key+1.7*lamp+.35*k.x+.5*k.y)+sky*1.1)+l2*(lc*.30*lamp+sky*.22);
+    c=mix(c,f,in_*k.w);}
+  return c;}
+`;
 export const SCREEN = `${F}${NOISE}
 uniform sampler2D uS,uMem;uniform vec2 uRes,uSrc;uniform float uT,uCrack,uGrain,uVig,uMemN;
 ${CALM}vec3 at(vec2 q){vec2 px=1./uSrc;vec3 c=texture(uS,q).rgb;vec3 b=(texture(uS,q+vec2(px.x,0)).rgb+texture(uS,q-vec2(px.x,0)).rgb+texture(uS,q+vec2(0,px.y)).rgb+texture(uS,q-vec2(0,px.y)).rgb)*.25;return clamp(c+(c-b)*.35,0.,1.);}
-void main(){vec2 asp=uRes/min(uRes.x,uRes.y);vec3 c;
+${PANES}void main(){vec2 asp=uRes/min(uRes.x,uRes.y);vec3 c;
   if(uCrack>.001){ // the page itself: panes that remember other scenes
     vec2 q=(v-vec2(.56,.55))*asp;float r=length(q),a=atan(q.y,q.x);vec2 g=vec2(a*1.75,log(r+.05)*2.3);vec2 i=floor(g),f=fract(g);float A=9.,B=9.;vec2 id=vec2(0),m=vec2(0);
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=vec2(x,y);vec2 k=i+n;k.x=mod(k.x+5.5,11.);vec2 h=vec2(h2(k+3.),h2(k+41.))*.8+.1;vec2 d=n+h-f;float l=dot(d,d);if(l<A){B=A;A=l;id=k;m=d;}else if(l<B)B=l;}
@@ -65,6 +92,7 @@ void main(){vec2 asp=uRes/min(uRes.x,uRes.y);vec3 c;
     float pick=h2(id+floor(uT*.12+h*5.)+23.);if(pick<.62*uCrack&&uMemN>0.){float k=floor(h2(id+29.)*uMemN);vec2 t=vec2(mod(k,4.),floor(k/4.));vec2 z=clamp(fract(u),.004,.996);c=mix(c,texture(uMem,(t+z)/vec2(4.,3.)).rgb,on);}
     float ln=smoothstep(.055,.0,e)*smoothstep(.0,.2,uCrack-h*.2);c=mix(c,vec3(.0),ln*.75);c+=vec3(.75,.9,1.)*smoothstep(.085,.05,e)*smoothstep(.03,.05,e)*uCrack*.55;c*=1.+dot(m,vec2(.35,.5))*on*.55;c*=1.-.88*calm(asp);
   }else c=at(v);
+  c=glassy(c,asp);
   float n=h2(gl_FragCoord.xy+fract(uT)*437.)-.5;c+=n*uGrain*(.35+.65*sqrt(max(c.g,0.)));
   vec2 d=(v-.5)*asp;c*=1.-uVig*smoothstep(.35,1.2,length(d));o=vec4(c,1.);}`;
 
