@@ -19,8 +19,10 @@ async function unroll(id) {
   const area = new Float32Array(m); let sum = 0;
   for (let j = 0; j < m; j++) { const c = [0, 1, 2].map((q) => tri[j + q * m] * 4), u = [0, 1, 2].map((q) => P[c[1] + q] - P[c[0] + q]), v = [0, 1, 2].map((q) => P[c[2] + q] - P[c[0] + q]); sum += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); area[j] = sum; }
   const T = new Float32Array(16384 * 4); for (let i = 0, j = 0; i < 16384; i++) { while (j < m - 1 && area[j] < (i + .5) / 16384 * sum) j++; T.set([tri[j], tri[j + m], tri[j + 2 * m], 0], i * 4); }
-  return { n, k, P, T };
+  const I = new Uint16Array(m * 3); for (let j = 0; j < m; j++) for (let q = 0; q < 3; q++) I[j * 3 + q] = tri[j + q * m];
+  return { n, k, P, T, I };
 }
+export const corners = (id) => unpack(id);
 export async function person(gl, id) {
   const { n, k, P, T } = await unpack(id);
   const tex = (w, h, x) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, x); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); return t; };

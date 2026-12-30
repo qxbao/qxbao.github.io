@@ -1,27 +1,31 @@
 // A black plate as wide as a plain, cut with one groove that winds inwards. A hand drawn across it finds out what the groove was for.
-import { clouds, eye, path, mix, S, tell, AIR } from '../kit.js';
+import { eye, path, mix, S, tell, AIR, SKIN } from '../kit.js';
 export default {
-  id: 'music', load: clouds('horn'), folk: ['walk'], quiet: 1,
+  id: 'music', bodies: ['horn', '@walk'], quiet: 1,
+  // the horn in the middle, and those who keep to the groove: once round, and once more, each time a little nearer to it
+  solid(p, s) { const v = s.music?.v || 0, ro = this.cam(p, s).ro, out = [{ of: 'horn', at: [1.0, 2.75, 5], big: 2.75 * (1 + .03 * v), turn: [2.35 + .05 * Math.sin(s.t * .3), 0, .025 * Math.sin(s.t * 1.7) * (1 + 2 * v)] }];
+    for (let i = 0; i < 34; i++) { const u = (i / 34 + s.t * .0032) % 1, th = u * 25.133 + .6, r = 13 - u * 8.5, x = Math.cos(th) * r, z = 4 + Math.sin(th) * r; if (Math.hypot(x - ro[0], z - ro[2]) < 2.8) continue; out.push({ of: '@walk', who: 1, at: [x, .04, z], big: .66 + .12 * ((i * .618) % 1), wide: .9 + .25 * ((i * .37) % 1), turn: [th + Math.PI / 2], step: s.t * .45 + i * .37, bow: .05 }); } return out; },
   cam(p, s) { const T = s.tall, o = s.music || {}, x = T ? 0 : -1.9; let c = path([[-.2, [x, 15, -9, x, 0, 4]], [.27, [x, 2.4, -8.6, x, T ? .5 : 2.1, 4]], [.6, [x, 2.2, -8.0, x, T ? .5 : 2.1, 4]], [1.1, [x * 1.2, 10, -13, x * .8, 1.2, 4]]], p); return eye(c, s, .06, T ? .85 : 1.05); },
-  look: () => ({ bloom: 1.1, echo: .22, expo: 1.05, warm: .05, vig: .4, wide: .6 }),
+  look: () => ({ bloom: 1.05, echo: .24, expo: 1.03, warm: 0, vig: .42, wide: .4, trip: .14 }),
   knobs: (p, s) => [s.music?.k || 0, S(0, 1, s.music?.on || 0), 0, 0], more: tell('music'),
-  dust: { a: 78, n: 1, size: 1.6, gain: 1, firm: 1 },
+  dust: { a: 78, n: 1, size: 1.3, gain: 4, firm: 1 },
   grain: {
     seat: `
 vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,5.);vec3 n,p;float on=uK.y;
-  if(h.w<.40){vec4 a=pick(0,1,g.xy,n);p=a.xyz*2.7;p.xz=trn(p.xz,2.35);n.xz=trn(n.xz,2.35);p+=vec3(1.0,2.7,5.);vec3 v=normalize(uRo-p);float ri=pow(1.-abs(dot(n,v)),2.);vec2 l=lit2(p,n,normalize(vec3(-.7,.35,.6)));lum=g.z*.7<ri?10.+.25+.9*ri+.7*M.y:.05+.75*l.x+.5*M.y*ri;return p;}
   if(h.w<.64){ // what comes out of the horn: a ring for every note, in the colour of the note
     float i=floor(h.x*9.);vec4 s=uPart[3+int(i)];float ag=s.z;if(ag<=0.||ag>=1.){lum=0.;return vec3(0.,-9.,0.);}float a=g.x*6.28318,r=.5+ag*(5.5+2.*s.y);r+=.16*sin(a*(5.+floor(s.y*9.))+ag*20.)*(1.-ag)+(g.y-.5)*.10*(1.+ag*2.);vec3 o=vec3(.1,3.6,4.2),d=normalize(vec3(-.55,.16,-.82)),u=normalize(cross(vec3(0.,1.,0.),d)),w=cross(d,u);p=o+d*ag*9.+(u*cos(a)+w*sin(a))*r;lum=(20.+floor(s.y*4.)*10.)+(.25+1.5*g.z*g.z)*pow(1.-ag,1.3);return p;}
-  if(h.w<.86){ // they keep to the groove: once round, and once more, each time a little nearer to the middle
-    float j=fract(h.w*197.7),N=38.,i=floor(j*N),u=fract(i/N+uT*.0025*(1.+.5*M.y)),th=u*6.28318*4.+.6,r=13.-u*8.5;vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.45+i*.37,i+20.,n);float yw=-(th+1.5708);yw=-th-1.5708;q.xz=trn(q.xz,-yw);n.xz=trn(n.xz,-yw);p=q*.62+vec3(cos(th)*r,0.,4.+sin(th)*r);if(length(p.xz-uRo.xz)<2.6){lum=0.;return p;}vec2 l=lit2(p,n,normalize(vec3(-.4,.25,1.)));lum=g.z*.75<l.y?60.+.4+1.3*l.y:70.+.12;return p;}
   // the dust on the plate jumps when it sounds
   float a=h.x*6.28318,r=2.+20.*sqrt(h.y);p=vec3(cos(a)*r,.02+.05*g.y*g.y,4.+sin(a)*r);p.y+=M.y*.35*pow(sat_(sin(r*3.-uT*9.)),4.)*g.x;lum=80.+.18+.8*step(.9,g.z)+.6*M.y*step(.6,g.w);return p;}`,
-    tone: `ink=tone>1.5&&tone<5.5||tone>7.5?0.:1.7;thin=1.;c=tone<.5?mix(vec3(.30,.15,.05),vec3(1.05,.62,.22),h.y):tone<1.5?mix(vec3(1.3,.72,.26),vec3(1.5,1.1,.6),h.y):tone<2.5?vec3(1.,.36,.28):tone<3.5?vec3(1.,.66,.20):tone<4.5?vec3(.28,.95,.72):tone<5.5?vec3(.42,.56,1.):tone<6.5?vec3(1.25,.70,.48):tone<7.5?vec3(.035,.018,.04):vec3(1.,.78,.66);`,
+    tone: `ink=0.;thin=1.;c=tone<.5?mix(vec3(.30,.15,.05),vec3(1.05,.62,.22),h.y):tone<1.5?mix(vec3(1.3,.72,.26),vec3(1.5,1.1,.6),h.y):tone<2.5?vec3(1.,.36,.28):tone<3.5?vec3(1.,.66,.20):tone<4.5?vec3(.28,.95,.72):tone<5.5?vec3(.42,.56,1.):tone<6.5?vec3(1.25,.70,.48):tone<7.5?vec3(.035,.018,.04):vec3(1.,.78,.66);`,
   },
-  frag: `${AIR}
-vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(.95,.36,.24),vec3(.34,.12,.30),smoothstep(0.,.17,y));c=mix(c,vec3(.030,.035,.13),smoothstep(.10,.55,y));c+=vec3(1.4,.62,.22)*exp(-pow((atan(rd.x,rd.z)+.42)*1.7,2.)-y*9.)*.75;c+=vec3(.8,.85,1.)*stars(rd,55.)*smoothstep(.15,.4,y);vec2 q=rd.xz/(rd.y+.14);float f=fbm2(q*vec2(.4,1.3)+3.+uT*.008);c=mix(c,vec3(1.1,.42,.30)*.8,smoothstep(.5,.8,f)*.45*smoothstep(.02,.1,y)*smoothstep(.5,.15,y));return c;}
+  frag: `${AIR}${SKIN}
+vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(.80,.20,.20),vec3(.20,.045,.24),smoothstep(0.,.15,y));c=mix(c,vec3(.012,.014,.070),smoothstep(.08,.45,y));{vec2 u=vec2(atan(rd.x,rd.z)*1.7,y*3.);vec2 w=vec2(fbm2(u+uT*.025),fbm2(u+vec2(5.2,1.3)-uT*.02))-.45;float n=fbm2(u*1.5+w*2.4),r=pow(1.-abs(n*2.-1.),7.);c+=(hue(.30+w.x*.7+y*.3)*(ss(.4,.85,n)*.30+r*.40)+hue(.5+w.y)*thr(abs(fract(n*10.+w.y*3.)-.5),.05)*.15)*ss(.02,.2,y);}c+=vec3(1.4,.62,.22)*exp(-pow((atan(rd.x,rd.z)+.42)*1.7,2.)-y*9.)*.75;c+=vec3(.8,.85,1.)*stars(rd,55.)*smoothstep(.15,.4,y);vec2 q=rd.xz/(rd.y+.14);float f=fbm2(q*vec2(.4,1.3)+3.+uT*.008);c=mix(c,vec3(1.1,.42,.30)*.8,smoothstep(.5,.8,f)*.45*smoothstep(.02,.1,y)*smoothstep(.5,.15,y));return c;}
 vec3 rain(float x){return .5+.5*cos(6.28318*(x+vec3(0.,.33,.67)));}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);float t=80.;const vec2 C=vec2(0.,4.);const float RD=22.;
+// five lines come out of the horn and wind across the whole sky, with the notes running along them
+vec3 stave(vec3 ro,vec3 rd,vec4 M){vec3 O=vec3(-.35,3.9,3.6),e=O-ro;float a0=atan(e.x,e.z),y0=e.y/length(e.xz),a=atan(rd.x,rd.z),y=rd.y/max(length(rd.xz),.05);vec3 c=vec3(0);for(int h=0;h<2;h++){float sd=h==0?-1.:1.,u=(a-a0)*sd;if(u<0.)continue;float g=ss(0.,.55,u),mid=y0+.20*g*sin(u*2.6-uT*.5+float(h)*2.)+.30*u*(h==0?.55:.9);for(int i=0;i<5;i++){float f=float(i)-2.,v=n2(vec2(u*9.-uT*2.2,float(i)*3.+float(h)*9.))-.5;float yy=mid+f*(.012+.062*g)+v*(.03+.10*M.y)*g+.03*g*sin(u*5.-uT*1.1+f*.5),d=abs(y-yy);
+      vec3 k=hue(.40+.10*float(i)+.12*u);float run=pow(.5+.5*sin(u*7.-uT*1.8+float(i)*1.7),8.);c+=k*(thr(d,.0032+.002*g)*(.38+1.1*run+.8*M.y)+exp(-d*60.)*.09)*exp(-u*.55);
+      float x=u*3.2-uT*.42+float(i)*.37,j=floor(x);if(h2(vec2(j,float(i)+float(h)*7.))>.62){vec2 q=vec2((fract(x)-.5)/3.2,y-yy);q=rot(.35*sd)*q;float s=.007+.016*g;float n=length(q*vec2(1.,1.45))-s;c+=mix(k,vec3(1.,.92,.8),.55)*(ss(.003,-.003,n)*1.5+exp(-max(n,0.)*70.)*.35)*exp(-u*.5);vec2 z=q-vec2(s*.9,s*2.6);c+=k*thr(max(abs(z.x),abs(z.y)-s*2.6),.0022)*.7*exp(-u*.5);}}}return c;}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);c+=stave(ro,rd,M);float t=80.;const vec2 C=vec2(0.,4.);const float RD=22.;
   if(rd.y<0.){float g=-ro.y/rd.y;vec3 P=ro+rd*g;vec2 q=P.xz-C;float r=length(q),a=atan(q.y,q.x);
     if(r<RD){float px=g*.0016/max(-rd.y,.06);vec2 e=q/max(r,1e-3);float s=r+a/6.28318*.42;
       // one groove, wide enough to walk in; it shakes where there was a voice
@@ -29,6 +33,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);float t=80
       vec3 N=normalize(vec3(e.x*sl*.85,1.,e.y*sl*.85));vec3 R=reflect(rd,N);R.y=abs(R.y)+.01;vec3 fl=reflect(rd,vec3(0,1,0));fl.y=abs(fl.y)+.01;float fr=.05+.95*pow(1.-sat(dot(-rd,N)),4.);c=vec3(.010,.008,.012)+heaven(R)*fr*(.30+.35*vis)+heaven(fl)*pow(1.-sat(-rd.y),4.)*.4*(1.-vis);
       // the light that lies across a record from the middle to the rim, and the colours in it
       for(int i=0;i<2;i++){float an=i==0?1.98:-1.2+.0;float d=atan(sin(a-an-.05*sin(uT*.2)),cos(a-an-.05*sin(uT*.2)));float b=exp(-d*d*(i==0?26.:60.));vec3 k=rain(r*.11+d*1.2+uT*.01)*.55+vec3(1.,.62,.42)*.6;c+=k*b*(i==0?.42:.26)*(.35+.65*abs(sl)+.4*(1.-vis))*smoothstep(3.2,4.5,r)*smoothstep(RD,RD-3.,r);}
+      {float pu=pow(.5+.5*sin(a*1.+s*1.35-uT*1.1),12.)+.8*M.y*pow(.5+.5*sin(r*2.2-uT*7.),6.);vec3 k=hue(.40+r*.035+.04*sin(uT*.2));c+=k*thr(abs(f)-.02,.10+px*1.5)*(.10+.95*pu)*vis*exp(-abs(r-7.)*.10);vec3 rf=reflect(rd,normalize(vec3(e.x*sl*.25,1.,e.y*sl*.25)));rf.y=abs(rf.y);c+=stave(vec3(ro.x,-ro.y,ro.z),rf,M)*.30;}
       // gaps between songs
       float ba=smoothstep(.10,.0,abs(fract(r/4.6+.2)-.5)-.0);c*=1.-.6*smoothstep(.03,.0,abs(fract(r/4.6+.2)-.5));
       // where the hand has been: the notes light the groove they were read from
@@ -36,6 +41,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);float t=80
       if(r<3.2){vec3 lb=mix(vec3(.30,.050,.030),vec3(.46,.12,.05),n2(q*3.));float rr=abs(fract(r*2.2)-.5);lb*=.7+.5*smoothstep(.03,.07,rr)*n2(q*vec2(9.,9.));lb+=vec3(.9,.65,.3)*(smoothstep(.05,.0,abs(r-2.9))+smoothstep(.03,.0,abs(r-1.1)))*.5;c=lb*(.45+.5*n2(q*1.3+5.))+heaven(fl)*.10;}
       c=mix(c,vec3(.55,.20,.20),(1.-exp(-g*.012)));t=g;}
     else{c=mix(vec3(.020,.012,.030),vec3(.42,.15,.18),1.-exp(-g*.02));c+=vec3(1.,.5,.3)*exp(-(r-RD)*2.)*.3;t=g;}}
-  c=mix(c,heaven(normalize(vec3(rd.x,.025,rd.z))),.80*exp(-abs(rd.y+.006)*42.)*(.75+.5*n2(vec2(rd.x*6.+uT*.03,3.))));return vec4(c*(1.-.4*uPart[0].w),t);}
+  c=mix(c,heaven(normalize(vec3(rd.x,.025,rd.z))),.80*exp(-abs(rd.y+.006)*42.)*(.75+.5*n2(vec2(rd.x*6.+uT*.03,3.))));
+  Skin k=skin();if(k.on>0.&&k.t<t+1.){vec3 b;if(k.who==0){vec3 L=normalize(vec3(-.75,.45,-.35));b=carve(k,rd,L,vec3(1.,.86,.52),mix(vec3(.85,.16,.10),vec3(.35,.10,.75),.5+.5*sin(k.q.y*4.+uT*.4)),56.);b+=vec3(1.,.50,.22)*(pow(1.-abs(dot(k.n,rd)),2.)*(.45+.45*M.y)+.35*sat(-k.n.y)+.5*pow(max(dot(k.n,normalize(vec3(.5,.1,.9))),0.),2.));float g=length(k.q-vec3(-.45,.55,0.));b+=vec3(1.,.62,.25)*M.y*exp(-g*3.)*.7;b*=1.-.35*M.y;}
+    else{float ri=pow(1.-abs(dot(k.n,rd)),1.7),g=h3(floor(k.q*120.));vec3 l=normalize(vec3(1.,3.2,5.)-(ro+rd*k.t));b=vec3(.014,.008,.018)+vec3(1.,.52,.30)*ri*(.35+1.1*sat(dot(k.n,l)+.3))*(.6+.8*g)+hue(.45+.1*k.q.y)*pow(max(dot(k.n,l),0.),2.)*(.16+.9*M.y)*(.6+.8*g);b=mix(b,vec3(.30,.08,.14),1.-exp(-k.t*.018));}
+    c=mix(c,b,k.on);if(k.on>.5)t=k.t;}
+  return vec4(c*(1.-.4*uPart[0].w),t);}
 `,
 };

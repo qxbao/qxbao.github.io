@@ -43,3 +43,14 @@ float stars(vec3 rd,float k){vec2 a=vec2(atan(rd.x,rd.z)*k,asin(clamp(rd.y,-1.,1
 vec2 wall(vec3 ro,vec3 rd,float z){float t=(z-ro.z)/rd.z;return ro.xy+rd.xy*t;}
 float cap2(vec2 q,vec2 a,vec2 b,float r){vec2 d=b-a,e=q-a;return length(e-d*sat(dot(e,d)/dot(d,d)))-r;}
 `;
+/* for worlds with a real thing in them (js/gl/solid.js draws its skin first) */
+export const SKIN = `uniform sampler2D uSkinA,uSkinB;
+struct Skin{float t,on,ao;int who,part;vec3 n,q;};
+// what is at this point of the picture. on: how much of the point it covers, so that edges aren't cut with scissors
+Skin skin(){ivec2 i=ivec2(gl_FragCoord.xy),z=textureSize(uSkinA,0)-1;vec4 a=texelFetch(uSkinA,i,0);float n=a.w>0.?2.:0.;ivec2 at=i;for(int k=0;k<4;k++){ivec2 j=clamp(i+ivec2(k==0?1:k==1?-1:0,k==2?1:k==3?-1:0),ivec2(0),z);vec4 b=texelFetch(uSkinA,j,0);if(b.w>0.){n+=1.;if(a.w<=0.){a=b;at=j;}}}
+  Skin s;s.t=a.w;s.on=smoothstep(.05,.8,n/6.);s.n=normalize(a.xyz+1e-6);vec4 b=texelFetch(uSkinB,at,0);s.q=b.xyz;int k=int(b.w);s.who=k/32;s.part=k%32;s.ao=fract(b.w)/.9;return s;}
+// light cut into a thing: lines where it falls, a film of colour where it doesn't, a hair of it along the edge, and all of it grains
+vec3 carve(Skin s,vec3 rd,vec3 L,vec3 key,vec3 film,float fine){float d=max(dot(s.n,L),0.),sh=ss(.10,.80,s.ao),ri=pow(1.-abs(dot(s.n,rd)),2.6),sp=pow(max(dot(reflect(rd,s.n),L),0.),22.);d=mix(d,d*d,.7);
+  float lum=(d*1.25+.05)*mix(sh,sh*sh,.6)+sp*.45*sh,ln=abs(fract((s.q.y*.92+s.q.z*.24+.012*sin(s.q.x*9.))*fine)-.5)*2.,cut=ss(0.,.32,lum*1.25+.10-ln*.55),g=h3(floor(s.q*fine*5.)+.5);
+  return (mix(film,key,ss(.08,.62,lum))*pow(lum,1.45)*1.7*mix(.28,1.,cut)+film*(ri*.95+.045))*mix(.35,1.,sh)*(.55+.75*g);}
+`;

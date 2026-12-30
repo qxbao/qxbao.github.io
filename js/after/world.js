@@ -3,6 +3,7 @@
 import { createEngine as create } from '../gl/engine.js';
 import * as grains from './grains.js';
 import { person } from '../gl/body.js';
+import { createSolids } from '../gl/solid.js';
 import { CUT as cuts, cut } from './cuts.js';
 import { night, scan } from './scenes/city.js';
 import wood from './scenes/wood.js';
@@ -25,4 +26,4 @@ import verdict from './scenes/verdict.js';
 import reel from './scenes/reel.js';
 import phone from './scenes/phone.js';
 const scenes = Object.fromEntries([night, water, wood, fall, scan, gems, hen, watch, phone, key, toy, letter, music, statue, server, graves, vault, cave, voyager, verdict, reel].map((s) => [s.id, grains.learn(s)]));
-export const createEngine = (canvas, o) => create(canvas, { ...o, scenes, cuts, cut, grains, person });
+export const createEngine = (canvas, o) => create(canvas, { ...o, scenes, cuts, cut, grains, person, solids: createSolids });

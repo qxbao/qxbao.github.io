@@ -11,7 +11,7 @@ const LOW = 2, STEPS = [
   { q: 1.15, n: 768, px: 3.2e6 }, { q: 1.3, n: 1024, px: 5e6 }, { q: 1.6, n: 1024, px: 9e6 },
 ];
 
-export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENES, cuts: CUT, cut, grains, faces: createFaces, idol: createIdol, relics: createRelics, person }) {
+export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENES, cuts: CUT, cut, grains, faces: createFaces, idol: createIdol, relics: createRelics, solids: createSolids, person }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
   gl.getExtension('OES_texture_float_linear');
@@ -49,7 +49,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   const quad = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const card = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
   const pr = {}; for (const k of ['AURA', 'DOWN', 'UP', 'COMPOSE', 'SCREEN', 'FADV', 'FSPLAT', 'FDIV', 'FJAC', 'FGRAD', 'FSMEAR', 'COPY']) pr[k] = make(QUAD, P[k]);
-  const dust = createDust(gl, make, grains), faces = createFaces?.(gl, make, wake), idol = createIdol?.(gl, make, wake), relics = createRelics?.(gl, make, wake);
+  const dust = createDust(gl, make, grains), faces = createFaces?.(gl, make, wake), idol = createIdol?.(gl, make, wake), relics = createRelics?.(gl, make, wake), solids = createSolids?.(gl, make);
 
   /* ---- textures and targets ---- */
   function target(w, h, f = gl.RGBA16F, near = false, z = false) {
@@ -89,6 +89,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     const jobs = [wait];
     for (const id of S.folk || []) jobs.push(body(person, id).done);
     if (S.load) jobs.push(once(loads, S.load, () => S.load(gl)).then((x) => { e.own = x; }));
+    for (const id of S.bodies || []) jobs.push(solids.load(id));
     if (S.idol) jobs.push(idol.load());
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));
@@ -133,8 +134,8 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   let tick = 0;
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
-    const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0], uSheet = sheet(S, p, s, tick);
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...e.own, ...extra(S, s) });
+    const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0], uSheet = sheet(S, p, s, tick), skins = S.solid && solids ? solids.draw([W, H], S.solid(p, s), L) : {};
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...skins, ...e.own, ...extra(S, s) });
     return { L, look: S.look(p, s), S, k, uSheet };
   }
 

@@ -6,9 +6,9 @@ const HANDS = [[-3.5, 1.5, .25, .80], [-2.55, 2.55, -.2, .74], [-1.5, 1.75, .12,
 export default {
   id: 'cave', quiet: 1, load: async (gl) => ({ uPrint: await picture(gl, 'print.webp', [255, 255, 255]) }),
   cam(p, s) { const T = s.tall, x = T ? 1.15 : -.55; const c = path([[-.2, [x, .7, -12, x, .7, 0]], [.27, [x, .6, -5.2, x, T ? .25 : .75, 0]], [.6, [x, .6, -4.7, x, T ? .25 : .75, 0]], [1.1, [x, .8, -9.5, x, .8, 0]]], p); return eye(c, s, .06, T ? 1.0 : 1.05); },
-  look: (p, s) => ({ bloom: .9, echo: .06, expo: 1.75 - .6 * S(0, 1, s.cave?.on || 0), warm: .15, vig: .5, wide: .5 }),
+  look: (p, s) => ({ bloom: .9, echo: .14 + .1 * S(0, 1, s.cave?.on || 0), expo: 1.12, warm: .08, vig: .5, wide: .4, trip: .12 }),
   knobs: (p, s) => [s.cave?.k || 0, S(0, 1, s.cave?.on || 0), 0, 0], more: tell('cave'),
-  dust: { a: 83, n: 1, size: 1.6, gain: 1, firm: 1 },
+  dust: { a: 83, n: 1, size: 1.3, gain: 2.2, firm: 1 },
   grain: {
     seat: `
 vec3 mine(vec4 h,vec2 gid,out float lum){vec4 M=uPart[1],R=uPart[0],g=more4(gid,5.);vec3 p;float k=M.x,on=uK.y;
@@ -21,21 +21,32 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 M=uPart[1],R=uPart[0],g=more4(gid,
   },
   frag: `${AIR}uniform sampler2D uPrint;
 const vec4 HS[${HANDS.length}]=vec4[${HANDS.length}](${HANDS.map((a) => `vec4(${a.map((v) => v.toFixed(3)).join()})`).join()});
+const vec4 ME=vec4(1.15,.62,.06,1.06);
 // how far from the edge of a hand, in the wall's own measure; nought inside
-float hnd(vec2 q,vec4 a,bool left){vec2 e=rot(a.z)*(q-a.xy)/a.w;if(left)e.x=-e.x;vec2 u=vec2(e.x/1.60+.5,.5-e.y/1.82);if(u.x<.002||u.x>.998||u.y<.002||u.y>.998)return 9.;vec2 b=min(u,1.-u);return (texture(uPrint,u).r*255.-128.)/2.4*.005*a.w+.30*smoothstep(.13,.0,min(b.x,b.y))*step(.5,u.y*0.+1.)*smoothstep(1.02,.85,u.y);}
+float hnd(vec2 q,vec4 a,bool left){vec2 e=rot(a.z)*(q-a.xy)/a.w;if(left)e.x=-e.x;vec2 u=vec2(e.x/1.60+.5,.5-e.y/1.82);if(u.x<.002||u.x>.998||u.y<.002||u.y>.998)return 9.;vec2 b=min(u,1.-u);return (texture(uPrint,u).r*255.-128.)/2.4*.005*a.w+.30*smoothstep(.13,.0,min(b.x,b.y))*smoothstep(1.02,.85,u.y);}
 float rock(vec2 q){return .42*fbm2(q*.55+3.)+.16*fbm2(q*1.7)+.045*n2(q*6.)+.018*n2(q*17.);}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,on=uK.y;float t=0.;vec3 P=ro;t=-ro.z/rd.z;for(int i=0;i<3;i++){P=ro+rd*t;t+=((.55-rock(P.xy)*1.1+.045*dot(P.xy-vec2(0.,.8),P.xy-vec2(0.,.8))*-1.)-P.z)/rd.z*.8;}P=ro+rd*t;vec2 q=P.xy;float e=.025;float h=rock(q);vec3 N=normalize(vec3((rock(q+vec2(e,0.))-h)/e*-1.1,(rock(q+vec2(0.,e))-h)/e*-1.1,-1.));
-  // the stone itself, wet in places, with a skin of white
-  float a=n2(q*2.1+5.)*.6+n2(q*7.)*.4,s=n2(q*31.);vec3 al=mix(vec3(.36,.23,.15),vec3(.66,.50,.36),a)*(.80+.3*s);al=mix(al,vec3(.74,.68,.58),smoothstep(.55,.8,fbm2(q*.8+9.))*.6);
-  float gl=0.,own=0.;vec4 me=vec4(1.15,.62,.06,1.06);
-  for(int i=0;i<${HANDS.length};i++){float d=hnd(q,HS[i],i%3!=0),r=h1(float(i)*3.3);if(d>8.)continue;float m=exp(-max(d,0.)*(3.6+3.*r))*smoothstep(-.012,.020,d)*smoothstep(.235,.05,d)*smoothstep(-1.02,-.55,(q.y-HS[i].y)/HS[i].w)*(.62+.6*n2(q*13.+float(i)*9.))*(.75+.35*step(.45,h2(floor(q*70.))));vec3 oc=r<.55?vec3(.40,.085,.040):r<.8?vec3(.16,.055,.050):vec3(.55,.24,.055);float fade=.55+.45*h1(float(i)*7.);al=mix(al,oc*(.7+.4*s),sat(m*2.3)*fade);{float o=smoothstep(float(i)/24.,float(i)/24.+.2,on*1.2)*smoothstep(-1.02,-.5,(q.y-HS[i].y)/HS[i].w);gl+=o*exp(-max(d,0.)*16.)*step(0.,d)*smoothstep(.235,.05,d)*(.34+.12*sin(uT*.9+float(i)));if(d<0.)al=mix(al,al*1.5+.12,o);}}
-  {float d=hnd(q,me,false);if(d<8.){float th=.35*n2(q*9.)+.35*h2(floor(q*60.)),m=exp(-max(d,0.)*3.0)*smoothstep(-.012,.018,d)*smoothstep(.245,.06,d)*smoothstep(-.98,-.55,(q.y-me.y)/me.w)*smoothstep(th,th+.4,K*1.5);al=mix(al,vec3(.62,.115,.040)*(.75+.4*s),sat(m*1.6));
-      // and until then, the hand itself on the stone: only its warmth
-      own=(1.-on)*smoothstep(.02,-.03,d);float wr=smoothstep(-.98,-.5,(q.y-me.y)/me.w);gl+=wr*((exp(-abs(d)*13.)*.6+.4*exp(-abs(d)*60.))*(.5+.8*n2(q*9.+uT*.3))*(.20+.4*uPart[1].y)*(1.-K)+on*exp(-max(d,0.)*11.)*smoothstep(.245,.06,d)*step(0.,d)*.75);}}
+// they lean on the other side of the stone, one after another, as if it were a curtain
+float lean(int i){float f=float(i);return pow(.5+.5*sin(uT*.75-f*1.9-length(HS[i].xy-ME.xy)*.9),3.)*(.55+.45*uK.y);}
+float wrist(vec2 q,vec4 a){return ss(-.92,-.30,dot(q-a.xy,vec2(sin(a.z),cos(a.z)))/a.w);}
+float press(vec2 q){float h=0.;for(int i=0;i<${HANDS.length};i++){vec2 o=abs(q-HS[i].xy);if(max(o.x,o.y)>1.1)continue;float d=hnd(q,HS[i],i%3!=0);if(d<.2)h+=ss(.10,-.11,d)*lean(i)*wrist(q,HS[i])*.17;}
+  float d=hnd(q,ME,false);if(d<.2)h+=ss(.10,-.12,d)*wrist(q,ME)*(.10+.12*uPart[1].y+.10*uK.y);return h;}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,on=uK.y,t=-ro.z/rd.z;vec3 P=ro;for(int i=0;i<3;i++){P=ro+rd*t;vec2 b=P.xy-vec2(0.,.8);t+=((.55-rock(P.xy)*1.1-.045*dot(b,b))-P.z)/rd.z*.8;}P=ro+rd*t;vec2 q=P.xy;float e=.014,h=rock(q),hp=press(q);
+  vec2 dr=vec2(rock(q+vec2(.03,0.))-h,rock(q+vec2(0.,.03))-h)/.03,dh=vec2(press(q+vec2(e,0.))-hp,press(q+vec2(0.,e))-hp)/e;vec3 N=normalize(vec3(dr*-1.1-dh*1.5,-1.));
+  float a=n2(q*2.1+5.)*.6+n2(q*7.)*.4,s=n2(q*31.),gr=h2(floor(q*190.));vec3 al=mix(vec3(.22,.12,.085),vec3(.50,.33,.21),a)*(.75+.35*s);al=mix(al,vec3(.60,.52,.44),smoothstep(.55,.8,fbm2(q*.8+9.))*.5);
+  // the stone remembers being water: its levels go over it, slowly, like the rings round something dropped
+  float lv=h*15.+hp*13.-uT*.10,w=.05,li=thr(abs(fract(lv)-.5),w);float rn=length(q-ME.xy);vec3 gl=mix(vec3(1.,.34,.10),hue(.10+h*1.1),.55)*li*(.05+.26*pow(.5+.5*sin(rn*1.5-uT*.9),5.)+.20*on);
+  for(int i=0;i<${HANDS.length};i++){vec2 o=abs(q-HS[i].xy);if(max(o.x,o.y)>1.2)continue;float d=hnd(q,HS[i],i%3!=0),f=float(i),r=h1(f*3.3);if(d>8.)continue;float wr=wrist(q,HS[i]),m=exp(-max(d,0.)*(3.6+3.*r))*smoothstep(-.012,.020,d)*smoothstep(.235,.05,d)*wr*(.62+.6*n2(q*13.+f*9.))*(.75+.35*step(.45,gr));vec3 oc=r<.55?vec3(.55,.085,.030):r<.8?vec3(.30,.040,.085):vec3(.70,.30,.045);al=mix(al,oc*(.7+.4*s),sat(m*2.4)*(.65+.35*h1(f*7.)));
+    float lit=ss(f/26.,f/26.+.2,on*1.25),L=lean(i),ed=thr(d,.012)*wr;vec3 k=mix(vec3(1.,.42,.12),r>.86?hue(.82):hue(.40+r*.26),.45+.25*lit);gl+=k*(ed*(.14+.55*L+.42*lit)+exp(-max(d,0.)*13.)*step(0.,d)*smoothstep(.235,.03,d)*wr*(.30*L+.55*lit)+thr(abs(fract(max(d,0.)*17.-uT*.8-r)-.5),.10)*step(.0,d)*smoothstep(.235,.03,d)*wr*(.10*L+.30*lit));
+    if(d<0.){float in_=ss(0.,-.15,d);gl+=mix(k,vec3(1.,.60,.26),in_*.6)*wr*in_*(.30*L+.62*lit*(.55+.45*L))*(.45+.8*gr)*(.7+.5*sat(N.x*-.8+.6));}}
+  {float d=hnd(q,ME,false);if(d<8.){float wr=wrist(q,ME),th=.35*n2(q*9.)+.35*gr,m=exp(-max(d,0.)*3.0)*smoothstep(-.012,.018,d)*smoothstep(.245,.06,d)*wr*smoothstep(th,th+.4,K*1.5);al=mix(al,vec3(.95,.14,.035)*(.75+.4*s),sat(m*1.7));
+      // one's own hand on the stone: a warmth, and then a line round it that stays
+      vec3 k=mix(vec3(1.,.72,.40),vec3(1.,.30,.10),K);gl+=k*wr*(thr(d,.010)*(.6+.8*uPart[1].y+.5*on)+exp(-abs(d)*11.)*(.16+.35*uPart[1].y+.35*on)+thr(abs(fract(max(d,0.)*15.-uT*1.1)-.5),.12)*step(0.,d)*smoothstep(.245,.03,d)*(.25+.5*uPart[1].y+.4*on));if(d<0.)gl+=mix(k,vec3(1.,.70,.36),.5)*wr*ss(0.,-.15,d)*(.26+.10*sin(uT*1.6)+.35*uPart[1].y+.30*on)*(.45+.8*gr);}}
   // one fire, low on the left, and it doesn't stand still
-  float fl=.86+.09*sin(uT*8.3)+.06*sin(uT*13.7+1.)+.05*n2(vec2(uT*6.,1.));vec3 L=vec3(-3.4+.12*sin(uT*7.),-2.3,-2.2)-P;float d2=dot(L,L),li=sat(dot(N,normalize(L))*.75+.25)*fl*9./(3.+d2);vec3 L2=vec3(1.2,.9,-3.4)-P;float l2=sat(dot(N,normalize(L2)))/(1.+dot(L2,L2)*.35);
-  vec3 c=al*(vec3(1.,.50,.20)*li*3.2+vec3(.95,.62,.40)*l2*(1.1+.5*K+1.0*on)+vec3(.05,.045,.07));c*=.5+.5*smoothstep(.10,.55,h);c=mix(c,c*.45+vec3(.42,.20,.12)*.22,own*.8);
-  c+=vec3(1.,.50,.20)*gl*.75;c+=pow(sat(dot(reflect(rd,N),normalize(L))),24.)*vec3(1.,.55,.25)*.22*fl*smoothstep(.5,.8,n2(q*1.3+20.));
+  float fl=.80+.13*sin(uT*8.3)+.09*sin(uT*13.7+1.)+.12*n2(vec2(uT*5.,1.));vec3 L=vec3(-3.4+.35*sin(uT*5.),-2.2+.2*sin(uT*6.3),-1.7)-P;float d2=dot(L,L),d1=sat(dot(N,normalize(L)))*fl*9./(2.2+d2);vec3 L2=vec3(2.6*sin(uT*.23)+1.,2.6,-1.5)-P;float l2=sat(dot(N,normalize(L2)))/(1.+dot(L2,L2)*.30);
+  vec3 c=al*(vec3(1.,.44,.15)*d1*2.6+vec3(.30,.28,.95)*l2*1.5+vec3(.030,.022,.045));c*=.42+.58*smoothstep(.10,.55,h);c*=.65+.6*gr;c+=gl*(.65+.5*fl);
+  c+=pow(sat(dot(reflect(rd,N),normalize(L))),18.)*vec3(1.,.60,.28)*.55*fl*smoothstep(.45,.75,n2(q*1.3+20.));
+  // the teeth of the cave, hanging and standing between us and the wall
+  for(int i=0;i<3;i++){float f=float(i),z=-1.1-.75*f,g=(z-ro.z)/rd.z;vec2 p=ro.xy+rd.xy*g;float cw=1.15-.2*f,j=floor(p.x/cw),x=(fract(p.x/cw)-.5)*cw,r=h1(j*3.1+f*17.),r2=h1(j*7.3+f*5.),up=3.35-1.5*r*r-.25*f,dn=-1.55+.9*r2*r2;x+=.10*sin(p.y*3.+r*9.);float wd=(.05+.24*r),d=min(abs(x)-wd*ss(up-.0,up+1.6,p.y)-.0,9.);if(p.y<up)d=length(vec2(x,p.y-up));float d_=abs(x)-(.05+.22*r2)*ss(dn,dn-1.3,p.y);if(p.y>dn)d_=length(vec2(x,p.y-dn));d=min(d,d_);if(abs(p.x)>1.6+.5*f){float m=ss(.012,-.012,d);c=mix(c,vec3(.010,.005,.008)+vec3(1.,.40,.12)*fl*ss(-.09,0.,d)*.42*sat(.7-.25*(p.x+1.))+vec3(.22,.20,.8)*ss(-.05,0.,d)*.20,m);if(m>.5)t=g;}}
   // the mouth of the passage we came through
   float r=length((uv-vec2(0.,.02))*vec2(.62,1.))+.10*(n2(uv*3.+4.)-.5)+.05*(n2(uv*9.)-.5),op=mix(.62,1.75,smoothstep(-12.,-6.5,ro.z));c*=smoothstep(op,op-.22,r);return vec4(c*(1.-.2*uPart[0].w),t);}
 `,

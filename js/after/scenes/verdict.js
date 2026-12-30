@@ -1,37 +1,49 @@
-// What the visitor has made of us: one figure, put together from everything that was dug up.
-import { clouds, eye, path, S, tell, AIR } from '../kit.js';
+// What the visitor has made of us: one figure as tall as a tower, put together from everything that was dug up, and it walks. The things themselves go round it.
+import { eye, path, S, tell, AIR, SKIN } from '../kit.js';
+const THINGS = [['key', 1.0], ['duck', .8], ['watch', .95], ['horn', 1.0], ['tin', .8], ['key', .8], ['skull', 1.2], ['duck', .6], ['horn', .8], ['watch', .75], ['tin', .65], ['key', .7]];
 export default {
-  id: 'verdict', load: clouds('watch', 'key', 'duck', 'plastic', 'phone', 'horn'), folk: ['walk'], quiet: 1,
-  cam(p, s) { const T = s.tall, x = T ? 0 : -3.6; const c = path([[-.2, [x, 14, -24, x, 9, 6]], [.24, [x, 1.5, -11, x, T ? 5.0 : 6.0, 6]], [.7, [x, 1.4, -9.5, x, T ? 5.0 : 6.1, 6]], [1.1, [x, 1.2, -19, x, 7.5, 6]]], p); return eye(c, s, .05, T ? .82 : 1.05); },
-  look: () => ({ bloom: 1.0, echo: .05, expo: 1.05, warm: .05, vig: .4, wide: .8 }),
-  knobs: (p) => [S(-.05, .42, p), S(.80, 1.02, p), 0, 0], more: tell('verdict'),
-  dust: { a: 85, n: 1, size: 1.7, gain: 1, firm: 1 },
+  id: 'verdict', bodies: ['@walk', 'key', 'duck', 'watch', 'horn', 'tin', 'skull'], quiet: 1,
+  solid(p, s) {
+    const T = s.tall, k = S(-.05, .42, p), off = S(.82, 1.05, p), X = T ? 0 : 1.7, out = [{ of: '@walk', at: [X, .05, 6], big: 6.9 * (1 + .1 * off), turn: [-1.25 + .22 * Math.sin(s.t * .16)], step: .13 + s.t * .11, wide: 1.06 }];
+    THINGS.forEach(([of, big], i) => { const u = i / THINGS.length, a = s.t * (.16 + .05 * (i % 3)) + u * 6.283 * 2.4, r = (T ? 2.6 : 4.1) + 1.5 * ((i * .618) % 1) + 5 * (1 - k) + 5 * off, y = 1.6 + 10.2 * u + .5 * Math.sin(s.t * .4 + i * 2); out.push({ of, who: 1 + i, at: [X + Math.cos(a) * r * (T ? .8 : 1), y, 6 + Math.sin(a) * r * .8], big: big * (T ? .75 : 1), turn: [s.t * .3 + i * 2, .5 * Math.sin(s.t * .23 + i), .6 * Math.sin(s.t * .19 + i * 3)] }); }); return out;
+  },
+  cam(p, s) { const T = s.tall, x = T ? 0 : -3.7; const c = path([[-.2, [x - 5, 15, -26, x, 9, 6]], [.24, [x - 1, 1.5, -11.5, x, T ? 5.0 : 6.2, 6]], [.7, [x + 1.6, 1.2, -9.4, x, T ? 5.0 : 6.4, 6]], [1.1, [x, .9, -20, x, 8, 6]]], p); return eye(c, s, .09, T ? .82 : 1.05); },
+  look: (p) => ({ bloom: .95, echo: .16 + .2 * S(.82, 1, p), expo: 1.05, warm: .05, vig: .44, wide: .5, trip: .12 }),
+  knobs: (p) => [S(-.05, .42, p), S(.82, 1.02, p), 0, 0], more: tell('verdict'),
+  dust: { a: 85, n: 1, size: 1.2, gain: 4, firm: 1 },
   grain: {
     seat: `
-vec3 mine(vec4 h,vec2 gid,out float lum){vec4 g=more4(gid,5.);vec3 n,p,m;float k=uK.x,off=uK.y;vec3 L=normalize(vec3(-.55,.45,-.55)),B=normalize(vec3(.5,.35,.9));
-  if(h.w<.58){ // a body made of pieces: every patch of skin is a splinter of something else
-    vec3 q=body(uFolk0,uTri0,uKeys.x,g,.13,2.,n);vec3 id=floor(q*vec3(7.,6.,7.)+.35*sin(q.yzx*19.));float r=h2(id.xy+id.z*17.),r2=h2(id.yz+id.x*13.+5.);vec3 fr=abs(fract(q*vec3(7.,6.,7.)+.35*sin(q.yzx*19.))-.5);float seam=smoothstep(.40,.47,max(fr.x,max(fr.y,fr.z)));q*=6.9;float yw=-1.32;q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);
-    float born=smoothstep(q.y/12.8*.6+.1*r,q.y/12.8*.6+.3+.1*r,k*1.02);q+=n*(r2-.4)*.34;vec3 far=vec3((r*2.-1.)*22.,-1.,(r2*2.-1.)*14.);float up=1.-pow(1.-born,3.);p=mix(far,q,up)+vec3(1.8,sin(born*3.14159)*3.,6.);p+=(q*vec3(.5,.3,.5)+vec3(6.*(r-.5),7.*r2*off,5.*(r2-.5)))*off*1.6;
-    float d=sat_(dot(n,L)),ri=pow(1.-abs(dot(n,normalize(uRo-p))),2.),t=r<.34?0.:r<.44?1.:r<.68?2.:r<.92?3.:6.;float gr=.70+.30*sin(q.y*(5.+9.*r2)+r*40.+q.x*13.*r);lum=t*10.+(.10+.62*d+.12*r2)*(1.-.60*seam)*gr+ri*(.45+1.6*sat_(dot(n,B)+.2));if(seam>.75&&g.w<.45)lum=10.+.9+.7*d;if(dot(n,normalize(uRo-p))<-.1||born<.01||p.y<.02)lum=0.;return p;}
-  if(h.w<.80){ // and the things themselves, still on their way to it
-    float j=fract(h.w*397.7),N=44.,i=floor(j*N),kd=mod(i,6.);vec4 a=pick(int(kd),6,g.xy,m);float z=floor(a.w+.5);if(kd>2.5&&kd<3.5&&z!=mod(floor(i/6.),3.)){lum=0.;return vec3(0.,-40.,0.);}float r=h1(i*1.31+.2),q=i/N,an=q*6.28318*3.+uT*.10+k*2.,R=(5.6-2.2*q+.5*(r-.5))*(1.+1.6*(1.-k)+3.*off);p=a.xyz*(kd>1.5&&kd<2.5?.34:.42+.20*r);float s1=i*1.7+uT*.12*(h1(i)-.5),s2=i*2.9;p.xz=trn(p.xz,s1);m.xz=trn(m.xz,s1);p.xy=trn(p.xy,s2);m.xy=trn(m.xy,s2);p+=vec3(1.8+cos(an)*R,1.2+13.*q*k+.2*sin(uT*.4+i),6.+sin(an)*R*.8);
-    float d=sat_(dot(m,L))*.75+sat_(m.y)*.2,ri=pow(1.-abs(dot(m,normalize(uRo-p))),2.);lum=(kd<1.5?0.:kd<2.5?10.:kd<3.5?20.:kd<4.5?30.:0.)+.10+.8*d+ri*(.3+1.2*sat_(dot(m,B)+.2));return p;}
-  if(h.w<.84){ // the visitor in front of it, by themselves, and their light
-    vec3 q=ball(g.xyz);float r=.30*pow(g.w,.6);p=vec3(-2.6,1.25+.12*sin(uT*.7),-3.6)+q*r*(1.+.15*sin(uT*1.3+q.y*4.));lum=40.+.5+1.3*(1.-g.w);return p;}
-  float z=-12.+34.*h.z;p=vec3((h.x*2.-1.)*(8.+(z+12.)*.6),mod(h.y*13.+uT*(.06+.1*g.x)*(1.+3.*off),13.),z);lum=50.+.15+.7*step(.94,g.z);return p;}`,
-    tone: `ink=tone>3.5&&tone<5.5?0.:1.75;thin=1.;c=tone<.5?mix(vec3(.50,.30,.12),vec3(1.1,.76,.36),h.y):tone<1.5?mix(vec3(1.05,.62,.04),vec3(1.3,.96,.16),h.y):tone<2.5?mix(vec3(.66,.64,.62),vec3(1.,.98,.94),h.y):tone<3.5?mix(vec3(.10,.13,.20),vec3(.34,.42,.60),h.y):tone<4.5?vec3(.55,.95,1.):tone<5.5?vec3(1.,.80,.52):mix(vec3(.34,.06,.05),vec3(.80,.20,.12),h.y);`,
+vec3 mine(vec4 h,vec2 gid,out float lum){vec4 g=more4(gid,5.);vec3 p,C=vec3(uTall>.5?0.:1.7,0.,6.);float off=uK.y;
+  if(h.w<.74){ // everything in the ground gets up and winds itself round it
+    float u=fract(h.x+uT*(.025+.02*g.x)),arm=floor(h.y*3.),a=u*9.+arm*2.0944+uT*.12,r=(.9+7.5*pow(1.-u,2.2)+off*u*7.)*(1.+.16*(g.y-.5)*(1.+2.*(1.-u)));p=C+vec3(cos(a)*r,u*13.5+.25*(g.z-.5),sin(a)*r*.85);p+=(g.xyz-.5)*.35*(1.-u*.5);lum=arm*10.+(.10+.9*g.w*g.w*g.w)*smoothstep(0.,.08,u)*smoothstep(1.,.8,u)*uK.x;return p;}
+  p=vec3((h.x*2.-1.)*16.,h.y*h.y*12.,-8.+26.*h.z);p.x+=.6*sin(uT*.2+g.y*30.);p.y+=.4*sin(uT*.17+g.x*30.);lum=30.+.12+.8*step(.93,g.z);return p;}`,
+    tone: `ink=0.;thin=1.;c=tone<.5?mix(vec3(1.,.46,.14),vec3(1.,.82,.44),h.y):tone<1.5?mix(vec3(.95,.12,.34),vec3(1.,.55,.50),h.y):tone<2.5?mix(vec3(.14,.40,1.),vec3(.45,.95,1.),h.y):vec3(1.,.74,.50);`,
   },
-  frag: `${AIR}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){float y=max(rd.y,0.),off=uK.y;vec3 c=mix(vec3(.60,.31,.21),vec3(.085,.10,.19),smoothstep(0.,.36,y));c=mix(c,vec3(.022,.028,.060),smoothstep(.3,.9,y));vec3 s=normalize(vec3(.30,.42,1.));float d=max(dot(rd,s),0.);c+=vec3(.95,.60,.36)*(pow(d,7.)*.42+pow(d,40.)*.5);
-  // smoke of a place that has been dug for a long time
-  for(int i=0;i<3;i++){float z=26.-8.*float(i),g=(z-ro.z)/rd.z;vec2 q=ro.xy+rd.xy*g;float f=fbm2(q*vec2(.09,.16)+vec2(uT*(.02+.01*float(i)),float(i)*7.));c=mix(c,vec3(.50,.32,.26)*(.55+.9*f),smoothstep(.42,.8,f)*exp(-max(q.y,0.)*.10)*.55);}float t=90.;vec3 hz=vec3(.52,.31,.25);
+  frag: `${AIR}${SKIN}
+// which of the pieces: whose it is, how near its edge
+vec3 bit(vec3 q){vec3 i=floor(q),f=fract(q),id=i;float A=9.,B=9.;for(int z=-1;z<2;z++)for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 n=vec3(x,y,z),d=n+.15+.7*h33(i+n)-f;float l=dot(d,d);if(l<A){B=A;A=l;id=i+n;}else if(l<B)B=l;}return vec3(h3(id+3.),h3(id+11.),sqrt(B)-sqrt(A));}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,off=uK.y,t=90.;vec3 C=vec3(uRes.x>uRes.y?1.7:0.,6.4,6.),gold=vec3(1.,.70,.32);
+  // the sky turns round it, as if it were the pole of something
+  vec3 e=normalize(C-ro);vec3 U=normalize(cross(vec3(0.,1.,0.),e)),V=cross(e,U);vec2 q=vec2(dot(rd,U),dot(rd,V))/max(dot(rd,e),.05);float r=length(q)+1e-3,a=atan(q.y,q.x),lr=log(r+.04);
+  vec2 w=vec2(cos(a+lr*1.5-uT*.05),sin(a+lr*1.5-uT*.05));vec2 z=w*1.7+vec2(lr*1.5+uT*.03,3.);vec2 wr=vec2(fbm2(z+uT*.02),fbm2(z+vec2(5.2,1.3)-uT*.017));float n=fbm2(z+2.2*wr),rg=pow(1.-abs(n*2.-1.),7.);
+  vec3 c=vec3(.006,.006,.018)+(hue(.18+wr.x*.75+lr*.08)*(ss(.34,.84,n)*.26+rg*.55)+mix(gold,hue(.95),.4)*thr(abs(fract(n*10.+wr.y*3.)-.5),.05)*.20)*(.30+1.2*exp(-r*1.5))*(.35+.65*K);
+  c+=gold*(.030/(r*r+.06)*.55+pow(n2(vec2(cos(a),sin(a))*6.+uT*.05),3.)*exp(-r*2.2)*1.3)*K*(1.-off*.6);c+=stars(rd,70.)*vec3(.9,.92,1.)*.8;
   // the walls of the pit, step over step
-  for(int i=0;i<4;i++){float z=62.-13.*float(i),g=(z-ro.z)/rd.z;vec2 q=ro.xy+rd.xy*g;float ax=abs(q.x-1.8),h=(max(ax-(13.-1.5*float(i)),0.)*(.9)+.0);h=h*.8+1.6*n2(vec2(q.x*.16,float(i)*3.))+.5*n2(vec2(q.x*.9,float(i)))+.12*n2(vec2(q.x*5.,float(i)));h=min(h,13.+2.*n2(vec2(q.x*.2,float(i)+9.)));if(q.y<h&&ax>13.-1.5*float(i)){float sy=q.y+.5*n2(vec2(q.x*.2,4.))*2.;vec3 e=mix(vec3(.040,.026,.030),vec3(.15,.080,.060),n2(vec2(q.x*.25,sy*1.9))*.65+n2(vec2(q.x*1.7,sy*7.))*.35);e+=vec3(.5,.28,.16)*smoothstep(.25,0.,h-q.y)*.5;c=mix(e,hz,.62-.15*float(i));t=g;}}
-  if(rd.y<0.){float g=-ro.y/rd.y;vec2 q=ro.xz+rd.xz*g;float n=fbm2(q*.5),m=n2(q*7.);vec3 a=mix(vec3(.060,.034,.028),vec3(.30,.17,.11),n)*(.5+.8*m);
-    // broken things trodden into it, and a square grid of string, as at every dig
-    float gr=min(abs(fract(q.x/3.)-.5),abs(fract(q.y/3.)-.5));vec2 id=floor(q*2.6);float r=h2(id);vec2 f=(fract(q*2.6)-.5)*rot(r*6.);if(r>.62){float bx=box2(f,vec2(.08+.18*h2(id+3.),.06+.10*h2(id+5.)));vec3 pc=r<.74?vec3(.55,.42,.16):r<.85?vec3(.10,.24,.34):r<.93?vec3(.46,.44,.42):vec3(.50,.10,.06);a=mix(a,pc*(.35+.8*m),smoothstep(.03,-.01,bx)*.8);}a+=vec3(.85,.70,.52)*smoothstep(.007+.0008*g,.0,gr)*.40;
-    // the long shadow
-    vec2 w=q-vec2(1.8,6.);float sh=smoothstep(1.7+.10*-w.y,.2,abs(w.x+w.y*.42))*step(w.y,.6)*smoothstep(-26.,-2.,w.y);a*=1.-.55*sh*uK.x*(1.-off);a+=vec3(.30,.85,1.)*exp(-dot(q-vec2(-2.6,-3.6),q-vec2(-2.6,-3.6))*.35)*.24;c=mix(a,hz,1.-exp(-g*.020));t=g;}
+  for(int i=0;i<4;i++){float f=float(i),zz=62.-13.*f,g=(zz-ro.z)/rd.z;vec2 p=ro.xy+rd.xy*g;float ax=abs(p.x-1.8),hh=max(ax-(13.-1.5*f),0.)*.72+1.6*n2(vec2(p.x*.16,f*3.))+.5*n2(vec2(p.x*.9,f))+.12*n2(vec2(p.x*5.,f));hh=min(hh,13.+2.*n2(vec2(p.x*.2,f+9.)));if(g>0.&&p.y<hh){float y=p.y+n2(vec2(p.x*.2,4.)),ln=thr(abs(fract(y*.9+.25*n2(vec2(p.x*.7,y)))-.5),.045);vec3 k=vec3(.010,.007,.014)+hue(.08+f*.05+y*.03)*ln*(.10+.30*pow(.5+.5*sin(p.x*.35-uT*.6+f*2.+y),4.))+gold*thr(hh-p.y,.05)*.45;c=mix(k,c,.12);t=g;}}
+  if(rd.y<0.){float g=-ro.y/rd.y;vec2 p=ro.xz+rd.xz*g,o=p-C.xz;float R=length(o),A=atan(o.y,o.x);vec3 k=vec3(.012,.008,.010)*(.6+.8*fbm2(p*.6));
+    // a square grid of string, as at every dig; whatever is in the squares lights up on its way to the middle
+    float w1=.010+.0016*g,gr=max(thr(abs(fract(p.x/2.)-.5)*2.,w1),thr(abs(fract(p.y/2.)-.5)*2.,w1));k+=gold*gr*(.16+.75*pow(.5+.5*sin(R*.9+uT*1.3),8.))*exp(-g*.025);vec2 id=floor(p*1.4),f=(fract(p*1.4)-.5)*rot(h2(id)*6.);float s=h2(id+7.);if(s>.45){float bx=s<.6?abs(length(f)-.16):s<.8?abs(box2(f,vec2(.17,.10))):abs(length(f*vec2(1.,2.2))-.17);k+=hue(h2(id+3.))*thr(bx,.020+.004*g)*(.20+1.1*pow(.5+.5*sin(R*.9+uT*1.3-s),6.))*exp(-g*.03);}
+    float sp=abs(fract(A*.4775+log(R+.5)*1.1-uT*.05)-.5);k+=mix(gold,hue(.9),.4)*thr(sp,.03+.10/(R+.5))*exp(-R*.20)*.5*K;k+=gold*exp(-R*R*.10)*.18*K;c=mix(k,c*.25,1.-exp(-g*.022));t=g;}
+  Skin k=skin();if(k.on>0.){vec3 b;vec3 L=normalize(vec3(-.70,.50,-.45));
+    if(k.who==0){vec3 v=k.q*vec3(5.2,4.4,5.2);vec3 m=bit(v+.25*sin(v.yzx*1.7));float born=ss(k.q.y/1.8*.6+.15*m.x,k.q.y/1.8*.6+.2+.15*m.x,K*1.05)*(1.-ss(m.y*.7,m.y*.7+.25,off));
+      // each piece is still what it was: glass, a groove, a page, a circuit, clockwork, the print of a hand
+      vec3 p=k.q*30.;float d=max(dot(k.n,L),0.),ri=pow(1.-abs(dot(k.n,rd)),2.2),T=m.x*6.;vec3 h,x;float ln;
+      if(T<1.){h=hue(m.y*3.);ln=.55+.45*n3(p*.5);x=h*(.35+.9*ln);}else if(T<2.){ln=thr(abs(fract(length(p.xy-m.y*20.)*.55-uT*.3)-.5),.16);x=vec3(1.,.42,.22)*(.10+1.2*ln);}else if(T<3.){ln=ss(.5,.62,n2(vec2(p.x*1.6+p.z,floor(p.y*1.3))))*step(.3,fract(p.y*1.3));x=vec3(1.,.82,.54)*(.55-.42*ln);}
+      else if(T<4.){vec3 g=abs(fract(p*.42)-.5);ln=max(thr(min(g.x,g.y),.05),step(.8,h3(floor(p*.42)))*.8);x=vec3(.18,.95,.75)*(.06+1.0*ln);}else if(T<5.){ln=thr(abs(fract(atan(p.y-m.y*40.,p.x)*3.)-.5),.12)+thr(abs(fract(length(p.xz)*.8)-.5),.12);x=gold*(.14+.75*ln);}else{x=vec3(.95,.20,.08)*(.35+.5*n3(p*.8));}
+      b=x*(.16+1.25*d*d+.35*max(dot(k.n,normalize(vec3(.8,.1,.3))),0.))*(.7+.55*h3(floor(k.q*260.)));float sm=thr(m.z,.030);b=mix(b,b*.15,ss(.16,.02,m.z)*.8);b+=gold*sm*(.55+.6*sin(k.q.y*7.-uT*1.6)*.5+.3)*1.15;b+=mix(gold,vec3(.55,.45,1.),ss(-.3,.5,k.n.x))*ri*1.1;
+      b+=vec3(1.,.9,.7)*born*(1.-born)*5.;b=mix(gold*(ri*.55+.03),b,born);c=mix(c,b,k.on*mix(ri*.8+.1,1.,born));if(k.on>.5&&born>.5)t=k.t;}
+    else{int w_=(k.who-1);bool dk=w_==1||w_==7,wt=w_==2||w_==9,ho=w_==3||w_==8,ti=w_==4||w_==10,sk=w_==6;vec3 key=dk?vec3(1.,.84,.20):sk?vec3(1.,.95,.88):ti?vec3(.80,.90,1.):ho?vec3(1.,.74,.40):vec3(1.,.86,.52),film=dk?vec3(.95,.30,.04):wt?vec3(.20,.45,1.):sk?vec3(.25,.35,.9):ti?vec3(.15,.55,.8):vec3(.75,.22,.12);b=carve(k,rd,L,key,film,wt?90.:46.);
+      vec3 to=normalize(C-(ro+rd*k.t));b+=gold*pow(max(dot(k.n,to),0.),1.5)*.30*K;c=mix(c,b*1.15,k.on);if(k.on>.5)t=k.t;}}
   return vec4(c,t);}
 `,
 };
