@@ -455,7 +455,7 @@ async function plain() {
 }
 async function world() {
   await fonts;                                                     // the name is painted into the glass with this face
-  const { createEngine } = await import('./gl/engine.js');
+  const { createEngine } = await import('./gl/walk.js');
   const canvas = $('#world'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { round, wake });
   if (!engine) return plain();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine = null; plain(); });

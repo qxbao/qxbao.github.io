@@ -104,4 +104,5 @@ c+=uL*exp(-abs(d)*18.)*.22*sh;return c;}`,
   ink: `vec3 cut(vec2 p,float r,float a,float x,float be,out float m){vec2 q=p*2.;vec2 w=vec2(fbm2(q+uT*.02),fbm2(q+5.2-uT*.02))-.47;float n=sat((fbm2(p*2.4+w*2.6)-.15)/.65),f=n*.55+.45*sat(r/(M*1.02)),d=f-mix(-.08,1.08,x);m=ss(.006,-.006,d);vec3 c=mix(A(p+w*.10*be,.010*be)*(1.-.6*be*exp(-max(d,0.)*9.)),B(p*(1.+.35*(1.-x))-w*.16*be,.014*be)*(1.-.45*be*exp(-max(-d,0.)*10.)),m);
     float on=sat(be*3.5);for(int j=0;j<8;j++){float g=float(j);c+=mix(uL,hue(.58+g*.06),.55)*ln((d-.014*g*(1.+.16*g))*.5,.0011)*on*(1.-.11*g);}for(int j=1;j<4;j++){float g=float(j);c+=uL*ln((d+.018*g)*.5,.0009)*on*(.45-.1*g);}return c;}`,
 };
-export const cut = (k) => PRE + BODY[k] + END;
+export const wrap = (body) => PRE + body + END;
+export const cut = (k) => wrap(BODY[k]);

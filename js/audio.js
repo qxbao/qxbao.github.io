@@ -284,7 +284,9 @@ const HITS = {
   },
 };
 
-export function createAudio() {
+/* another page may bring places and sounds of its own */
+export function createAudio(own = {}) {
+  const beds = { ...BEDS, ...own.beds }, hits = { ...HITS, ...own.hits };
   let ctx, k, main, dry, send, tame, ring, timer = 0, off = 0, on = false, applied = null;
   const live = new Map(), lastHit = {};
   const state = { scene: '', p: 0, vel: 0, trans: 0, white: 0 };
@@ -310,7 +312,7 @@ export function createAudio() {
 
   function open(id) {
     const out = k.gain(0), wet = k.gain(.5, send), keepers = []; out.connect(dry); out.connect(wet);
-    const bed = (Object.hasOwn(BEDS, id) ? BEDS[id] : BEDS.other)({ k, out, keep: (n) => { keepers.push(n); return n; } });
+    const bed = (Object.hasOwn(beds, id) ? beds[id] : beds.other)({ k, out, keep: (n) => { keepers.push(n); return n; } });
     wet.gain.value = bed.wet;
     for (const n of keepers) if (n instanceof OscillatorNode) n.start();
     live.set(id, { bed, out, wet, keepers, quietAt: 0 });
@@ -365,10 +367,10 @@ export function createAudio() {
       for (const n of ['p', 'vel', 'trans', 'white']) if (s[n] !== undefined) state[n] = clamp(s[n]);
     },
     hit(kind) {
-      if (!on || !ctx || ctx.state !== 'running' || !Object.hasOwn(HITS, kind)) return;
+      if (!on || !ctx || ctx.state !== 'running' || !Object.hasOwn(hits, kind)) return;
       const t = ctx.currentTime; if (t - (lastHit[kind] ?? -1) < .035) return; lastHit[kind] = t;
       const out = k.gain(.7, dry), wet = k.gain(.35, send); out.connect(wet);
-      HITS[kind](k, out, t + .005);
+      hits[kind](k, out, t + .005);
       setTimeout(() => { out.disconnect(); wet.disconnect(); }, 4000);
     },
     // lub, and dub. Low enough to be felt more than heard
