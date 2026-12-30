@@ -11,7 +11,7 @@ export default {
   load: async (gl) => ({ uLeaf: picture(gl, await sheetOf()), uWipe: wipe.make(gl) }),
   // over the sheet, then down on to it until it is a country
   cam(p, s) { const T = s.tall, o = s.letter || {}, x = T ? 0 : -2.0; let c = path([[-.2, [x * .4, 9.5, -3.2, x * .4, 0, .4]], [.26, T ? [0, 9.4, -4.6, 0, 0, -.7] : [x, 5.9, -2.5, x, 0, .10]], [.62, T ? [0, 9.0, -4.6, 0, 0, -.7] : [x, 5.7, -2.6, x, 0, .10]], [1.1, T ? [0, 9.0, -4.6, 0, 0, -.7] : [x, 5.7, -2.6, x, 0, .10]]], p); const q = S(0, 1, o.on || 0); c = mix(c, T ? [0, 6.6, -6.4, 0, 0, -2.1] : [-2.5, 3.3, -4.3, -2.75, .25, .2], q * (1 - .0 * p)); return eye(c, s, .05, 1.05); },
-  look: () => ({ bloom: 1.0, echo: .14, expo: 1.05, warm: 0, vig: .46, wide: .4, trip: .07 }),
+  look: () => ({ bloom: 1.0, echo: .14, expo: 1.15, warm: 0, vig: .46, wide: .4, trip: .07 }),
   knobs: (p, s) => [s.letter?.k || 0, S(0, 1, s.letter?.on || 0), 0, 0], more(s) { wipe.put(); return tell('letter')(s); },
   dust: { a: 77, n: 1, size: 1.3, gain: 4, firm: 1 },
   grain: {
@@ -25,7 +25,7 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,
     if(on*(1.-R.w*.0)<.02)lum=0.;return p;}
   // the dust on the sheet flies off where the hand has been
   float w=g.x;p=vec3((h.x*2.-1.)*4.6,.02+.05*g.y,(h.y*2.-1.)*3.4);float fl=smoothstep(0.,1.,M.x*1.25-.25*h.z);p.y+=fl*(1.+3.*g.y);p.x+=fl*(1.5*sin(g.z*30.)+.6*sin(uT*.3+g.y*20.));p.z+=fl*(g.w-.5)*3.;if(g.y>.6){p=vec3((h.x*2.-1.)*7.,mod(h.y*4.5-uT*.05*(1.+g.x),4.5),h.z*10.-4.);fl=0.;}
-  lum=20.+(.05+.5*step(.95,g.z)+.2*M.y)*(g.y<.6?1.-.8*on:1.);if(g.y<.6)lum*=1.;return p;}`,
+  lum=20.+(.03+.35*step(.97,g.z)+.2*M.y)*(g.y<.6?1.-.8*on:1.);if(g.y<.6)lum*=1.;return p;}`,
     tone: `ink=0.;thin=1.;c=tone<.5?mix(vec3(.30,.13,.065),vec3(1.,.58,.28),h.y):tone<1.5?mix(vec3(1.,.44,.16),vec3(1.,.72,.36),h.y):vec3(1.,.80,.54);`,
   },
   frag: `${AIR}${SKIN}uniform sampler2D uLeaf,uWipe;
@@ -52,7 +52,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 R=uPart[0],M=uPart[1];float on=uK.y,t=4
       // being read: a light goes along the lines, one after another, and the ink answers
       {float ln=2.6-q.y,row=floor(ln*2.6),x=q.x+HS.x,ph=mod(uT*1.6-row*2.2,24.);float rd_=exp(-abs(x-ph)*1.6);m+=vec3(1.,.62,.24)*ink*rd_*2.2*(.25+.75*on);m+=mix(vec3(1.,.5,.2),hue(.9),.3)*thr(d+.05,.018)*(.25+.6*pow(.5+.5*sin(q.x*3.+q.y*2.-uT*1.8),6.));}
       // the dust, and where a hand has been through it
-      vec2 sv=gl_FragCoord.xy/uRes;float wi=max(texture(uWipe,sv).r,on),du=(1.-smoothstep(.10,.65,wi+.25*(fbm2(q*4.)-.5)*step(.02,wi)))*(1.-on);float gd=h2(floor(gl_FragCoord.xy*.5));vec3 ds=mix(vec3(.10,.060,.040),vec3(.42,.27,.16),fbm2(q*1.6)*.7+n2(q*41.)*.3)*(.35+1.1*gd)*(vec3(1.,.66,.36)*(.24+.95*th*(.4+.9*cl)));ds+=vec3(1.,.66,.36)*step(.985,gd)*.5;{float lv=fbm2(q*1.1+2.);ds+=mix(vec3(1.,.5,.2),hue(.35+lv*.5),.5)*thr(abs(fract(lv*13.-uT*.05)-.5),.06)*(.02+.12*th);}float ed=smoothstep(.05,.30,wi)*smoothstep(.75,.35,wi)*(1.-on);m=mix(m,ds*(1.+.5*ed),du*(.90+.08*n2(q*31.)));{float sg2=k.r*du;m=mix(m,m*.25,sg2*.8);m+=vec3(1.,.62,.26)*sg2*(.20+.85*exp(-dot(w2,w2)*.7));}c=m;t=g;}
+      vec2 sv=gl_FragCoord.xy/uRes;float wi=max(texture(uWipe,sv).r,on),du=(1.-smoothstep(.10,.65,wi+.25*(fbm2(q*4.)-.5)*step(.02,wi)))*(1.-on);float gd=h2(floor(gl_FragCoord.xy*.5));vec3 ds=mix(vec3(.10,.060,.040),vec3(.42,.27,.16),fbm2(q*1.6)*.7+n2(q*41.)*.3)*(.35+1.1*gd)*(vec3(1.,.66,.36)*(.24+.95*th*(.4+.9*cl)));ds+=vec3(1.,.66,.36)*step(.985,gd)*.5;{float lv=fbm2(q*1.1+2.);ds+=mix(vec3(1.,.5,.2),hue(.35+lv*.5),.5)*thr(abs(fract(lv*13.-uT*.05)-.5),.06)*(.02+.12*th);}float ed=smoothstep(.05,.30,wi)*smoothstep(.75,.35,wi)*(1.-on);m=mix(m,ds*(1.+.5*ed),du*(.62+.30*smoothstep(.30,.66,fbm2(q*.9+3.))));{float sg2=k.r*du;m=mix(m,m*.25,sg2*.8);m+=vec3(1.,.62,.26)*sg2*(.20+.85*exp(-dot(w2,w2)*.7));}c=m;t=g;}
     else if(d<.05)c=mix(c,vec3(.02,.01,.006),.6);}
   Skin k=skin();if(k.on>0.){vec3 P=ro+rd*k.t,L=normalize(vec3(Fm.x,1.4,Fm.y)-P);vec3 b=carve(k,rd,normalize(vec3(-.4,.75,-.5)),vec3(.95,.60,.34),mix(vec3(.75,.20,.06),vec3(.15,.35,.75),.5+.5*sin(k.q.x*4.+uT*.3)),54.)*.52;float ru=fbm2(k.q.xz*4.+k.q.y*3.);b*=mix(vec3(1.),vec3(.55,.20,.09),ss(.38,.60,ru));b+=vec3(1.,.58,.24)*pow(max(dot(k.n,L),0.),1.4)*.55*(.9+.1*sin(uT*9.));b+=vec3(1.,.60,.28)*thr(ru-.55,.012)*.22;{vec3 e=vec3(1.,.69,.34)-abs(k.q);float a=min(max(e.x,e.y),min(max(e.y,e.z),max(e.x,e.z)));b+=vec3(1.,.82,.52)*(thr(a,.012)*1.1+exp(-a*22.)*.22);b*=.55+.45*ss(0.,.10,abs(k.q.y-.34)-.0);b+=vec3(1.,.7,.4)*thr(k.q.y-.36,.008)*.5;float pr=thr(abs(fract(length(k.q.xy*vec2(1.,1.2))*4.)-.5),.06)*step(e.z,.06);b+=vec3(.9,.45,.2)*pr*.35;}c=mix(c,b,k.on);if(k.on>.5)t=k.t;}
   return vec4(c*(1.-.35*R.w),t);}

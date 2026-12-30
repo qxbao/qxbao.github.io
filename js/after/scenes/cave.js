@@ -8,7 +8,7 @@ export default {
   cam(p, s) { const T = s.tall, x = T ? 1.15 : -.55; const c = path([[-.2, [x, .7, -12, x, .7, 0]], [.27, [x, .6, -5.2, x, T ? .25 : .75, 0]], [.6, [x, .6, -4.7, x, T ? .25 : .75, 0]], [1.1, [x, .8, -9.5, x, .8, 0]]], p); return eye(c, s, .06, T ? 1.0 : 1.05); },
   look: (p, s) => ({ bloom: .9, echo: .14 + .1 * S(0, 1, s.cave?.on || 0), expo: 1.12, warm: .08, vig: .5, wide: .4, trip: .12 }),
   knobs: (p, s) => [s.cave?.k || 0, S(0, 1, s.cave?.on || 0), 0, 0], more: tell('cave'),
-  dust: { a: 83, n: 1, size: 1.3, gain: 2.2, firm: 1 },
+  dust: { a: 83, n: 1, size: 1.2, gain: 1.2, firm: 1 },
   grain: {
     seat: `
 vec3 mine(vec4 h,vec2 gid,out float lum){vec4 M=uPart[1],R=uPart[0],g=more4(gid,5.);vec3 p;float k=M.x,on=uK.y;
@@ -36,14 +36,14 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,on=uK.y,t=-ro.z/rd.z;vec3 P=ro;
   // the stone remembers being water: its levels go over it, slowly, like the rings round something dropped
   float lv=h*15.+hp*13.-uT*.10,w=.05,li=thr(abs(fract(lv)-.5),w);float rn=length(q-ME.xy);vec3 gl=mix(vec3(1.,.34,.10),hue(.10+h*1.1),.55)*li*(.05+.26*pow(.5+.5*sin(rn*1.5-uT*.9),5.)+.20*on);
   for(int i=0;i<${HANDS.length};i++){vec2 o=abs(q-HS[i].xy);if(max(o.x,o.y)>1.2)continue;float d=hnd(q,HS[i],i%3!=0),f=float(i),r=h1(f*3.3);if(d>8.)continue;float wr=wrist(q,HS[i]),m=exp(-max(d,0.)*(3.6+3.*r))*smoothstep(-.012,.020,d)*smoothstep(.235,.05,d)*wr*(.62+.6*n2(q*13.+f*9.))*(.75+.35*step(.45,gr));vec3 oc=r<.55?vec3(.55,.085,.030):r<.8?vec3(.30,.040,.085):vec3(.70,.30,.045);al=mix(al,oc*(.7+.4*s),sat(m*2.4)*(.65+.35*h1(f*7.)));
-    float lit=ss(f/26.,f/26.+.2,on*1.25),L=lean(i),ed=thr(d,.012)*wr;vec3 k=mix(vec3(1.,.42,.12),r>.86?hue(.82):hue(.40+r*.26),.45+.25*lit);gl+=k*(ed*(.14+.55*L+.42*lit)+exp(-max(d,0.)*13.)*step(0.,d)*smoothstep(.235,.03,d)*wr*(.30*L+.55*lit)+thr(abs(fract(max(d,0.)*17.-uT*.8-r)-.5),.10)*step(.0,d)*smoothstep(.235,.03,d)*wr*(.10*L+.30*lit));
+    float lit=ss(f/26.,f/26.+.2,on*1.25),L=lean(i),ed=thr(d,.012)*wr;vec3 k=mix(vec3(1.,.42,.12),r>.86?vec3(.55,.62,.75):vec3(1.,.26+.5*h1(f*5.7),.10+.20*h1(f*8.1)),.55);gl+=k*(ed*(.10+.34*L+.12*lit)+exp(-max(d,0.)*13.)*step(0.,d)*smoothstep(.235,.03,d)*wr*(.24*L+.34*lit)*(.35+1.1*n2(q*15.+f*4.))+thr(abs(fract(max(d,0.)*17.-uT*.8-r)-.5),.10)*step(.0,d)*smoothstep(.235,.03,d)*wr*(.08*L+.10*lit));
     if(d<0.){float in_=ss(0.,-.15,d);gl+=mix(k,vec3(1.,.60,.26),in_*.6)*wr*in_*(.30*L+.62*lit*(.55+.45*L))*(.45+.8*gr)*(.7+.5*sat(N.x*-.8+.6));}}
   {float d=hnd(q,ME,false);if(d<8.){float wr=wrist(q,ME),th=.35*n2(q*9.)+.35*gr,m=exp(-max(d,0.)*3.0)*smoothstep(-.012,.018,d)*smoothstep(.245,.06,d)*wr*smoothstep(th,th+.4,K*1.5);al=mix(al,vec3(.95,.14,.035)*(.75+.4*s),sat(m*1.7));
       // one's own hand on the stone: a warmth, and then a line round it that stays
       vec3 k=mix(vec3(1.,.72,.40),vec3(1.,.30,.10),K);gl+=k*wr*(thr(d,.010)*(.6+.8*uPart[1].y+.5*on)+exp(-abs(d)*11.)*(.16+.35*uPart[1].y+.35*on)+thr(abs(fract(max(d,0.)*15.-uT*1.1)-.5),.12)*step(0.,d)*smoothstep(.245,.03,d)*(.25+.5*uPart[1].y+.4*on));if(d<0.)gl+=mix(k,vec3(1.,.70,.36),.5)*wr*ss(0.,-.15,d)*(.26+.10*sin(uT*1.6)+.35*uPart[1].y+.30*on)*(.45+.8*gr);}}
   // one fire, low on the left, and it doesn't stand still
-  float fl=.80+.13*sin(uT*8.3)+.09*sin(uT*13.7+1.)+.12*n2(vec2(uT*5.,1.));vec3 L=vec3(-3.4+.35*sin(uT*5.),-2.2+.2*sin(uT*6.3),-1.7)-P;float d2=dot(L,L),d1=sat(dot(N,normalize(L)))*fl*9./(2.2+d2);vec3 L2=vec3(2.6*sin(uT*.23)+1.,2.6,-1.5)-P;float l2=sat(dot(N,normalize(L2)))/(1.+dot(L2,L2)*.30);
-  vec3 c=al*(vec3(1.,.44,.15)*d1*2.6+vec3(.30,.28,.95)*l2*1.5+vec3(.030,.022,.045));c*=.42+.58*smoothstep(.10,.55,h);c*=.65+.6*gr;c+=gl*(.65+.5*fl);
+  float fl=.80+.13*sin(uT*8.3)+.09*sin(uT*13.7+1.)+.12*n2(vec2(uT*5.,1.));vec3 L=vec3(-3.4+.35*sin(uT*5.),-2.2+.2*sin(uT*6.3),-1.7)-P;float d2=dot(L,L),d1=sat(dot(N,normalize(L)))*fl*13./(4.0+d2);vec3 L2=vec3(2.6*sin(uT*.23)+1.,2.6,-1.5)-P;float l2=sat(dot(N,normalize(L2)))/(1.+dot(L2,L2)*.30);
+  vec3 c=al*(vec3(1.,.50,.20)*d1*4.4+vec3(.34,.30,1.)*l2*2.3+vec3(.060,.040,.075));c*=.42+.58*smoothstep(.10,.55,h);c*=.65+.6*gr;c+=gl*(.65+.5*fl);
   c+=pow(sat(dot(reflect(rd,N),normalize(L))),18.)*vec3(1.,.60,.28)*.55*fl*smoothstep(.45,.75,n2(q*1.3+20.));
   // the teeth of the cave, hanging and standing between us and the wall
   for(int i=0;i<3;i++){float f=float(i),z=-1.1-.75*f,g=(z-ro.z)/rd.z;vec2 p=ro.xy+rd.xy*g;float cw=1.15-.2*f,j=floor(p.x/cw),x=(fract(p.x/cw)-.5)*cw,r=h1(j*3.1+f*17.),r2=h1(j*7.3+f*5.),up=3.35-1.5*r*r-.25*f,dn=-1.55+.9*r2*r2;x+=.10*sin(p.y*3.+r*9.);float wd=(.05+.24*r),d=min(abs(x)-wd*ss(up-.0,up+1.6,p.y)-.0,9.);if(p.y<up)d=length(vec2(x,p.y-up));float d_=abs(x)-(.05+.22*r2)*ss(dn,dn-1.3,p.y);if(p.y>dn)d_=length(vec2(x,p.y-dn));d=min(d,d_);if(abs(p.x)>1.6+.5*f){float m=ss(.012,-.012,d);c=mix(c,vec3(.010,.005,.008)+vec3(1.,.40,.12)*fl*ss(-.09,0.,d)*.42*sat(.7-.25*(p.x+1.))+vec3(.22,.20,.8)*ss(-.05,0.,d)*.20,m);if(m>.5)t=g;}}
