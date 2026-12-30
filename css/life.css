@@ -6,7 +6,7 @@ html:not(.loading) .life .load i{transform:scale(60);opacity:0}
 html.dull:has(.life){background:linear-gradient(#0a1230,#2a0a12 34%,#071a28 60%,#0c0d10 82%) no-repeat fixed}
 [data-scene=scratch]{--lit:#ffa47c;--w:480}[data-scene=dead]{--lit:#ffc9a0;--slab:10,5,14;--w:400}[data-scene=hunt]{--lit:#ffcb6b;--slab:4,5,18;--w:340}[data-scene=colour]{--lit:#e4ecf6;--slab:3,4,10;--w:240}
 .life .act-text h1{font:560 clamp(84px,13vw,232px)/.80 var(--head);letter-spacing:-.02em;margin-left:-.03em}
-.life .sub{font:var(--w) clamp(27px,2.6vw,46px)/1.1 var(--head)!important;color:var(--lit)}
+.life .act-text .sub{margin-top:.75em}.life .sub{font:var(--w) clamp(27px,2.6vw,46px)/1.1 var(--head)!important;color:var(--lit)}
 .life .game .table h2{font-size:clamp(46px,5.6vw,100px);line-height:.98;color:var(--lit)}
 .life [hidden]{display:none!important}.life .run{height:195svh}.life .run.long{height:330svh}.life .run.fall{height:430svh}.life .act-run{height:300svh}.life [data-scene=scratch] .act-run{height:440svh}
 #scratch.near{cursor:crosshair}#scratch.far .act-text:not(.close){opacity:1!important;visibility:visible!important}#scratch:not(.near) .table{opacity:0!important;visibility:hidden!important}#scratch:not(.near) .close,#scratch:not(.far) .act-text:not(.close){opacity:0;visibility:hidden}#scratch .act-text>*,#scratch .table>*{pointer-events:none}#scratch .btn{pointer-events:auto}

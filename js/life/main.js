@@ -84,12 +84,12 @@ function drag(q, hard = .95, wide = 1) { // it starts as a hair and opens as the
   if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .027 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
   last_ = q; if (cut.len > .55 && stageA.dataset.state === 'wait') { stageA.dataset.state = 'told'; const m = cut.path[cut.path.length >> 1]; cut.at = [m[0], m[1]]; }
 }
-const LINE = (k) => [-1.02 + 1.95 * k, -.88 + 1.42 * k + .06 * Math.sin(k * 7)];
+const LINE = (k) => [-1.02 + 1.95 * k, -.88 + 1.42 * k + .025 * Math.sin(k * 7)];
 function autoCut() { if (cut.auto || cut.len > .55) return; cut.auto = .001; last_ = null; if (isStill()) { for (let i = 0; i <= 24; i++) drag(LINE(i / 24)); cut.auto = 2; } wake(); }
 $('#scratch .btn').onclick = () => { sound('choose'); autoCut(); };
 function bleed(dt, p) {
   if (cut.auto > 0 && cut.auto < 1) { cut.auto = Math.min(1, cut.auto + dt / 1.5); { const e = ease(cut.auto), w = clamp((1 - e) / .28); drag(LINE(e), .45 + .5 * w, .2 + .8 * w); } if (cut.auto >= 1) last_ = null; }
-  stageA.classList.toggle('near', p > NEAR[0] - .05); stageA.classList.toggle('far', p < .07); if (p > NEAR[1] && cut.len < .55) autoCut();                                                    // whoever just scrolls gets a scratch all the same
+  stageA.classList.toggle('near', p > NEAR[0] - .05); stageA.classList.toggle('far', p < .05); if (p > NEAR[1] && cut.len < .55) autoCut();                                                    // whoever just scrolls gets a scratch all the same
   cut.k += ((cut.len > .55 ? 1 : 0) - cut.k) * (1 - Math.exp(-dt * 2)); const f = cut.feed; const q = queue.shift(); while (queue.length > 40) queue.shift(); f[4] = 0; f[6] = 1; if (q) { f.set(q.slice(0, 4), 0); f[4] = q[4]; f[5] = q[5]; }
 }
 
