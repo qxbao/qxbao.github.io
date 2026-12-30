@@ -2,7 +2,7 @@
 import { HEAD, QUAD } from '../gl/common.js';
 import { PRINT } from './print.js';
 const DRAW = `${HEAD}in vec2 v;out vec4 o;uniform vec2 uRes;uniform float uX;uniform vec3 uL;${PRINT}
-void main(){vec2 p=(gl_FragCoord.xy-.5*uRes)/min(uRes.x,uRes.y)*2.7*(1.12-.30*uX);p.y+=.06;float r=length(p),f=ridges(p),k=abs(fract(f)-.5)*2.,w=0.;{vec2 q=vec2(cos(6.28318*f),sin(6.28318*f));w=length(fwidth(q))*.2;}
+void main(){vec2 p=(gl_FragCoord.xy-.5*uRes)/min(uRes.x,uRes.y)*2.7*(.86+1.5*uX*uX*uX);p.y+=.06;float r=length(p),f=ridges(p),k=abs(fract(f)-.5)*2.,w=0.;{vec2 q=vec2(cos(6.28318*f),sin(6.28318*f));w=length(fwidth(q))*.2;}
   float R=smoothstep(.10,.78,uX)*2.7,in_=smoothstep(R,R-.55,r),head=exp(-abs(r-R+.12)*6.)*smoothstep(.10,.2,uX);float crest=smoothstep(.30,.72,k),edge=1./(1.+pow((k-.5)/(w*1.2+.05),2.));
   float run=.55+.45*sin(r*15.-uX*26.);vec3 c=mix(uL,vec3(.10,.72,.86),smoothstep(.25,.75,uX))*(edge*(.55+.65*run)+crest*.10)*in_;// the ridges are made of grains and have a lit side, like the finger they turn into
   float g=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453),sl=smoothstep(.2,1.,.5+.5*sin(6.28318*f+1.1));c*=.35+.45*g+1.5*step(.93,g);c+=mix(uL,vec3(.05,.60,.68),.7)*crest*sl*(.10+.42*g*g)*in_;c+=uL*edge*head*1.3;c+=uL*exp(-r*r*40.)*(1.-smoothstep(.1,.4,uX))*smoothstep(0.,.12,uX);

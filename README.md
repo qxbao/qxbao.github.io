@@ -36,7 +36,7 @@ npx serve .
 
 ## The second page
 
-At the end of the first page the visitor is asked whether they want to understand life more deeply. Whoever says yes goes to `life/`, a way down through the skin: a scratch, the dead cells, a white cell on the hunt, and the size at which things stop having a colour. It is the first part of a longer descent.
+At the end of the first page the visitor is asked whether they want to understand life more deeply. Whoever says yes goes to `life/`, a way down that starts above an open hand and goes in through the skin of one fingertip: a scratch, the dead cells, a white cell on the hunt, and the size at which things stop having a colour. It is the first part of a longer descent.
 
 | Path | What it holds |
 |---|---|

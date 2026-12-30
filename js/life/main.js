@@ -4,7 +4,8 @@ import { membrane } from './membrane.js';
 import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
 import hunt from './scenes/hunt.js';
-import scratch, { SPAN } from './scenes/scratch.js';
+import scratch, { SPAN, NEAR } from './scenes/scratch.js';
+import { flat, gap } from './print.js';
 import { GONE, BEAM } from './scenes/colour.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,7 +36,7 @@ $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.s
 /* ---------- sizes, said the way a person would ---------- */
 const UNIT = [[1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
 function said(m) { const [u, n] = UNIT.find(([k]) => m >= k * .0999 * (k === 1e-2 ? 9.99 : k === 1e-9 ? .01 : 9.99)) || UNIT[3], v = m / u; const s = v >= 100 ? Math.round(v / 10) * 10 : v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, ''); return `${String(s).replace('.', root.lang === 'vi' ? ',' : '.')} ${n}`; }
-const TOP = -2, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0, marks = [];
+const TOP = -1, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0, marks = [];
 function ruler() {
   const h = innerHeight, a = 96, b = h - 40; along = (m) => a + (Math.log10(m) - TOP) / (LOW - TOP) * (b - a);
   let s = ''; for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += `<line class="t T" x1="100%" x2="100%" y1="${y}" y2="${y}" transform="translate(-26 0)" style="--l:26px"/>`; }
@@ -76,19 +77,19 @@ const cut = S.cut = { at: [.1, 0], k: 0, len: 0, feed: new Float32Array(32), aut
 const sub = (a, b) => a.map((x, i) => x - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 function touch(x, y, p) { // from the screen to the skin
   const c = scratch.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m, d = R.map((v, i) => v * a + U[i] * b + f[i] * c.f);
-  let k = 0; if (d[1] > -.02) return null; for (let i = 0; i < 6; i++) { const q = c.ro.map((v, j) => v + d[j] * k), g = q[0] ** 2 + q[2] ** 2; k += (-.105 * g - .01 * g * g + .03 - q[1]) / d[1]; } const q = [c.ro[0] + d[0] * k, c.ro[2] + d[2] * k]; return Math.hypot(...q) < SPAN * .8 ? q : null;
+  const e = unit(d); let k = 0, g = 1, q = c.ro; for (let i = 0; i < 60 && g > .004 && k < 40; i++) { q = c.ro.map((v, j) => v + e[j] * k); g = gap(q); k += g; } if (g > .02) return null; q = flat(q); return Math.max(Math.abs(q[0]), Math.abs(q[1])) < SPAN * .9 ? q : null;
 }
 let queue = [];
 function drag(q, hard = .95, wide = 1) { // it starts as a hair and opens as the hand goes on
-  if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .050 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
+  if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .027 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
   last_ = q; if (cut.len > .55 && stageA.dataset.state === 'wait') { stageA.dataset.state = 'told'; const m = cut.path[cut.path.length >> 1]; cut.at = [m[0], m[1]]; }
 }
-const LINE = (k) => [-.20 + .74 * k, -.62 + .98 * k + .05 * Math.sin(k * 7)];
+const LINE = (k) => [-1.02 + 1.95 * k, -.88 + 1.42 * k + .06 * Math.sin(k * 7)];
 function autoCut() { if (cut.auto || cut.len > .55) return; cut.auto = .001; last_ = null; if (isStill()) { for (let i = 0; i <= 24; i++) drag(LINE(i / 24)); cut.auto = 2; } wake(); }
 $('#scratch .btn').onclick = () => { sound('choose'); autoCut(); };
 function bleed(dt, p) {
   if (cut.auto > 0 && cut.auto < 1) { cut.auto = Math.min(1, cut.auto + dt / 1.5); { const e = ease(cut.auto), w = clamp((1 - e) / .28); drag(LINE(e), .45 + .5 * w, .2 + .8 * w); } if (cut.auto >= 1) last_ = null; }
-  if (p > .47 && cut.len < .55) autoCut();                                                       // whoever just scrolls gets a scratch all the same
+  stageA.classList.toggle('near', p > NEAR[0] - .05); stageA.classList.toggle('far', p < .07); if (p > NEAR[1] && cut.len < .55) autoCut();                                                    // whoever just scrolls gets a scratch all the same
   cut.k += ((cut.len > .55 ? 1 : 0) - cut.k) * (1 - Math.exp(-dt * 2)); const f = cut.feed; const q = queue.shift(); while (queue.length > 40) queue.shift(); f[4] = 0; f[6] = 1; if (q) { f.set(q.slice(0, 4), 0); f[4] = q[4]; f[5] = q[5]; }
 }
 
@@ -147,7 +148,7 @@ addEventListener('pointermove', (e) => {
   if (ptr.lx != null && e.pointerType !== 'touch' && !isStill()) { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, S.act + (Math.abs(dx) + Math.abs(dy)) * 9); if (engine && current !== 0 && Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(x, y, dx * 3, dy * 3); }
   ptr.lx = e.clientX; ptr.ly = e.clientY; if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
 });
-addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (current === 0 && within(scenes[0], sy) < .5) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
+addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (current === 0 && within(scenes[0], sy) > NEAR[0] - .05 && within(scenes[0], sy) < NEAR[1] + .04) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = ptr.cut = false; last_ = cut.auto > 0 && cut.auto < 1 ? last_ : null; });
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });

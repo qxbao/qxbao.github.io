@@ -1,14 +1,17 @@
 // The grains of the second page: where each wants to be, and its colour there. js/gl/dust.js moves them; numbers start at 40 so that no world here is mistaken for one on the first page.
+import { TIP } from './print.js';
 export const PLACE = `
+${TIP}
 uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK,uBody,uCell[12];uniform float uTall;uniform sampler2D uSheet,uBust;
 vec3 near(vec4 h,vec3 b,vec3 drift){vec3 c=uRo+uFw*b.z*.82;vec3 q=h.xyz*b*2.+drift;return c+mod(q-c,b*2.)-b;}
 vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
   if(uShape==40){ // most lie along the ridges; some float above; some come out of the wound
-    if(h.w<.86){float r=2.35*sqrt(h.x),a=h.y*6.28318;vec2 p=vec2(cos(a),sin(a))*r;vec4 s=textureLod(uSheet,p/2.6*.5+.5,0.);float d=dot(p,p),e=s.a*(1.-s.a)*4.;
-      lum=(.05+.95*e*e*step(.35,h.z)+.5*step(.93,h.z)*s.a)*(1.-smoothstep(1.5,2.35,r))*(1.-smoothstep(.02,.10,s.r));lum+=10.*step(.0,p.y+.4*h.z-.5);return vec3(p.x,-.105*d-.010*d*d+.052*s.a+.004+.012*h.z*h.z,p.y);}
+    if(h.w<.80){float r=3.3*sqrt(h.x),a=h.y*6.28318;vec2 p=vec2(cos(a),sin(a))*r;vec4 s=textureLod(uSheet,p/SPAN*.5+.5,0.);float e=s.a*(1.-s.a)*4.;
+      lum=(.05+.95*e*e*step(.35,h.z)+.5*step(.93,h.z)*s.a)*(1.-smoothstep(2.3,3.3,r))*(1.-smoothstep(.02,.10,s.r))*(1.-uK.z);return worn(p,.044*s.a+.004+.012*h.z*h.z);}
+    if(uK.z>.01&&h.w<.90){vec3 q=near(h,vec3(38.,24.,38.),vec3(.5*uT,.3*sin(uT*.3+h.x*9.),.2*uT));lum=20.+(.4+1.6*step(.9,h.z))*uK.z;return q;}
     if(h.w<.97){vec3 q=near(h,vec3(1.6,1.0,1.6),vec3(.05*uT,.02*sin(uT*.3+h.x*9.),.02*uT));lum=20.+.5*step(.0,q.y+.1);return q;}
-    vec2 p=(h.xy*2.-1.)*1.8;float dp=0.;for(int i=0;i<6;i++){vec2 q=(fract(h.xy*(3.7+float(i)*5.3)+float(i)*.31)*2.-1.)*1.8;float k=textureLod(uSheet,q/2.6*.5+.5,0.).r;if(k>dp){dp=k;p=q;}}
-    float l=fract(h.z*7.+uT*(.10+.16*h.x));lum=dp>.15?30.+(1.-l)*2.4:0.;return vec3(p.x+.10*l*sin(l*7.+h.y*30.),-.12+l*.75,p.y+.10*l*cos(l*6.+h.x*30.));}
+    vec2 p=(h.xy*2.-1.)*2.4;float dp=0.;for(int i=0;i<6;i++){vec2 q=(fract(h.xy*(3.7+float(i)*5.3)+float(i)*.31)*2.-1.)*2.4;float k=textureLod(uSheet,q/SPAN*.5+.5,0.).r;if(k>dp){dp=k;p=q;}}
+    float l=fract(h.z*7.+uT*(.10+.16*h.x));lum=dp>.15?30.+(1.-l)*2.4:0.;return worn(p,-.03+l*.5)+.07*l*vec3(sin(l*7.+h.y*30.),0.,cos(l*6.+h.x*30.));}
   if(uShape==41){vec3 q=near(h,vec3(3.2,3.2,5.),vec3(.12*sin(uT*.25+h.w*19.),.12*cos(uT*.21+h.w*31.),-uT*.12));float D=uK.x;lum=.5+step(.9,h.w);lum+=D<.44?0.:D<.80?10.:20.;return q;}
   if(uShape==42){ // inside the hunter, grains of what it kills with; around it, what floats in blood
     if(h.w<.34){float a=h.x*6.28318+uT*(.10+.3*h.z)*(h.y-.5);float x=mod(a*7.6394373+96.,48.);int i=int(x),j=(i+1)%48;float R=mix(uCell[i>>2][i&3],uCell[j>>2][j&3],fract(x)),r=sqrt(h.y)*.90;lum=10.+.35+1.5*step(.86,h.z);

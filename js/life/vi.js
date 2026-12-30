@@ -1,7 +1,8 @@
 export default {
   'title': 'Sự sống: thế giới bên dưới làn da', 'ui.back': 'Lên lại', 'ui.sound': 'Âm thanh', 'ui.pause': 'Dừng chuyển động',
   'life.h': 'Sự sống', 'life.sub': 'Thế giới bên dưới làn da',
-  'scratch.p': 'Đây là đầu một ngón tay, cứ coi như của bạn. Hãy kéo một đường ngang qua nó.', 'scratch.b': 'Cào giúp tôi',
+  'life.p': 'Đây là một bàn tay, cứ coi như của bạn. Cuộn xuống để lại gần.',
+  'scratch.h': 'Gần hơn nữa.', 'scratch.p': 'Ở đầu ngón trỏ, các đường vân cách nhau nửa milimet. Hãy kéo một đường ngang qua chúng.', 'scratch.b': 'Cào giúp tôi',
   'scratch.h2': 'Thế là đủ.', 'scratch.p2': 'Vết này sâu chưa tới một milimet, chừng một tuần là lành. Nó cũng là một lối vào. Cuộn xuống đi.',
   'dead.h': 'Phần của bạn chạm vào thế giới thì đã chết rồi.', 'dead.p': 'Mỗi phiến mỏng ở đây từng là một tế bào. Cứ rơi tiếp. Khi các phiến bắt đầu sáng lên từ bên trong, tức là bạn đã tới chỗ còn sống.',
   'who.scale': 'Tế bào sừng', 'dead.1': 'Tôi chết chừng hai tuần trước. Tôi vẫn đang che cho bạn.', 'dead.2': 'Mai mốt tôi rơi xuống, thành bụi trên bàn.', 'who.base': 'Tế bào đáy', 'dead.3': 'Tôi thì còn sống. Tôi chia đôi, rồi đẩy đứa con lên phía trên để nó chết thay bạn.',
