@@ -1,11 +1,11 @@
 // Inside the hunter, and still falling. Light is a wave, and a wave cannot draw what is smaller than itself: red gives up first, then green, then violet.
 // For a moment there is nothing. Then a beam of electrons comes down the picture line by line, and everything is there, sharp, and grey.
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-export const GONE = { r: [.27, .37], g: [.39, .49], b: [.51, .60] }, BEAM = [.64, .80];
+export const GONE = { r: [.27, .37], g: [.39, .49], b: [.50, .58] }, BEAM = [.585, .72];
 export default {
   id: 'colour',
   cam(p, s) { const z = p * 13 + s.t * .10; return { ro: [.5 * Math.sin(z * .21) + s.mx * .25, .4 * Math.cos(z * .17) + s.my * .2, z], ta: [.5 * Math.sin((z + 4) * .21) + s.mx * .7, .4 * Math.cos((z + 4) * .17) + s.my * .5, z + 4], f: s.tall ? .68 : .80, roll: z * .035 }; },
-  look: (p) => ({ bloom: 1.15 - .75 * S(.62, .70, p), echo: .22 * (1 - S(.60, .66, p)), expo: 1.1, warm: 0, vig: .48 + .1 * S(.6, .8, p) }),
+  look: (p) => ({ bloom: 1.15 - .75 * S(.57, .64, p), echo: .22 * (1 - S(.55, .61, p)), expo: 1.1, warm: 0, vig: .48 + .1 * S(.6, .8, p) }),
   knobs: (p) => [1 - S(...GONE.r, p), 1 - S(...GONE.g, p), 1 - S(...GONE.b, p), S(...BEAM, p)],
   dust: { a: 43, n: .6, size: .95, gain: 1.7 },
   frag: `
@@ -16,9 +16,9 @@ float folds(vec3 p){vec3 q=p*.82+vec3(0,0,3.);float g=dot(sin(q),cos(q.zxy*1.13)
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   vec2 hand=uM*uRes/min(uRes.x,uRes.y)*.5;float hd=exp(-dot(uv-hand,uv-hand)*16.)*(1.-ss(.53,.60,uP))*ss(.0,.03,length(uM));
   float line=.5*uRes.y/min(uRes.x,uRes.y)-uK.w*1.08*uRes.y/min(uRes.x,uRes.y),el=uK.w>0.?ss(-.004,.004,uv.y-line):0.;
-  vec3 on=max(uK.xyz,vec3(hd)),col=vec3(0);float t=.15+.12*h2(gl_FragCoord.xy+fract(uT)*9.),grey=0.,w=mix(.062+.075*ss(.1,.55,uP),.0095,el);float depth=0.;
-  int N=el>.5?104:54;
-  if(el>.5||on.x+on.y+on.z>.01)for(int i=0;i<N;i++){vec3 p=ro+rd*t;float id,a=tubes(p),b=drops(p,id),c=folds(p),m=min(min(abs(a),abs(b)),abs(c));float st=clamp(m*.62,mix(.055,.011,el),.42),f=exp(-t*mix(.20,.24,el));
+  vec3 on=max(uK.xyz,vec3(hd)),col=vec3(0);float t=.15+.12*h2(gl_FragCoord.xy+fract(uT)*9.),grey=0.,w=mix(.017+.110*pow(ss(.17,.55,uP),1.3),.0095,el);float depth=0.;
+  int N=el>.5?104:uP<.38?84:54;
+  if(el>.5||on.x+on.y+on.z>.01)for(int i=0;i<N;i++){vec3 p=ro+rd*t;float id,a=tubes(p),b=drops(p,id),c=folds(p),m=min(min(abs(a),abs(b)),abs(c));float st=clamp(m*.62,mix(max(.055*ss(.22,.38,uP),.022),.011,el),.42),f=exp(-t*mix(.20,.24,el));
     if(el<.5){float ga=w*w/(a*a+w*w),gb=w*w/(b*b+w*w),gc=w*w/(c*c+w*w*.5);// too small to be drawn, a thing becomes a spot with rings round it
       ga*=.62+.62*cos(a/w*3.4);gb*=.62+.62*cos(b/w*3.4);gc*=.72+.45*cos(c/w*3.4);float run=.6+.8*pow(.5+.5*sin(p.z*2.4-uT*2.2),4.);
       col+=(vec3(.05,1.,.42)*ga*run*on.y*.95+mix(vec3(1.,.10,.12),vec3(1.,.46,.06),fract(id*7.))*gb*on.x*1.15+mix(vec3(.08,.20,1.),vec3(.48,.10,1.),.5+.5*sin(p.z*.7))*gc*on.z*.60)*st*f*1.25;}
