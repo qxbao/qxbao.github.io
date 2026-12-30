@@ -4,6 +4,9 @@ import { membrane } from './membrane.js';
 import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
 import hunt from './scenes/hunt.js';
+import nerve from './scenes/nerve.js';
+import { createPain } from './pain.js';
+import { createScribe } from './scribe.js';
 import scratch, { SPAN, NEAR } from './scenes/scratch.js';
 import { flat, gap } from './print.js';
 import { GONE, BEAM } from './scenes/colour.js';
@@ -21,6 +24,11 @@ const EN = {
   'title': document.title, 'who.scale': 'A dead skin cell', 'dead.1': 'I died about two weeks ago. I am still covering you.', 'dead.2': 'One of these days I will fall off and be the dust on your desk.', 'who.base': 'A living skin cell', 'dead.3': 'I am alive. I divide in two, and push my child up there to do the dying for you.',
   'who.white': 'White blood cell', 'hunt.0': 'I can’t see anything. Which way does it smell stronger?', 'hunt.near': 'Very close now.', 'hunt.1': 'One. I don’t hate it. I don’t know what hating is.', 'hunt.2': 'Two. I walk by pouring myself forward.', 'hunt.3': 'Three. I was born in the marrow of your bones. If I am lucky I get a few days.', 'hunt.4': 'I just saved you. I don’t know who you are.',
   'who.light': 'Light', 'colour.0': 'I have been with you since the skin. Down here I am getting too big.', 'colour.r': 'This is where red stops.', 'colour.g': 'Now green.', 'colour.b': 'Violet is the last of me. You go on alone.', 'who.beam': 'Electron beam', 'colour.e': 'I will take it from here. I see everything sharply, but I don’t know what a colour is.',
+  'who.nerve': 'Nerve ending', 'nerve.0': 'I can’t feel pain. I pass things on.', 'nerve.1': 'One. Nobody has noticed.', 'nerve.2': 'Closer together now. Keep going.', 'nerve.3': 'There. Up in the dark somebody just said a word.',
+  'who.red': 'Red blood cell', 'blood.0': 'I threw out my nucleus, to make room for what I carry.', 'blood.1': 'Once round you takes me about a minute. I will do that for four months.', 'who.mito': 'Mitochondrion', 'mito.0': 'I still have my own DNA. I never handed it in.', 'mito.1': 'Your warmth is what I spill while I work.',
+  'who.gate': 'Pore', 'gate.0': 'I don’t ask what you are. I ask how big.', 'who.scribe': 'The enzyme', 'copy.0': 'I copy. I don’t read.', 'copy.bad': 'Wrong. It has gone past now.', 'copy.half': 'Halfway.', 'copy.9': 'I have never seen what any of it is for.',
+  'copy.e0': 'Not one mistake.', 'copy.e1': 'One mistake.', 'copy.en': '{n} mistakes.', 'copy.f0': 'It is usually like this. That is the strange part.', 'copy.f1': 'It is in there now, and it is going with you.', 'copy.fn': 'They are in there now, and they are going with you.',
+  'who.fold': 'Protein', 'fold.0': 'No. No. No.', 'fold.1': 'This.', 'fold.bad': 'This. One link of me is the wrong one.',
   'ui.pause': 'Pause motion', 'ui.sound': 'Sound', 'nogl': 'This machine can’t draw the pictures, so for now there are only words here.',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
@@ -29,7 +37,7 @@ function split(e) { e.replaceChildren(...e.textContent.split(' ').flatMap((w, i)
 async function setLang(lang) {
   words = lang === 'vi' ? { ...EN, ...(await import('./vi.js')).default } : EN; root.lang = lang; document.title = t('title');
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $$('[data-ta]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.ta))); $$('.ask h2').forEach(split);
-  $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt'); says.forEach((v) => v.retext()); ruler(); measure();
+  $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt'); says.forEach((v) => v.retext()); copied(); ruler(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
@@ -70,13 +78,16 @@ const says = $$('.say').map((el, seed) => {
   return v;
 }), voice = Object.fromEntries(says.map((v) => [v.id, v]));
 // what is said depends on how far down we are, except in the hunt, where it depends on the hunt
-const LINES = { dead: [[.20, null], [.34, 'dead.1', 'scale'], [.46, 'dead.2', 'scale'], [.52, null], [.76, 'dead.3', 'base'], [2, null]], colour: [[.13, null], [GONE.r[0] + .02, 'colour.0', 'light'], [GONE.g[0] + .02, 'colour.r', 'light'], [GONE.b[0] - .01, 'colour.g', 'light'], [BEAM[0], 'colour.b', 'light'], [.70, null], [.95, 'colour.e', 'beam'], [2, null]] };
+const LINES = { blood: [[.24, null], [.48, 'blood.0', 'red'], [.80, 'blood.1', 'red'], [2, null]], mito: [[.30, null], [.52, 'mito.0', 'mito'], [.74, 'mito.1', 'mito'], [2, null]], gate: [[.26, null], [.52, 'gate.0', 'gate'], [2, null]], fold: [[.24, null], [.62, 'fold.0', 'fold'], [.74, null], [.94, 'fold.1', 'fold'], [2, null]],
+  dead: [[.20, null], [.34, 'dead.1', 'scale'], [.46, 'dead.2', 'scale'], [.52, null], [.76, 'dead.3', 'base'], [2, null]], colour: [[.13, null], [GONE.r[0] + .02, 'colour.0', 'light'], [GONE.g[0] + .02, 'colour.r', 'light'], [GONE.b[0] - .01, 'colour.g', 'light'], [BEAM[0], 'colour.b', 'light'], [.70, null], [.95, 'colour.e', 'beam'], [2, null]] };
 
 /* ---------- the scratch ---------- */
 const cut = S.cut = { at: [.1, 0], k: 0, len: 0, feed: new Float32Array(32), auto: 0 }, stageA = $('#scratch'); let last_ = null, tore = 0;
 const sub = (a, b) => a.map((x, i) => x - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+const lens = (sc, p) => { const c = sc.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross(c.up || [0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll); return { c, f, R: r.map((v, i) => v * cs + u[i] * sn), U: u.map((v, i) => v * cs - r[i] * sn) }; };
+function ray(sc, x, y, p) { const { c, f, R, U } = lens(sc, p), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m; return [c, R.map((v, i) => v * a + U[i] * b + f[i] * c.f)]; }
 function touch(x, y, p) { // from the screen to the skin
-  const c = scratch.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross(c.up || [0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m, d = R.map((v, i) => v * a + U[i] * b + f[i] * c.f);
+  const [c, d] = ray(scratch, x, y, p);
   const e = unit(d); let k = 0, g = 1, q = c.ro; for (let i = 0; i < 60 && g > .004 && k < 40; i++) { q = c.ro.map((v, j) => v + e[j] * k); g = gap(q); k += g; } if (g > .02) return null; q = flat(q); return Math.max(Math.abs(q[0]), Math.abs(q[1])) < SPAN * .9 ? q : null;
 }
 let queue = [];
@@ -97,7 +108,26 @@ function bleed(dt, p) {
 const stageB = $('#hunt'); let said4 = 0; const chase = createChase({ S, sound, on: { close: () => voice.hunt.say('hunt.near', 'white'), caught: (n) => voice.hunt.say(`hunt.${n}`, 'white'), done: () => { stageB.dataset.state = 'told'; voice.hunt.say('hunt.4', 'white'); } } });
 const lead = () => { stageB.dataset.state = 'play'; chase.start(); letGo(); sound('choose'); voice.hunt.say('hunt.0', 'white'); wake(); };
 $$('#hunt .btn').forEach((b) => { b.onclick = lead; });
-const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || current !== 2) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
+const here = (id) => scenes[current]?.id === id;
+
+/* ---------- the nerves ---------- */
+const stageN = $('#nerve'), pain = createPain({ S, sound, on: { first: () => voice.nerve.say('nerve.1', 'nerve'), half: () => voice.nerve.say('nerve.2', 'nerve'), done: () => { voice.nerve.say('nerve.3', 'nerve'); setTimeout(() => { stageN.dataset.state = 'told'; }, 1500); } } }); let brushed = -1;
+$$('#nerve .btn').forEach((b) => { b.onclick = () => { const by = stageN.dataset.state === 'wait'; stageN.dataset.state = 'play'; pain.start(); letGo(); sound('choose'); voice.nerve.say('nerve.0', 'nerve'); if (isStill()) pain.help(); else if (by && !coarse) brushed = -1; wake(); }; });
+// the ending nearest to the hand, if there is one within reach
+function brush(x, y, far) {
+  const { c, f, R, U } = lens(nerve, within(scenes[current], sy)), m = Math.min(vw, vh), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let best = -1, d = far;
+  pain.ends.forEach((e, i) => { const q = sub([e[1], e[2], e[3]], c.ro), z = dot(q, f); if (z < .6) return; const l = Math.hypot(vw / 2 + dot(q, R) / z * c.f * m - x * vw, vh / 2 + dot(q, U) / z * c.f * m - y * vh); if (l < d) { d = l; best = i; } });
+  if (best >= 0 && best !== brushed) { brushed = best; pain.fire(best); } else if (best < 0) brushed = -1; wake();
+}
+
+/* ---------- the copying ---------- */
+const stageC = $('#copy'), letter = $('#letter'); let lost = null;
+const scribe = createScribe({ S, sound, on: { next: () => { letter.textContent = scribe.asks; }, done: (n) => { lost = n; copied(); setTimeout(() => { if (stageC.dataset.state === 'play') { stageC.dataset.state = 'told'; voice.copy.say('copy.9', 'scribe'); } }, 700); } } });
+function copied() { if (lost == null) return; const k = lost > 1 ? 'n' : lost; $('#copied').textContent = t(`copy.e${k}`).replace('{n}', lost); $('#copied2').textContent = t(`copy.f${k}`); }
+$$('#copy .btn').forEach((b) => { b.onclick = () => { stageC.dataset.state = 'play'; scribe.start(); letGo(); sound('choose'); voice.copy.say('copy.0', 'scribe'); wake(); }; });
+const take = (k) => { const w = scribe.wrong, l = scribe.left; scribe.pick(k); if (scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); else if (l !== scribe.left && scribe.left === 6) voice.copy.say('copy.half', 'scribe'); wake(); };
+$$('.four button').forEach((b) => { b.onclick = () => take(b.dataset.k); }); addEventListener('keydown', (e) => { const k = e.key.toUpperCase(); if (scribe.playing && here('copy') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[ATGC]$/.test(k)) { e.preventDefault(); take(k); } });
+const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || !here('hunt')) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
 
 /* ---------- the passage between two sizes: the words are flown through, and the ruler counts down ---------- */
 function hold(e, move, k, at, o) { const s = e.style; if (!held.includes(e)) { held.push(e); s.willChange = 'transform,opacity'; } s.transformOrigin = `50% ${at.toFixed(1)}px`; s.transform = `translate3d(0,${move.toFixed(1)}px,0) scale(${k.toFixed(4)})`; s.opacity = o.toFixed(3); s.visibility = o < .01 ? 'hidden' : ''; }
@@ -129,14 +159,16 @@ function tick(now) {
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
   if (i < 2) bleed(dt, i ? 1 : p);
-  if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && i === 2; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
-    chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && i !== 2) { chase.rest(); stageB.dataset.state = 'wait'; } }
-  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
+  if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && me.id === 'hunt'; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
+    chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && me.id !== 'hunt') { chase.rest(); stageB.dataset.state = 'wait'; } }
+  if (a.id === 'nerve' || b?.id === 'nerve') { pain.step(still && !pain.playing ? 0 : dt); if (me.id !== 'nerve' && stageN.dataset.state === 'play') { pain.rest(); stageN.dataset.state = 'wait'; } }
+  if (a.id === 'copy' || b?.id === 'copy') { const w = scribe.wrong; scribe.step(still && !scribe.playing ? 0 : dt); if (scribe.playing && scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); letter.parentElement.style.setProperty('--left', scribe.time.toFixed(3)); if (me.id !== 'copy' && stageC.dataset.state === 'play') { scribe.rest(); stageC.dataset.state = 'wait'; } }
+  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1] === 'fold.1' && lost ? 'fold.bad' : l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
   let drawn = true; if (engine) { drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } }
-  if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
+  if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || pain.playing || scribe.playing || pain.level > .01 || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
 async function ahead(i) { if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
@@ -146,9 +178,9 @@ const letGo = glide(isStill, ask), at = (e) => [clamp(e.clientX / vw), clamp(1 -
 addEventListener('pointermove', (e) => {
   ptr.seen = true; const [x, y] = at(e); ptr.x = x * 2 - 1; ptr.y = y * 2 - 1;
   if (ptr.lx != null && e.pointerType !== 'touch' && !isStill()) { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, S.act + (Math.abs(dx) + Math.abs(dy)) * 9); if (engine && current !== 0 && Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(x, y, dx * 3, dy * 3); }
-  ptr.lx = e.clientX; ptr.ly = e.clientY; if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
+  ptr.lx = e.clientX; ptr.ly = e.clientY; if (pain.playing && here('nerve')) brush(x, y, 36); if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
 });
-addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (current === 0 && within(scenes[0], sy) > NEAR[0] - .05 && within(scenes[0], sy) < NEAR[1] + .04) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
+addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (pain.playing && here('nerve')) { brushed = -1; brush(x, y, coarse ? 64 : 44); } if (current === 0 && within(scenes[0], sy) > NEAR[0] - .05 && within(scenes[0], sy) < NEAR[1] + .04) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = ptr.cut = false; last_ = cut.auto > 0 && cut.auto < 1 ? last_ : null; });
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
@@ -159,7 +191,7 @@ motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-
 
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn').forEach((b) => { b.hidden = true; }); wake(); }
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn').forEach((b) => { b.hidden = true; }); wake(); }
 async function world() {
   const { createEngine } = await import('./world.js'); engine = createEngine(canvas, { wake }); if (!engine) return plain();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
@@ -171,4 +203,4 @@ const pieces = [document.fonts.load('400 80px Head', 'Life').catch(() => {}), wo
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load')?.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
 Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1400); });
 window.__up = true; new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure);
-if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, S, chase, scenes, within, cut };
+if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, S, chase, pain, scribe, brush, scenes, within, cut };
