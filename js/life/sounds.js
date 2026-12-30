@@ -45,6 +45,8 @@ export const beds = {
   herd({ k, out, keep }) { const g = k.gain(.12, out), f = k.filter('lowpass', 420, .8, g); keep(k.noise(k.brown, f)); return { wet: .5, tick: every(() => rnd(.04, .22), (t) => { const p = rnd(240, 640); k.tone(out, t, { f: p, f2: p * rnd(1.1, 1.8), slide: .06, a: .003, d: .06, v: .016 }); }), move(s, to) { to(f.frequency, 420 + 400 * s.vel); } }; },
   breed({ k, out, keep }) { const g = k.gain(.09, out), f = k.filter('bandpass', 700, 1.4, g); keep(k.noise(k.brown, f)); const pad = k.gain(.022, out); [82.4, 98, 123.5].forEach((x) => keep(k.osc('organ', x, pad))); return { wet: .6, tick: every(() => rnd(.03, .16), (t) => k.burst(out, t, { f: rnd(1800, 5200), q: 9, d: .012, v: .022 })), move() {} }; },
   rules({ k, out, keep }) { const pad = k.gain(.024, out); [98, 146.8, 196, 246.9].forEach((x) => keep(k.osc('felt', x, pad))); let i = 0; return { wet: .8, tick: every(() => .42, (t) => { i++; const n = [0, 4, 7, 11, 7, 4][i % 6] + (i % 5 === 0 ? 12 : 0); k.tone(out, t, { type: 'felt', f: 196 * 2 ** (n / 12), a: .02, d: .9, v: .020 }); }), move() {} }; },
+  net({ k, out, keep }) { const pad = k.gain(.020, out); [110, 164.8, 207.7, 329.6].forEach((x) => keep(k.osc('felt', x, pad))); return { wet: .85, tick: every(() => rnd(.15, .9), (t) => k.tone(out, t, { type: 'felt', f: [659.3, 830.6, 987.8, 1318.5][Math.random() * 4 | 0], a: .004, d: .6, v: .010 })), move() {} }; },
+  beat({ k, out, keep }) { const pad = k.gain(.022, out); [73.4, 110, 146.8].forEach((x) => keep(k.osc('organ', x, k.gain(.5, pad)))); return { wet: .7, tick: every(() => rnd(.05, .3), (t) => k.tone(out, t, { f: rnd(58, 92), f2: 44, slide: .08, a: .004, d: .10, v: .035 })), move(s, to) { to(pad.gain, .014 + .02 * s.p); } }; },
   mend({ k, out, keep }) { const h = heart(k, out, 66, .24), pad = k.gain(.024, out); [73.4, 110, 146.8, 185].forEach((x) => keep(k.osc('organ', x, k.gain(.5, pad)))); return { wet: .7, tick: h, move(s, to) { to(pad.gain, .018 + .02 * s.p); } }; },
   hand({ k, out, keep }) { const h = heart(k, out, 62, .30), pad = k.gain(.026, out); [73.4, 110, 146.8, 185, 220].forEach((x) => keep(k.osc('organ', x, k.gain(.5, pad)))); return { wet: .8, tick: h, move(s, to) { to(pad.gain, .018 + .026 * s.p); } }; },
   // a chord that loses its notes from the bottom of the rainbow up, and then only the machine
@@ -61,6 +63,8 @@ export const hits = {
   crawl(k, o, t) { k.burst(o, t, { f: rnd(500, 900), q: 3, a: .02, d: .12, v: .05 }); },
   close(k, o, t) { [146.8, 220, 293.7, 370].forEach((f, i) => k.tone(o, t + i * .09, { type: 'felt', f, a: .02, d: 1.8, v: .09 })); },
   mark(k, o, t) { [293.7, 440].forEach((f, i) => k.tone(o, t + i * .11, { type: 'felt', f, a: .005, d: 1.1, v: .11 })); },
+  hush(k, o, t) { k.tone(o, t, { type: 'felt', f: 311.1, f2: 233.1, slide: .3, a: .02, d: .5, v: .05 }); },
+  thump(k, o, t) { k.tone(o, t, { f: 70, f2: 42, slide: .10, a: .006, d: .22, v: .34 }); k.tone(o, t + .27, { f: 84, f2: 52, slide: .08, a: .006, d: .15, v: .20 }); },
   spark(k, o, t) { k.tone(o, t, { f: rnd(900, 1500), f2: 260, slide: .12, a: .002, d: .13, v: .07 }); k.burst(o, t, { f: 4200, q: 5, d: .02, v: .06 }); },
   hurt(k, o, t) { [110, 116.5, 233.1, 246.9].forEach((f) => k.tone(o, t, { type: 'organ', f, f2: f * .97, slide: .8, a: .01, d: 1.5, v: .09 })); k.burst(o, t, { type: 'lowpass', f: 900, a: .005, d: .4, v: .25 }); },
   click(k, o, t) { k.burst(o, t, { f: 2600, q: 7, d: .025, v: .16 }); k.tone(o, t, { type: 'felt', f: [392, 440, 523.3, 587.3][Math.random() * 4 | 0], a: .004, d: .25, v: .06 }); },

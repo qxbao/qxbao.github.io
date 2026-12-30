@@ -115,6 +115,21 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
       float y0=p.y;p.y-=(p.x*p.x+max(p.z,0.)*max(p.z,0.)*.4)*.006;lum*=exp(-max(p.z+4.,0.)*.035);if(burst>0.){float m=n3(vec3(p.xz*.16,2.)),g=smoothstep(m,m+.25,burst*1.25);p.y+=g*(4.+9.*fract(h.x*77.))*burst;p.x+=g*3.*sin(h.y*90.+uT*.3);lum*=1.-.85*g;}return p;}
     if(h.w<.92&&G.y>0.){float t=h.y*h.y;if(t>G.y){lum=0.;return vec3(B.x,-3.5,0.);}float a=t*44.+uT*.25;vec3 p=vec3(B.x,-3.3,0.)+vec3((5.*sin(a*.31)+1.2*sin(a*1.7))*sqrt(t),-3.6*sqrt(t)+1.3*(cos(a*1.7)-1.)*sqrt(t)+.8*sin(a*.47)*t,1.2*sin(a*.9)*t);if(t<.03)p=vec3(B.x+.2*sin(t*200.),-3.3-t*20.,0.);lum=(.34+.5*step(.7,h.z))*(1.-burst);return p+ball(h.zxy)*.06;}
     lum=.16+.8*step(.95,h.z);return near(h,vec3(26.,17.,18.),vec3(.8*sin(uT*.3+h.x*30.),.8*cos(uT*.25+h.y*30.),0.));}
+  if(uShape==59){ // threads that send and threads that receive, and what runs along them
+    if(h.w>.965){lum=.10+.5*step(.95,h.z);return near(h,vec3(8.,5.5,5.),vec3(.2*sin(uT*.4+h.x*30.),.2*cos(uT*.3+h.y*30.),0.));}
+    if(h.w>.93){int k=int(h.x*8.999);vec4 c=uSeq[k];vec3 e=ball(vec3(h.y,h.z,0.)),s=vec3(0.);const vec3 SO[9]=vec3[9](vec3(-0.300,-1.650,0.000),vec3(2.100,-0.300,0.300),vec3(-2.150,1.250,-0.300),vec3(4.100,1.650,-0.200),vec3(0.600,1.650,-0.100),vec3(-1.650,-0.200,0.250),vec3(3.800,-2.100,0.000),vec3(-4.200,-1.250,0.150),vec3(-4.500,2.100,0.200));s=SO[k];
+      s.y+=.02;float up=max(e.y,0.),fl=exp(-c.x*2.2);e.xz*=1.-.62*up;e*=.066;e.y*=1.5;float ri=1.-abs(dot(normalize(e),normalize(s-uRo)));lum=min(.8+2.2*ri*ri+max(c.z,0.)*2.+fl*7.,9.)+(k==4?20.:fl>.12||c.z>.35?10.:0.);return s+e*(1.+.25*fl);}
+    int i=int(fract(h.x+h.y*.0137)*61438.);vec4 a=pt(i,256),b=pt(i+1,256);float w=floor(a.w*2000.+.5),ax=step(16384.,w);w-=ax*16384.;float k=floor(w/1024.),d=(w-k*1024.)*4.;vec4 c=uSeq[int(k)];vec3 p=distance(a.xyz,b.xyz)<.045?mix(a.xyz,b.xyz,fract(h.y*613.+h.z*7.)):a.xyz,e=ball(h.yzx);float sp=900.,g=0.;
+    if(ax>.5){for(int j=0;j<2;j++){float x=c[j]*sp-d;g+=(x<0.?exp(x*.055):exp(-x*.0085))*step(0.,c[j]*sp);}p+=e*(.0035+.022*min(g,1.)*h.y*h.y);lum=(.20+.30*pow(h.z,3.)+.35*pow(.5+.5*sin(d*.13),8.))*(.7+.4*h.y);if(k==4.){lum=20.+min(lum+g*3.5,8.);}else if(g>.03)lum=10.+min(lum+g*6.,9.);}
+    else{float t=exp(-d*.006);float fl=exp(-max(c.x-d/2600.,0.)*3.)*step(d/2600.,c.x);p+=e*(.005+.016*t*h.y);lum=(.22+.42*pow(h.z,3.)+.75*t)*(1.+.9*max(c.z,0.))+fl*(.8+1.4*t);if(fl>.25&&k!=4.)lum=10.+min(lum,8.);if(k==4.)lum=20.+min(lum,9.);}
+    p+=.010*sin(uT*.5+p.yzx*2.2);return p;}
+  if(uShape==60){ // the skin of a heart, patch by patch
+    if(h.w>.97){lum=20.+.10+.5*step(.95,h.z);return near(h,vec3(7.,5.,4.),vec3(.2*sin(uT*.4+h.x*30.),.2*cos(uT*.3+h.y*30.),0.));}
+    int i=int(fract(h.x+h.y*.0137)*65535.);vec4 a=pt(i,512),n=pt(i+65536,512),q=pt(i+131072,512);vec4 A=texelFetch(uDna,ivec2(int(q.x+.5),0),0),B=texelFetch(uDna,ivec2(int(q.y+.5),0),0);float s=smoothstep(.36,.50,q.z)*.5,act=mix(A.x,B.x,s),tie=min(A.y,mix(1.,B.y,.8)),v=smoothstep(.16,-.12,a.y+a.x*.25),mus=step(a.w,1.5);
+    vec3 p=a.xyz,c=vec3(.02,-.10,.02),ax=normalize(vec3(.42,-.86,.28));p-=n.xyz*act*mix(.020,.012,uK.z)*mus;p+=n.xyz*.012*uK.y*(1.-mus);{vec3 r=p-c;float l=dot(r,ax);vec3 o=r-ax*l;float k=v*uK.y;r=ax*l*(1.-.10*k)+o*(1.-.19*k);float g=.30*k*(l+.2);vec3 e=cross(ax,r);p=c+r*cos(g)+e*sin(g)+ax*dot(ax,r)*(1.-cos(g));}
+    vec3 N=n.xyz;p*=6.4;float ca=cos(uK.x),sa=sin(uK.x);p.xz=vec2(p.x*ca+p.z*sa,-p.x*sa+p.z*ca);N.xz=vec2(N.x*ca+N.z*sa,-N.x*sa+N.z*ca);p.z=-p.z;N.z=-N.z;vec3 l=normalize(p-uRo);float f=-dot(N,l),ri=1.-abs(f),front=smoothstep(-.10,.22,f),sh=smoothstep(.10,.80,n.w),fib=.55+.45*sin((a.y*1.1+a.x*.9+a.z*.4)*150.+6.*sin(a.x*11.+a.z*7.)),gap=1.-(1.-tie)*smoothstep(.40,.485,q.z);
+    float cutoff=a.w>1.5?1.-smoothstep(.30,.50,abs(a.y)+.5*abs(a.x)*0.):1.;lum=(mus>.5?(.10+.42*pow(max(f,0.),1.5)*fib+1.1*ri*ri*ri)*sh*gap+act*(tie>.5?.55+.9*h.z:.9+2.2*h.z)*gap*mix(.55,1.,sh):(a.w>3.5?.55+.5*ri:.12+.9*ri*ri)*(.4+.6*sh))*mix(.10,1.,front)*cutoff;
+    float hue=mus>.5?(tie>.5?0.:10.):a.w>3.5&&a.w<4.5?20.:a.w>4.5||(a.w>2.5&&a.w<3.5)?10.:0.;if(act>.35&&mus>.5&&tie>.5)hue=20.;lum=hue+min(lum,9.);{vec3 s=normalize(cross(N,vec3(.3,.8,.5)));vec2 o=(h.yz-.5)*.085;p+=s*o.x+cross(N,s)*o.y;}return p+N*.02*h.z;}
   vec3 q=near(h,vec3(3.4,3.0,6.),vec3(.18*sin(uT*.6+h.w*40.),.18*cos(uT*.5+h.w*60.),.10*sin(uT*.4+h.x*30.)));lum=(.35+1.1*step(.9,h.z))+10.*floor(h.w*2.999);return q;}
 `;
 export const TONE = `
@@ -126,6 +141,8 @@ export const TONE = `
   else if(uShape==46)c=mix(vec3(.25,.55,1.),vec3(.20,1.,.80),h.x);
   else if(uShape==52)c=tone<.5?mix(vec3(.80,.92,1.),vec3(.25,.80,1.),uK.x):mix(vec3(.62,.72,.86),vec3(.80,.62,.55),uK.x);
   else if(uShape==53)c=tone<.5?vec3(.10,1.,.62):tone<1.5?vec3(.20,.62,1.):tone<2.5?vec3(.78,.40,1.):vec3(1.,.62,.25);
+  else if(uShape==59)c=tone<.5?mix(vec3(.42,.46,1.),vec3(.74,.48,1.),h.y):tone<1.5?mix(vec3(1.,.66,.26),vec3(1.,.92,.72),h.y):mix(vec3(.10,.72,.86),vec3(.25,.95,.80),h.y);
+  else if(uShape==60)c=tone<.5?mix(vec3(.92,.07,.05),vec3(1.,.26,.14),h.y):tone<1.5?mix(vec3(.30,.24,.95),vec3(.86,.24,.66),h.y):mix(vec3(1.,.30,.14),vec3(1.,.72,.56),h.y);
   else if(uShape==54)c=tone<.5?vec3(.10,.90,.80):tone<1.5?vec3(.55,1.,.40):tone<2.5?vec3(1.,.72,.20):vec3(1.,.24,.20);
   else if(uShape==55)c=mix(mix(vec3(.20,.85,1.),vec3(1.,.62,.30),uK.x),vec3(1.,.85,.6),step(.9,h.x));
   else if(uShape==56)c=tone<.5?vec3(1.,.62,.32):vec3(.30,.85,.90);
