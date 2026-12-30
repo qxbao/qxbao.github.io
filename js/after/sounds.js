@@ -3,6 +3,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const every = (gap, fn) => { let next = 0; return (t0, t1, s) => { if (!next) next = t0 + gap(s) * Math.random(); while (next < t1) { fn(Math.max(next, t0), s); next += Math.max(.02, gap(s)); } }; };
 const pad = (k, out, keep, v, type, ...f) => { const g = k.gain(v, out); f.forEach((x) => keep(k.osc(type, x, k.gain(.5, g)))); return g; };
 const under = ({ k, out, keep }, notes) => { const g = k.gain(.22, out), f = k.filter('lowpass', 170, .8, g); keep(k.noise(k.brown, f)); const p = pad(k, out, keep, .022, 'felt', ...notes), grit = every(() => rnd(.4, 2.6), (t) => k.burst(out, t, { f: rnd(700, 2600), q: 3, d: rnd(.02, .09), v: rnd(.008, .03) })); return { wet: .75, tick: grit, move(s, to) { to(f.frequency, 170 + 260 * s.vel); to(p.gain, .016 + .014 * s.p); } }; };
+const wind = ({ k, out, keep }, at, notes, v) => { const g = k.gain(v, out), f = k.filter('bandpass', at, .8, g); keep(k.noise(k.brown, f)); const p = pad(k, out, keep, .018, 'felt', ...notes); return { wet: .85, tick() {}, move(s, to) { to(f.frequency, at * (1 + .5 * Math.sin(s.p * 11) + .9 * s.vel)); to(p.gain, .012 + .014 * s.p); } }; };
 export const beds = {
   // mains hum, and then not
   night({ k, out, keep }) { const h = k.gain(.05, out); [50, 100, 150.2, 200.1].forEach((x, i) => keep(k.osc('sawtooth', x, k.gain(.4 / (i + 1), k.filter('lowpass', 380, .5, h))))); const w = k.gain(.05, out), f = k.filter('lowpass', 500, .5, w); keep(k.noise(k.brown, f)); const p = pad(k, out, keep, .018, 'felt', 110, 164.8, 220); return { wet: .7, tick() {}, move(s, to) { to(h.gain, .05 * Math.max(0, 1 - Math.max(0, s.p - .2) * 1.6), .3); to(w.gain, .05 + .08 * s.p); to(p.gain, .012 + .014 * s.p); } }; },
@@ -21,6 +22,27 @@ export const beds = {
     const live = (s) => (s.watch?.live || 0) * (1 - (s.watch?.dead || 0)), far = every(() => .476, (t, s) => { const a = live(s); if (a > .1) { k.burst(out, t, { f: 620, q: 9, d: .05, v: .10 * a }); k.tone(out, t, { f: 146.8, a: .002, d: .5, v: .02 * a }); } }), heart = every(() => .952, (t, s) => { const b = (s.watch?.read?.[0] || 0) * live(s); if (b > .2) { k.tone(out, t, { f: 66, f2: 40, slide: .08, a: .004, d: .26, v: .34 * b }); k.tone(out, t + .22, { f: 58, f2: 38, slide: .08, a: .004, d: .22, v: .22 * b }); } }), feet = every((s) => .04 + .07 * (s.watch?.read?.[1] || 0), (t, s) => { const r = s.watch?.read || [0, 0, 0], b = Math.max(r[1] * .5, r[2]) * live(s); if (b > .1) k.burst(out, t, { type: 'lowpass', f: rnd(260, 760), d: rnd(.02, .05), v: rnd(.02, .07) * b }); });
     return { wet: .95, tick(a, b, s) { far(a, b, s); heart(a, b, s); feet(a, b, s); }, move(s, to) { const a = live(s), r = s.watch?.read || [0, 0, 0]; to(f.frequency, 260 + 260 * s.vel); to(p.gain, .010 + .024 * a); to(w.gain, .20 * a * (1 - r[0])); to(run.gain, .16 * r[2] * a); } }; },
   phone: (a) => under(a, [87.3, 130.8, 207.7]),
+  // a nave: long bells, far apart
+  gems({ k, out, keep }) { const p = pad(k, out, keep, .020, 'organ', 73.4, 146.8, 220, 370), b = every(() => rnd(1.4, 4.5), (t) => { const f = [587.3, 740, 880, 1108.7, 1174.7][Math.random() * 5 | 0]; k.tone(out, t, { type: 'felt', f, a: .003, d: 3.4, v: .030 }); k.tone(out, t, { f: f * 2.76, a: .002, d: 1.2, v: .008 }); }); return { wet: 1, tick: b, move(s, to) { to(p.gain, .010 + .024 * s.p); } }; },
+  key: (a) => wind(a, 180, [65.4, 98, 155.6], .10),
+  // small waves
+  toy({ k, out, keep }) { const g = k.gain(.10, out), f = k.filter('lowpass', 900, .5, g); keep(k.noise(k.white, f)); const p = pad(k, out, keep, .018, 'felt', 130.8, 196, 261.6, 329.6); return { wet: .5, tick() {}, move(s, to) { const r = s.toy?.read || [0, 0, 0]; to(g.gain, .035 + .030 * Math.sin(performance.now() / 1400) + .010, .5); to(f.frequency, r[2] > .4 ? 240 : 1100 - 500 * r[1]); to(p.gain, .014 + .016 * Math.max(...r)); } }; },
+  // rain on a window that is no longer there
+  letter({ k, out, keep }) { const g = k.gain(.030, out), f = k.filter('highpass', 1800, .4, g); keep(k.noise(k.white, f)); const p = pad(k, out, keep, .016, 'felt', 110, 164.8, 246.9), d = every(() => rnd(.05, .30), (t) => k.burst(out, t, { f: rnd(1800, 4200), q: 5, d: .02, v: rnd(.006, .022) })); return { wet: .6, tick: d, move(s, to) { to(p.gain, .010 + .024 * (s.letter?.on || 0)); } }; },
+  // the needle before the song
+  music({ k, out, keep }) { const p = pad(k, out, keep, .016, 'felt', 110, 164.8, 220), c = every(() => rnd(.03, .35), (t) => k.burst(out, t, { f: rnd(1500, 5200), q: 2, d: .008, v: rnd(.006, .030) })); return { wet: .8, tick: c, move(s, to) { to(p.gain, .010 + .020 * (s.music?.on || 0)); } }; },
+  statue: (a) => wind(a, 520, [82.4, 123.5, 185], .16),
+  // fans, and somebody's voice, or nearly
+  server({ k, out, keep }) { const g = k.gain(.10, out), f = k.filter('lowpass', 620, .6, g); keep(k.noise(k.brown, f)); const h = k.gain(.010, out); [120, 240.6, 361].forEach((x, i) => keep(k.osc('sawtooth', x, k.gain(.4 / (i + 1), k.filter('lowpass', 700, .6, h))))); const v = every(() => rnd(.12, .7), (t, s) => { if (s.p > .26 && s.p < .84) k.burst(out, t, { f: rnd(420, 1500), q: 12, a: .04, d: rnd(.08, .30), v: .05 }); }); return { wet: .8, tick: v, move(s, to) { const off = Math.max(0, (s.p - .82) * 6); to(g.gain, .10 * Math.max(0, 1 - off)); to(h.gain, .010 * Math.max(0, 1 - off)); } }; },
+  graves({ k, out, keep }) { const g = k.gain(.07, out), f = k.filter('bandpass', 700, .5, g); keep(k.noise(k.brown, f)); pad(k, out, keep, .018, 'felt', 98, 146.8, 246.9, 293.7); const c = every(() => rnd(.16, .5), (t) => { for (let i = 0; i < 3; i++) k.burst(out, t + i * .034, { f: 4600, q: 20, d: .016, v: .012 }); }); return { wet: .6, tick: c, move(s, to) { to(f.frequency, 560 + 320 * Math.sin(s.p * 9)); } }; },
+  // something is counting, faster where it is open
+  vault({ k, out, keep }) { const w = wind({ k, out, keep }, 300, [55, 58.3, 110], .13), hum = pad(k, out, keep, 0, 'organ', 110, 165, 330), c = every((s) => { const o = s.vault?.read?.[0] || 0; return rnd(.02, 1.1 - 1.02 * o); }, (t, s) => k.burst(out, t, { f: 3200, q: 1.4, d: .004, v: .05 + .05 * (s.vault?.read?.[0] || 0) })); return { wet: .7, tick: c, move(s, to) { w.move(s, to); to(hum.gain, .05 * (s.vault?.read?.[0] || 0)); } }; },
+  // a fire, and water dripping behind it
+  cave({ k, out, keep }) { const g = k.gain(.10, out), f = k.filter('lowpass', 340, .6, g); keep(k.noise(k.brown, f)); const p = pad(k, out, keep, .014, 'felt', 73.4, 110, 174.6), c = every(() => rnd(.02, .22), (t) => k.burst(out, t, { f: rnd(900, 3800), q: 3, d: rnd(.006, .03), v: rnd(.01, .06) })), d = every(() => rnd(1.4, 5), (t) => k.tone(out, t, { f: 1350, f2: 1900, slide: .04, a: .002, d: .14, v: .022 })); return { wet: .95, tick(a, b, s) { c(a, b, s); d(a, b, s); }, move(s, to) { to(p.gain, .010 + .026 * (s.cave?.on || 0)); } }; },
+  voyager({ k, out, keep }) { const p = pad(k, out, keep, .026, 'felt', 55, 110, 164.8, 277.2, 415.3), n = every(() => rnd(.5, 1.6), (t, s) => { if (s.p > .40) k.tone(out, t, { type: 'felt', f: [440, 554.4, 659.3, 740, 880][Math.random() * 5 | 0], a: .01, d: 2.4, v: .018 }); }); return { wet: 1, tick: n, move(s, to) { to(p.gain, .014 + .018 * s.p); } }; },
+  verdict: (a) => wind(a, 260, [73.4, 110, 146.8, 220, 277.2], .10),
+  // a projector, somewhere behind the light
+  reel({ k, out, keep }) { const w = wind({ k, out, keep }, 420, [98, 146.8, 246.9, 370], .06), c = every(() => 1 / 12, (t, s) => { if (s.p > .16) k.burst(out, t, { f: 1900, q: 4, d: .010, v: .035 }); }); return { wet: .7, tick: c, move: w.move }; },
 };
 export const hits = {
   seed(k, o, t) { k.tone(o, t, { type: 'felt', f: [440, 523.3, 659.3, 784][Math.random() * 4 | 0], a: .004, d: .5, v: .06 }); k.burst(o, t, { f: 2400, q: 4, d: .03, v: .05 }); },
@@ -39,4 +61,10 @@ export const hits = {
   know(k, o, t) { [196, 293.7, 392, 493.9, 587.3].forEach((f, i) => k.tone(o, t + i * .08, { type: 'felt', f, a: .02, d: 2.2, v: .07 })); },
   hush(k, o, t) { k.tone(o, t, { type: 'felt', f: 311.1, f2: 233.1, slide: .3, a: .02, d: .5, v: .05 }); },
   choose(k, o, t) { [146.8, 220, 440].forEach((f, i) => k.tone(o, t + i * .06, { type: 'felt', f, a: .01, d: 1.1, v: .06 })); },
+  // a finger on glass that is off
+  pane(k, o, t) { k.burst(o, t, { type: 'lowpass', f: 700, d: .03, v: .22 }); k.tone(o, t, { f: 1700, a: .001, d: .04, v: .03 }); },
+  duck(k, o, t) { k.tone(o, t, { f: 620, f2: 1240, slide: .09, a: .004, d: .16, v: .09 }); k.burst(o, t + .05, { type: 'lowpass', f: 900, d: .22, v: .10 }); },
+  wipe(k, o, t) { k.burst(o, t, { f: rnd(2600, 4200), q: .8, a: .03, d: .16, v: .035 }); },
+  snow(k, o, t) { k.burst(o, t, { f: rnd(1100, 2100), q: .7, a: .04, d: .24, v: .07 }); },
+  ...Object.fromEntries([220, 246.9, 293.7, 329.6, 392, 440, 493.9, 587.3, 659.3, 784].map((f, i) => ['n' + i, (k, o, t) => { k.tone(o, t, { type: 'felt', f, a: .006, d: 1.6, v: .11 }); k.tone(o, t, { type: 'organ', f: f / 2, a: .03, d: .7, v: .03 }); k.burst(o, t, { f: 3000, q: 1, d: .02, v: .02 }); }])),
 };

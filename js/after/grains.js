@@ -2,7 +2,13 @@
 import { LAND } from './scenes/city.js';
 import { FLOCK, BIRD } from './flock.js';
 import { WORKS } from './clock.js';
-export const PLACE = `
+import { BASE } from './kit.js';
+// a world may bring its own grains: { seat, tone } under its number
+const own = {};
+export const learn = (scene) => { if (scene.grain) own[scene.dust.a] = scene.grain; return scene; };
+export const PLACE = (n) => (own[n] ? BASE + own[n].seat + '\nvec3 seat(vec4 h,vec2 id,out float lum){lum=1.;return mine(h,id,lum);}' : OLD);
+export const TONE = (n) => (own[n] ? own[n].tone : HUES);
+const OLD = `
 uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK;uniform float uTall;uniform sampler2D uSheet,uBust,uPts;
 uniform sampler2D uNor;uniform vec4 uPart[12],uGear,uTime;
 ${LAND}
@@ -42,7 +48,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;if(uShape==64)return field(h,id,l
     lum*=mix(1.,step(.72,fract(h.z*57.))*.6,dirt);lum*=uShape==64?mix(.62,.34,uK.x):uShape==66?.62:.9;lum=tone*10.+min(lum,9.);return p+.004*(h.zxy-.5);}
   return vec3(0);}
 `;
-export const TONE = `
+const HUES = `
   if(uShape==64){float a=h.y*h.y;ink=tone>4.5&&tone<6.5?0.:tone>2.5&&tone<3.5?.6:tone>3.5&&tone<4.5?4.8:tone<1.5?1.35:tone>9.5?1.3:2.3;thin=tone>3.5&&tone<4.5?.34:ink>2.?.55:1.;
     c=tone<.5?mix(vec3(.62,.60,.66),vec3(.95,.84,.70),h.y):tone<1.5?mix(vec3(1.7,.72,.22),vec3(2.,1.25,.60),a):tone<2.5?mix(vec3(.62,.15,.05),vec3(1.05,.40,.14),a):tone<3.5?mix(vec3(.75,.36,.16),vec3(1.2,.66,.30),h.y):tone<4.5?mix(vec3(.16,.10,.14),vec3(.34,.18,.16),h.y):tone<5.5?vec3(1.,.72,.40)*2.2:tone<6.5?vec3(1.,.66,.34):tone<7.5?mix(vec3(.04,.07,.08),vec3(.10,.26,.24),a):tone<8.5?mix(vec3(1.,.42,.10),vec3(1.4,.86,.30),a):tone<9.5?vec3(1.3,.10,.05):vec3(.30,.13,.08);c*=mix(vec3(1.),vec3(.62,.78,1.15),uK.w);}
   else if(uShape==65){float a=h.y*h.y;ink=tone>7.5&&tone<8.5?0.:tone>8.5?1.7:tone>5.5&&tone<6.5?2.6:tone>4.5&&tone<5.5?2.4:tone<1.5?1.7:1.;thin=tone>5.5&&tone<6.5?.6:tone>4.5&&tone<5.5?.7:1.;

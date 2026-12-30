@@ -78,7 +78,7 @@ async function spell(gl, lines, wide) {
 }
 
 export function createDust(gl, make, { PLACE, TONE }) {
-  const kinds = {}, kind = (n) => (kinds[n] ||= { sim: make(QUAD, SIM(n, PLACE)), show: make(DRAW_V(n, TONE), DRAW_F) }), empty = gl.createVertexArray();
+  const kinds = {}, kind = (n) => (kinds[n] ||= { sim: make(QUAD, SIM(n, typeof PLACE === 'function' ? PLACE(n) : PLACE)), show: make(DRAW_V(n, typeof TONE === 'function' ? TONE(n) : TONE), DRAW_F) }), empty = gl.createVertexArray();
   let N = 0, set = [], k = 0, keep = 0, bust = null, weaving = null, word = null, tallWord = null, blank = null;
   const tex = (n, f) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, n, n); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); return t; };
   function size(n) {

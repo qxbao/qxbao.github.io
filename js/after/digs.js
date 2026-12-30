@@ -1,16 +1,17 @@
 // What the visitor's hands do here: seeds, years, bones, a spring. What it looks like is in js/after/scenes/.
-import { grove } from './hanoi.js';
 import { HOME, LOST } from './scenes/hen.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2;
 
-/* the wood: every seed is a place it spreads from. The clock of the wood runs while somebody is sowing */
+/* the wall: every touch leaves a seed in it, and from each a root goes down. Whoever only scrolls past sees the birds do it */
+const BIRDS = [[-.2, 8.3], [2.6, 7.6], [-1.6, 5.2], [3.4, 5.4], [1.1, 8.9], [.6, 5.9]];
 export function createSower({ S, sound, on }) {
-  const o = S.wood = { z: 0 }; let playing = false, n = 0, t = 0, look = 0, half = false, own = 0;
-  return { get playing() { return playing; }, get seeds() { return n; }, share: 0,
-    start() { grove.again(); o.z = 0; o.grown = false; n = t = own = 0; half = false; playing = true; this.share = 0; }, rest() { playing = false; o.z = 0; o.grown = false; grove.again(); },
-    sow(x, z) { if (!playing || Math.max(Math.abs(x), Math.abs(z)) > 15) return false; grove.sow(x, z, (S.clock || 0) * 1.0, .9 + .5 * Math.random()); n++; own = 0; sound('seed'); on.seed(n); return true; },
-    step(dt) { if (!playing) { if (o.grown) o.z = Math.min(1.1, o.z + dt * .10); return; } t += dt; own += dt; if (n) o.z = Math.min(1.1, o.z + dt * .034); if (!n && t > 14 || own > 7 && n) this.sow(-3 + 5 * Math.random() - 2, -1.5 + 4 * Math.random()); // a bird does it, if nobody else will
-      look -= dt; if (look < 0) { look = .3; this.share = grove.share(S.clock || 0); if (!half && this.share > .62) { half = true; on.half(); } if (this.share > .9) { playing = false; o.grown = true; on.done(n); } } } };
+  const part = new Float32Array(48), o = S.wood = { k: 0, on: 0, z: 0, part }; let playing = false, n = 0, idle = 0, half = false, own = true; const put = (i, x, y, w) => part.set([x, y, 0, w], 12 + i * 4);
+  return { get playing() { return playing; }, get alive() { return playing || (!own && o.on < .999); }, get seeds() { return n; },
+    start() { part.fill(0); o.k = o.on = o.z = 0; n = idle = 0; half = own = false; playing = true; }, rest() { playing = false; own = true; part.fill(0); },
+    sow(x, y) { if (!playing || n >= 6 || Math.abs(x) > 9 || y < 1 || y > 11) return false; put(n, clamp(x, -3, 5.5), clamp(y, 3.4, 9.1), .02); n++; idle = 0; sound('seed'); on.seed(n); return true; },
+    step(dt, p) { if (own) { const q = clamp((p - .3) / .42); o.k = Math.min(1, q * 1.5); o.on = clamp(q * 1.6 - .6); o.z = 0; BIRDS.forEach(([x, y], i) => put(i, x, y, clamp(q * 1.9 - i * .15))); return; }
+      idle += dt; if (playing && n < 6 && idle > (n ? 3 : 9)) this.sow(...BIRDS[n]);
+      let all = 0; for (let i = 0; i < n; i++) { const j = 15 + i * 4; part[j] = Math.min(1, part[j] + dt * .22); all += part[j]; } o.k = Math.min(1, all / 4); o.z = o.k * .8; if (!half && o.k > .5) { half = true; on.half(); } if (o.k >= 1) o.on = Math.min(1, o.on + dt * .28); if (playing && o.on > .35) { playing = false; on.done(n); } } };
 }
 
 /* the years, pulled back and forth by the hand */

@@ -2,14 +2,14 @@
 .after{--night:#030407}html:has(.after){--night:#030407;background:#030407}
 .after .load{background:#030407}.after .load i{width:9px;height:9px;background:#ffc98a;box-shadow:0 0 calc(10px + var(--p,0)*46px) calc(var(--p,0)*9px) rgba(255,176,92,.55)}html:not(.loading) .after .load i{transform:scale(1);opacity:0}
 html.dull:has(.after){background:linear-gradient(#0a0c18,#04131a 24%,#04140c 44%,#05070a 58%,#120b06) no-repeat fixed}
-[data-scene=night]{--lit:#ffc88c;--slab:4,6,14;--w:560}[data-scene=water]{--lit:#8fdcec;--slab:2,10,16;--w:520}[data-scene=wood]{--lit:#a6ecab;--slab:3,12,10;--w:560}[data-scene=fall]{--lit:#ffb98c;--slab:6,10,9;--w:480}[data-scene=scan]{--lit:#c2f4f2;--slab:3,12,14;--w:400}[data-scene=hen]{--lit:#ffb08c;--slab:9,6,4;--w:540}[data-scene=watch]{--lit:#ffcf7d;--slab:9,7,4;--w:500}[data-scene=phone]{--lit:#c6b8ff;--slab:7,6,10;--w:420}
-.after .run.long{height:380svh}.after .act-run{height:320svh}.after [data-scene=scan] .run.long{height:420svh}.after [data-scene=phone] .act-run{height:400svh}
+[data-scene=night]{--lit:#ffc88c;--slab:4,6,14;--w:560}[data-scene=water]{--lit:#8fdcec;--slab:2,10,16;--w:520}[data-scene=wood]{--lit:#a6ecab;--slab:3,12,10;--w:560}[data-scene=fall]{--lit:#ffb98c;--slab:6,10,9;--w:480}[data-scene=scan]{--lit:#c2f4f2;--slab:3,12,14;--w:400}[data-scene=hen]{--lit:#ffb08c;--slab:9,6,4;--w:540}[data-scene=watch]{--lit:#ffcf7d;--slab:9,7,4;--w:500}[data-scene=phone]{--lit:#a9c4ff;--slab:5,6,14;--w:420}[data-scene=gems]{--lit:#ffd27a;--slab:8,6,12;--w:480}[data-scene=key]{--lit:#ffcf86;--slab:8,6,5;--w:460}[data-scene=toy]{--lit:#fff4d2;--slab:3,20,30;--w:520}[data-scene=letter]{--lit:#ffb277;--slab:9,6,4;--w:460}[data-scene=music]{--lit:#ffc09a;--slab:14,5,14;--w:520}[data-scene=statue]{--lit:#dcebff;--slab:38,44,54;--w:440}[data-scene=server]{--lit:#9fd8ff;--slab:3,8,14;--w:400}[data-scene=graves]{--lit:#ffcf90;--slab:20,11,6;--w:480}[data-scene=vault]{--lit:#ffb08a;--slab:14,4,4;--w:560}[data-scene=cave]{--lit:#ffbe8a;--slab:12,6,3;--w:540}[data-scene=voyager]{--lit:#ffe0a6;--slab:4,5,12;--w:400}[data-scene=verdict]{--lit:#ffd0a0;--slab:14,8,9;--w:520}[data-scene=reel]{--lit:#bfeaff;--slab:3,12,18;--w:460}
+.after .run.long{height:380svh}.after .act-run{height:320svh}.after [data-scene=scan] .run.long{height:420svh}.after .act-run.mid{height:520svh}
 .after .ask h1{font:560 clamp(84px,12.5vw,224px)/.84 var(--head);letter-spacing:-.02em;margin-left:-.03em}.after .ask .sub{margin-top:.6em}
 .after .ask.first>p:not(.sub){margin-top:1.1em}
 /* a ring of dust holds the words of whoever is left */
 .after .say{overflow:visible}.after .say .inside{border-radius:46px;background:radial-gradient(120% 140% at 22% 0,color-mix(in srgb,var(--lit) 11%,transparent),transparent 62%),rgba(5,6,9,.64);-webkit-mask:none;clip-path:none}.say .grit{position:absolute;z-index:-1;pointer-events:none;max-width:none}
 .after .find .act-text p:not(.opts){max-width:25em}
-.after #wood[data-state=play],.after #fall[data-state=play],.after #watch[data-state=play]{cursor:crosshair}.after #hen[data-state=play]{cursor:grab}.after #hen.held{cursor:grabbing}.after .game[data-state=play]>.pad{inset:0;touch-action:pan-y}
+.after #wood[data-state=play],.after #fall[data-state=play],.after #watch[data-state=play],.after #key[data-state=play],.after #toy[data-state=play],.after #phone[data-state=play],.after #letter[data-state=play],.after #statue[data-state=play],.after #cave[data-state=play]{cursor:crosshair}.after #music{cursor:ew-resize}.after #hen[data-state=play]{cursor:grab}.after #hen.held{cursor:grabbing}.after .game[data-state=play]>.pad{inset:0;touch-action:pan-y}
 .after #fall[data-state=play]{cursor:ew-resize}
 /* a question, three answers, and what follows from the one that is chosen */
 .after .find .table>div{grid-area:1/1;display:grid;gap:clamp(14px,2.2vh,24px);justify-items:start;align-content:end;transition:opacity .7s,visibility .7s}
@@ -18,11 +18,14 @@ html.dull:has(.after){background:linear-gradient(#0a0c18,#04131a 24%,#04140c 44%
 .after .picks{gap:4px}.after .last{padding-top:20vh}
 @media (max-width:820px),(max-aspect-ratio:1/1){.after .talks.find[data-state=told] .table{padding-bottom:max(24px,3.4svh)}.after .find .now{font-size:19px!important}.after .find .but{font-size:18px}}
 /* what the visitor says about a find is said above it, never over the answers */
-@media(orientation:landscape){.after .scene:is([data-scene=hen],[data-scene=watch],[data-scene=phone]) .say.low{bottom:auto;top:14vh}}
-@media(orientation:portrait){.after .scene:is([data-scene=phone],:has(.find[data-state=told])) .say.low{bottom:auto;top:76px}}
+@media(orientation:landscape){.after .scene:has(.find) .say.low{bottom:auto;top:14vh}}
+@media(orientation:portrait){.after .scene:has(.find) .say.low{bottom:auto;top:76px}}
 @media(orientation:landscape){.after [data-scene=scan] .ask h2{max-width:8.4em}}
 /* the bone field: long enough for all of them to get up, and to lie down again */
 .after .act-run.deep{height:720svh}.after .fin{grid-area:1/1;align-self:end;max-width:min(620px,44vw);padding-bottom:clamp(40px,9vh,100px);display:grid;gap:20px;opacity:0;visibility:hidden;transition:opacity 1.4s .3s,visibility 1.4s .3s}.after .fin h2{font-size:clamp(40px,4.7vw,84px);line-height:1;color:var(--lit)}.after .fin p{font-size:clamp(23px,1.9vw,32px);line-height:1.36;color:#fff}
 .after .find[data-end] .fin{opacity:1;visibility:visible}.after .find[data-fall] .table{opacity:0!important;visibility:hidden}.after .find[data-fall] .table *{visibility:hidden!important}
 .after .fin p{text-wrap:balance}
 @media(orientation:portrait){.after .fin{max-width:calc(100vw - 76px);gap:14px;padding-bottom:max(40px,7svh)}.after .fin h2{font-size:clamp(34px,9.6vw,60px)}.after .fin p{font-size:21px}}
+/* these say nothing more once the hand is done, so the words can stand at the foot of the page and leave the object alone */
+.after :is(#letter,#music,#statue,#cave)[data-state=told] .table{padding-bottom:clamp(40px,9vh,100px)}
+@media (max-width:820px),(max-aspect-ratio:1/1){.after :is(#letter,#music,#statue,#cave)[data-state=told] .table{padding-bottom:max(30px,4svh)}}

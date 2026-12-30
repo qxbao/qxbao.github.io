@@ -32,7 +32,7 @@ const kept = {};
 export const bones = (id) => kept[id] ||= (async () => {
   const b = new Uint8Array(await get(id)), [n, m] = new Uint32Array(b.buffer, 0, 2), wide = (at, k) => { const o = new Int16Array(k); for (let i = 0; i < k; i++) o[i] = b[at + i] | b[at + k + i] << 8; return o; };
   const d = wide(8, n * 3), nn = new Int8Array(b.buffer, 8 + n * 6, n * 3), ao = 8 + n * 9, kind = ao + n, q = wide(kind + n, m * 3), P = new Float32Array(n * 4), N = new Int8Array(n * 4), T = new Uint16Array(m * 3);
-  for (let a = 0; a < 3; a++) for (let i = 0, v = 0; i < n; i++) { v += d[a * n + i]; P[i * 4 + a] = v / 16000; N[i * 4 + a] = nn[a * n + i]; }
+  for (let a = 0; a < 3; a++) for (let i = 0, v = 0; i < n; i++) { v = (v + d[a * n + i]) << 16 >> 16; P[i * 4 + a] = v / 16000; N[i * 4 + a] = nn[a * n + i]; }
   for (let i = 0; i < n; i++) { P[i * 4 + 3] = b[kind + i]; N[i * 4 + 3] = b[ao + i] >> 1; }
   for (let j = 0, a = 0; j < m; j++) { a += q[j]; T[j * 3] = a; T[j * 3 + 1] = a + q[j + m]; T[j * 3 + 2] = a + q[j + 2 * m]; }
   await breath();

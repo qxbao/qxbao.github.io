@@ -4,7 +4,10 @@ import { glide } from '../glide.js';
 import { button, panes } from '../glass.js';
 import { husk } from './husk.js';
 import { createSower, createYears, createBones, createSpring } from './digs.js';
-import { wood as woodS } from './scenes/city.js';
+import { createHand } from './hand.js';
+import woodS from './scenes/wood.js';
+import keyS from './scenes/key.js';
+import { wipe } from './scenes/letter.js';
 import henS from './scenes/hen.js';
 import watchS from './scenes/watch.js';
 
@@ -12,7 +15,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v) => v * v * (3 - 2 * v);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 const isStill = () => root.classList.contains('still'), coarse = matchMedia('(pointer: coarse)').matches;
-const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, act: 0, tall: false, fresh: {}, phone: { believed: 0 } };
+const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, act: 0, tall: false, fresh: {} };
 let audio = null; const sound = (k) => audio?.hit(k);
 $$('.opts button').forEach(button);
 
@@ -31,6 +34,19 @@ const EN = {
   'watch.t1': 'So it was. When nobody touches it, it faints within about a day. They kept it against their chest, and every day somebody remembered to wind it so that it would go on living. I have never met a kind that loved its animal so much.', 'watch.t2': 'So it was. They looked at it and then they ate; they looked at it and then they slept, though they may not have been hungry or tired. An animal this small, and it led a whole people about.', 'watch.t3': 'So it was. They looked at it, started, and ran. Every day the same. It must have been a very large debt, for I have found no sign that they ever paid it off.',
   'phone.0': 'So thin, and there is a whole city inside.',
   'phone.t1': 'I think so too. They bowed their heads to it from waking until sleep, and some even while walking. No god was ever worshipped so faithfully. I don’t know whether it answered them.', 'phone.t2': 'I think so too. Everybody they missed was kept in here, made small enough for the palm of a hand. They sat side by side, each looking into their own pane, missing somebody else, I suppose.', 'phone.t3': 'I think so too. When it goes dark it shows them their own face. Perhaps they did not like what they saw, for by the marks of their fingers they were always in a hurry to light it again.',
+  'gems.0': 'There are thrones too. White, light, and they stack.', 'gems.1': 'Every house has a few. So all of them were kings.', 'gems.2': 'One thing is strange. Most of these jewels were used only once.',
+  'key.0': 'Something in there is giving way.', 'key.t1': 'That must be it. They lived so close that they could hear one another through the wall, and still every night they locked the door. A kind that needed each other, and feared each other as well.', 'key.t2': 'That must be it. I opened a few to see. Inside there were only pictures, old clothes, broken toys. Things nobody would bother to take, and they guarded them like treasure.', 'key.t3': 'That must be it. Among tens of thousands of doors that all look alike, this one opens exactly one. Whoever carried it knew, however far they went, where they belonged.',
+  'toy.0': 'It floats. However I push it, it floats.', 'toy.t1': 'I believe so. All of them have died, and it is still whole, still smiling. What outlives you by that many years, you may as well call a god.', 'toy.t2': 'I believe so. I have found them on shores with a whole ocean between them. They go with the water and are never lost. I think people watched where they went, and learned from them which way the sea flows.', 'toy.t3': 'I believe so. It is just the size of a very small hand. Somebody grown put it in first, so that the child could see that the water was kind.',
+  'letter.0': 'Nothing but small strokes. I can’t read it.',
+  'music.0': 'It makes a sound.',
+  'statue.0': 'A nose, two ears. Such a serious face.',
+  'server.0': 'There are people in here.', 'server.1': 'They left their faces here, their voices, even the things they wished they hadn’t said.', 'server.2': 'Everything was kept. But when the cold stopped, it was all gone.',
+  'graves.0': 'Between the two numbers there is a short stroke.', 'graves.1': 'Ah. The story is in that stroke.', 'graves.2': 'In front of each there is a place for incense. So people used to come and read them again.',
+  'vault.t1': 'They were telling the truth. Inside is what they once burned to have light, and the ash is dangerous to this day. They had said sorry to me before I was born.', 'vault.t2': 'I closed the way in and went round. Three thousand years ago some people sat down together and thought about how to keep a stranger like me from being hurt. Nobody had ever worried about me like that.',
+  'cave.0': 'The rock is cold.',
+  'voyager.0': 'It carried a golden plate. That one had a groove going round and round too.', 'voyager.1': 'So there was music on it.', 'voyager.2': 'They sent it off without knowing whether anybody would ever hear.',
+  'verdict.v0': 'I haven’t understood them all the way. I have a feeling they hadn’t either.', 'verdict.v1': 'They made things to serve them, and then spent their lives serving the things.', 'verdict.v2': 'They needed something to look up to. When there was nothing, they made it themselves.', 'verdict.v3': 'They could love anything at all. Even things that had no way of loving them back.', 'verdict.v4': 'They were afraid of so much. Of each other, of being late, of their own faces. And still they got up every morning.', 'verdict.last': 'If I have got it wrong, there is nobody left to correct me.',
+  'reel.0': 'It was only meant to last a thousand years. It has done three.', 'reel.1': 'There are small pictures on it. A boat, a cell, a hand. And here is that master of the city.', 'reel.2': 'Wait. This one is me.',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
 let words = EN; const t = (k) => words[k] ?? EN[k] ?? k;
@@ -74,13 +90,17 @@ const says = $$('.say').map((el, seed) => {
     retext() { if (!line) return; name.textContent = t(`who.${line[1]}`); all.textContent = t(line[0]); n = 999; paint(); } };
   return v;
 }), voice = Object.fromEntries(says.map((v) => [v.id, v]));
-const LINES = { night: [[.20, null], [.34, 'night.0', 'lamp'], [.52, 'night.1', 'lamp'], [.70, 'night.2', 'lamp'], [.77, null], [.96, 'night.3', 'sun'], [2, null]], water: [[.22, null], [.42, 'water.0', 'river'], [.62, 'water.1', 'river'], [.88, 'water.2', 'river'], [2, null]], scan: [[.17, null], [.30, 'scan.0', 'me'], [.62, 'scan.1', 'me'], [.94, 'scan.2', 'me'], [2, null]] };
+const LINES = { night: [[.20, null], [.34, 'night.0', 'lamp'], [.52, 'night.1', 'lamp'], [.70, 'night.2', 'lamp'], [.77, null], [.96, 'night.3', 'sun'], [2, null]], water: [[.22, null], [.42, 'water.0', 'river'], [.62, 'water.1', 'river'], [.88, 'water.2', 'river'], [2, null]], scan: [[.17, null], [.30, 'scan.0', 'me'], [.62, 'scan.1', 'me'], [.94, 'scan.2', 'me'], [2, null]],
+  gems: [[.30, null], [.48, 'gems.0', 'me'], [.68, 'gems.1', 'me'], [.94, 'gems.2', 'me'], [2, null]], server: [[.30, null], [.48, 'server.0', 'me'], [.74, 'server.1', 'me'], [.97, 'server.2', 'me'], [2, null]], graves: [[.28, null], [.46, 'graves.0', 'me'], [.68, 'graves.1', 'me'], [.94, 'graves.2', 'me'], [2, null]],
+  voyager: [[.32, null], [.50, 'voyager.0', 'me'], [.68, 'voyager.1', 'me'], [.94, 'voyager.2', 'me'], [2, null]], verdict: [[.40, null], [.68, 'verdict.v', 'me'], [.96, 'verdict.last', 'me'], [2, null]], reel: [[.24, null], [.44, 'reel.0', 'me'], [.68, 'reel.1', 'me'], [.94, 'reel.2', 'me'], [2, null]] };
+// what the five answers come to: they served, they worshipped, they loved, they were afraid
+const MEANT = { hen: [1, 2, 3], watch: [3, 1, 4], phone: [2, 3, 4], key: [4, 3, 3], toy: [2, 1, 3] }, verdict = () => { const n = [0, 0, 0, 0, 0]; for (const id in MEANT) if (thought[id]) n[MEANT[id][thought[id] - 1]]++; const top = Math.max(...n); return top ? [3, 4, 2, 1].find((k) => n[k] === top) : 0; };
 
 /* ---------- the hands ---------- */
-const letGo = glide(isStill, (f) => ask(f)), here = (id) => scenes[current]?.id === id, stage = Object.fromEntries(['wood', 'fall', 'hen', 'watch', 'phone'].map((k) => [k, $(`#${k}`)])), state = (id, v) => { if (v) stage[id].dataset.state = v; return stage[id].dataset.state; };
+const letGo = glide(isStill, (f) => ask(f)), here = (id) => scenes[current]?.id === id, stage = Object.fromEntries(['wood', 'fall', 'hen', 'watch', 'phone', 'key', 'toy', 'letter', 'music', 'statue', 'vault', 'cave'].map((k) => [k, $(`#${k}`)])), state = (id, v) => { if (v) stage[id].dataset.state = v; return stage[id].dataset.state; };
 const told = (id, ms = 900) => setTimeout(() => { if (state(id) === 'play') state(id, 'told'); }, ms), click = (sel, f) => $$(sel).forEach((b) => { b.onclick = () => { letGo(); f(b); wake(); }; });
 const sower = createSower({ S, sound, on: { seed: (n) => { if (n === 1) voice.wood.say('wood.0', 'fig'); }, half: () => voice.wood.say('wood.1', 'fig'), done: () => { voice.wood.say('wood.2', 'fig'); told('wood', 1200); } } });
-click('#wood .btn', () => { state('wood', 'play'); sower.start(); sound('choose'); voice.wood.say(null); if (isStill()) for (const [x, z] of [[-4, 1], [-2, 3], [-6, -2], [-1, -3], [3, 2]]) sower.sow(x, z); });
+click('#wood .btn', () => { state('wood', 'play'); sower.start(); sound('choose'); voice.wood.say(null); if (isStill()) for (const [x, y] of [[0, 8], [2, 7], [-1, 5], [3, 5], [1, 9]]) sower.sow(x, y); });
 const years = createYears({ S, sound, on: { bridge: () => voice.fall.say('fall.1', 'bridge'), done: () => told('fall', 700) } });
 click('#fall .btn', () => { state('fall', 'play'); S.fall.told = false; S.fall.at = 0; years.start(); sound('choose'); voice.fall.say('fall.0', 'bridge'); if (isStill()) years.hand(1); });
 const bones = createBones({ S, sound, on: { half: () => voice.hen.say('hen.1', 'me'), done: () => { voice.hen.say('hen.2', 'me'); sound('close'); const say = (k, ms) => setTimeout(() => { if (here('hen') && state('hen') === 'play') voice.hen.say(k, 'me'); }, ms); say('hen.3', 2600); say(null, 6300); told('hen', 6800); } } });
@@ -88,19 +108,28 @@ click('#hen .act-text .btn', () => { state('hen', 'play'); bones.start(); sound(
 const spring = createSpring({ S, sound, on: { wake: () => voice.watch.say('watch.1', 'me'), done: () => told('watch', 1600), stop: () => { if (state('watch') === 'told') voice.watch.say('watch.2', 'me'); } } });
 click('#watch .act-text .btn', () => { state('watch', 'play'); spring.start(); sound('choose'); voice.watch.say('watch.0', 'me'); if (isStill()) spring.help(); });
 
+// the finds that share one kind of game: how the hand moves, how much of it is needed, and how far in the visitor says something about it
+const GAMES = { phone: ['tap', 5, 'pane', 1], key: ['turn', 11, 'wind', .45], toy: ['tap', 5, 'duck', .2], letter: ['rub', 7, 'wipe', .5], music: ['play', 14, '', .07], statue: ['rub', 7, 'snow', .6], cave: ['hold', 3.4, '', .1] }, hands = {};
+for (const id in GAMES) { const [how, need, hits, at] = GAMES[id], h = hands[id] = createHand({ id, S, sound, how, need, hits, mask: id === 'letter' ? wipe : undefined, on: { done: () => { sound('close'); told(id, id === 'phone' ? 3400 : 2200); setTimeout(() => { if (state(id) === 'told') voice[id].say(null); }, id === 'phone' ? 3500 : 2300); }, end: () => { if (here(id) && FINDS.includes(id)) sound('hush'); } } }); h.at = at; }
+hands.vault = createHand({ id: 'vault', S, sound, how: 'none', need: 1 });
+for (const id in GAMES) click(`#${id} .act-text .btn,#${id} .table > .opts .btn`, () => { state(id, 'play'); hands[id].start(); sound('choose'); voice[id].say(null); if (isStill()) hands[id].help(); });
+
 /* ---------- what the visitor decides that it was. Whoever decides sees it in colour ---------- */
 const thought = {}; function retold() { for (const id in thought) if (thought[id]) $('.now', stage[id]).textContent = t(`${id}.t${thought[id]}`); }
 click('.find [data-think]', (b) => { const el = b.closest('.find'), id = el.id, k = +b.dataset.think; thought[id] = k; if (S[id]) S[id].choice = k; store.set('after.thoughts', JSON.stringify(thought)); if (k) { el.dataset.known = k; retold(); sound('know'); voice[id].say(null); } else { delete el.dataset.known; sound('hush'); } });
-const FINDS = ['hen', 'watch', 'phone'], believe = (dt, still) => { for (const id of FINDS) { const o = S[id], to = thought[id] ? 1 : state(id) === 'told' ? .22 : 0; o.believed += (to - o.believed) * (still ? 1 : 1 - Math.exp(-dt * 1.3)); } };
+const FINDS = ['hen', 'watch', 'phone', 'key', 'toy', 'vault'], believe = (dt, still) => { for (const id of FINDS) { const o = S[id], to = thought[id] ? 1 : state(id) === 'told' ? .22 : 0; o.believed += (to - o.believed) * (still ? 1 : 1 - Math.exp(-dt * 1.3)); } };
 
 /* ---------- from the screen into a scene ---------- */
 const sub = (a, b) => a.map((x, i) => x - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 function ray(sc, x, y, p) { const c = sc.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m; return [c.ro, R.map((v, i) => v * a + U[i] * b + f[i] * c.f)]; }
+// and from a scene on to the screen
+const seen = (sc, q, p) => { const c = sc.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), d = sub(q, c.ro), dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0), z = dot(d, f), m = Math.min(vw, vh); return [.5 + dot(d, r) / z * c.f * m / vw, .5 + dot(d, u) / z * c.f * m / vh]; };
 const hit = (sc, x, y, p, axis) => { const [o, d] = ray(sc, x, y, p), k = -o[axis] / d[axis]; return k > 0 ? o.map((v, i) => v + d[i] * k) : null; };
 function hand(x, y, first, down) {
   const p = within(scenes[current], sy);
-  if (here('wood') && state('wood') === 'play' && (first || (down && now_ - sown > 260))) { const q = hit(woodS, x, y, p, 1); if (q && sower.sow(q[0], q[2])) sown = now_; }
+  if (here('wood') && state('wood') === 'play' && (first || (down && now_ - sown > 260))) { const q = hit(woodS, x, y, p, 2); if (q && sower.sow(q[0], q[1])) sown = now_; }
   if (here('fall') && state('fall') === 'play') years.hand(x);
+  const h = hands[scenes[current]?.id]; if (h && (h.playing || first || h.o.done)) { let cx = .5, cy = .5; if (here('key')) [cx, cy] = seen(keyS, [0, 2.5, -1.9], p); const m = Math.min(vw, vh), w = here('letter'); h.hand((x - cx) * 2 * (w ? 16 / 9 : vw / m), (y - cy) * 2 * (w ? 1 : vh / m), first, down, !coarse || down, x); }
   if (here('hen') && bones.playing) { const q = hit(henS, x, y, p, 2); if (q) { if (first && down) bones.grab(q[0], q[1]); else if (down) bones.drag(q[0], q[1]); stage.hen.classList.toggle('held', bones.held > 0); } }
   if (here('watch') && state('watch') !== 'wait' && (!coarse || down)) { const q = hit(watchS, x, y, p, 2); if (q) { if (first && coarse) spring.lift(); spring.hand(q[0], q[1], state('watch') === 'told'); } }
 }
@@ -137,16 +166,18 @@ function tick(now) {
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
   // whoever walks out of a game leaves it as it was found
   for (const id of ['wood', 'fall', 'hen', 'watch']) if (me.id !== id && state(id) === 'play') { state(id, 'wait'); voice[id].say(null); ({ wood: sower, fall: years, hen: bones, watch: spring })[id].rest(); }
+  for (const id in GAMES) if (me.id !== id && state(id) === 'play') { state(id, 'wait'); voice[id].say(null); hands[id].rest(); }
   if (S.fall.on && (me.id !== 'fall' || p > .90)) { years.rest(); } if (me.id !== 'fall' && state('fall') === 'told' && !ids.includes('fall')) state('fall', 'wait');
-  if (ids.includes('wood')) sower.step(dt); if (ids.includes('fall')) years.step(dt); if (ids.includes('hen')) bones.step(dt, a.id === 'hen' ? pa : pb); if (ids.includes('watch')) spring.step(dt, a.id === 'watch' ? pa : pb);
-  if (me.id === 'hen' || me.id === 'watch') { const s = state(me.id), el = stage[me.id]; if (s === 'wait' && p > .64) state(me.id, 'told'); el.toggleAttribute('data-fall', p > .785); el.toggleAttribute('data-end', p > .845); }
-  if (me.id === 'phone') { const s = state('phone'); if (s === 'wait' && p > .60) state('phone', 'told'); else if (s === 'told' && p < .50 && !thought.phone) state('phone', 'wait'); voice.phone.say(p > .34 && p < .58 && !thought.phone ? 'phone.0' : null, 'me'); } believe(dt, still);
-  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
+  if (ids.includes('wood')) sower.step(dt, a.id === 'wood' ? pa : pb); for (const id in hands) if (ids.includes(id)) { const h = hands[id]; h.step(dt, a.id === id ? pa : pb); if (h.playing && h.at != null && h.o.k >= h.at || h.at === 1 && state(id) === 'play' && h.o.done) voice[id].say(`${id}.0`, 'me'); } if (ids.includes('fall')) years.step(dt); if (ids.includes('hen')) bones.step(dt, a.id === 'hen' ? pa : pb); if (ids.includes('watch')) spring.step(dt, a.id === 'watch' ? pa : pb);
+  if (GAMES[me.id] && !FINDS.includes(me.id)) { if (state(me.id) === 'wait' && p > .64) state(me.id, 'told'); }
+  if (FINDS.includes(me.id) && me.id !== 'vault') { const s = state(me.id), el = stage[me.id]; if (s === 'wait' && p > .64) state(me.id, 'told'); el.toggleAttribute('data-fall', p > .785); el.toggleAttribute('data-end', p > .845); }
+  if (me.id === 'vault') { const s = state('vault'); if (s === 'wait' && p > .44) state('vault', 'told'); else if (s === 'told' && p < .36 && !thought.vault) state('vault', 'wait'); } believe(dt, still);
+  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1] === 'verdict.v' ? l[1] + verdict() : l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
   let drawn = true; const find = FINDS.includes(me.id); if (engine) { const act = S.act; if (find) S.act *= .16; drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); S.act = act; canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } } else if (reel) { reel.draw(a.id, pa, b?.id, pb, X, S.t, still); drawn = !reel.busy; }
-  const busy = sower.playing || (S.fall.on || S.fall.mix > .01) || state('hen') === 'play' || (here('hen') && S.hen.whole > .01) || state('watch') === 'play' || (here('watch') && spring.alive) || says.some((v) => v.el.classList.contains('on')) || FINDS.some((id) => Math.abs((thought[id] ? 1 : 0) - S[id].believed) > .01 && here(id));
+  const busy = sower.alive || (hands[me.id]?.alive) || (S.fall.on || S.fall.mix > .01) || state('hen') === 'play' || (here('hen') && S.hen.whole > .01) || state('watch') === 'play' || (here('watch') && spring.alive) || says.some((v) => v.el.classList.contains('on')) || FINDS.some((id) => Math.abs((thought[id] ? 1 : 0) - S[id].believed) > .01 && here(id));
   if (!document.hidden && (!still || !drawn || sy !== y || glideStep || busy)) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
@@ -160,11 +191,11 @@ addEventListener('pointermove', (e) => {
   ptr.lx = e.clientX; ptr.ly = e.clientY; hand(x, y, false, ptr.down); wake();
 });
 addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); hand(x, y, true, true); wake(); });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = false; bones.drop(); stage.hen.classList.remove('held'); if (coarse) spring.lift(); wake(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = false; bones.drop(); hands.cave.drop(); for (const id in hands) if (coarse) hands[id].lift(); stage.hen.classList.remove('held'); if (coarse) spring.lift(); wake(); });
 // the same things from the keyboard
-addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && here('fall') && state('fall') === 'play') { e.preventDefault(); years.hand(clamp(.1 + .8 * S.fall.at + d * .12)); wake(); } if (e.key === ' ' && document.activeElement === document.body) { if (here('hen') && bones.playing) { e.preventDefault(); bones.help(); wake(); } if (here('watch') && spring.playing) { e.preventDefault(); spring.help(); wake(); } } });
+addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && here('fall') && state('fall') === 'play') { e.preventDefault(); years.hand(clamp(.1 + .8 * S.fall.at + d * .12)); wake(); } if (e.key === ' ' && document.activeElement === document.body) { if (here('hen') && bones.playing) { e.preventDefault(); bones.help(); wake(); } if (here('watch') && spring.playing) { e.preventDefault(); spring.help(); wake(); } const h = hands[scenes[current]?.id]; if (h?.playing) { e.preventDefault(); h.help(); wake(); } } });
 // a finger that holds something moves that thing; any other finger moves the page
-addEventListener('touchstart', (e) => { let mine = bones.held > 0; if (here('watch') && state('watch') !== 'wait' && !e.target.closest('a,button')) { const f = e.touches[0], q = hit(watchS, f.clientX / vw, 1 - f.clientY / vh, within(scenes[current], sy), 2); mine = q && Math.hypot(q[0], q[1]) < 2.2; } if (mine && e.cancelable) e.preventDefault(); }, { passive: false });
+addEventListener('touchstart', (e) => { let mine = bones.held > 0; if (here('watch') && state('watch') !== 'wait' && !e.target.closest('a,button')) { const f = e.touches[0], q = hit(watchS, f.clientX / vw, 1 - f.clientY / vh, within(scenes[current], sy), 2); mine = q && Math.hypot(q[0], q[1]) < 2.2; } const h = hands[scenes[current]?.id]; if (h?.playing && !here('toy') && !here('phone') && !e.target.closest('a,button')) { const y = e.touches[0].clientY / vh; mine = y > .10 && y < .70; } if (mine && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
 $('#up').onclick = () => { letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
@@ -174,7 +205,7 @@ motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-
 
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); import('../life/reel.js').then(({ createReel }) => { reel = createReel(canvas, wake, () => n.remove(), 'after'); wake(); }); $$('#wood .btn,#fall .btn').forEach((b) => { b.hidden = true; }); for (const id of FINDS) state(id, 'told'); wake(); }
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); import('../life/reel.js').then(({ createReel }) => { reel = createReel(canvas, wake, () => n.remove(), 'after'); wake(); }); $$('#wood .btn,#fall .btn,.act-text .btn,.table > .opts .btn').forEach((b) => { b.hidden = true; }); for (const id of FINDS) state(id, 'told'); wake(); }
 async function world() {
   const { createEngine } = await import('./world.js'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { wake }); if (!engine) return plain();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
@@ -186,4 +217,4 @@ const pieces = [document.fonts.load('400 80px Head', 'Hà Nội').catch(() => {}
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load')?.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
 Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 9000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1400); });
 window.__up = true; new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure);
-if (/[?&]stats/.test(location.search)) window.__after = { get stats() { return engine?.stats; }, get engine() { return engine; }, S, scenes, within, spot: (sc, q) => { const c = sc.cam(within(scenes[current], sy), S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), d = sub(q, c.ro), dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0), z = dot(d, f), m = Math.min(vw, vh); return [.5 + dot(d, r) / z * c.f * m / vw, .5 - dot(d, u) / z * c.f * m / vh]; }, henS, watchS, sower, years, bones, spring, thought };
+if (/[?&]stats/.test(location.search)) window.__after = { get stats() { return engine?.stats; }, get engine() { return engine; }, S, scenes, within, spot: (sc, q) => { const c = sc.cam(within(scenes[current], sy), S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), d = sub(q, c.ro), dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0), z = dot(d, f), m = Math.min(vw, vh); return [.5 + dot(d, r) / z * c.f * m / vw, .5 - dot(d, u) / z * c.f * m / vh]; }, henS, watchS, keyS, woodS, hands, verdict, sower, years, bones, spring, thought };
