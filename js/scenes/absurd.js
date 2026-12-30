@@ -122,15 +122,20 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 p=uv-MID;bool tall=uRes.y>uRes.x;p/=tal
 
 /* ---- two cells and one wall, cut open. Neither can see the other; both can hear somebody knocking ---- */
 const prison = place('prison', -1, { trip: .12, echo: .14 }, `
+uniform sampler2D uZi;
+// somebody walking, cut out of a real walk (img/b/shade.webp). z: from the feet up, in heights; k: which moment of the step
+float man(vec2 z,float k){k=fract(k)*8.;float i=floor(k);vec2 u=vec2(clamp(.5+z.x*1.844,.02,.98),1.-clamp(.039+z.y*.922,.005,.995));float a=texture(uZi,vec2((i+u.x)/8.,u.y)).r,b=texture(uZi,vec2((mod(i+1.,8.)+u.x)/8.,u.y)).r;return (128./255.-mix(a,b,k-i))*.1286+max(abs(z.x)-.26,0.)+max(max(-z.y-.03,z.y-1.03),0.);}
 #define CX (uRes.y>uRes.x?.225:.222)
 // one cell. q from the middle of its open side, g: which one, on: how bright its lamp is
-vec3 cell(vec2 q,float g,vec3 L,float on){vec3 B=vec3(CX-.018,.335,.62);vec3 o_=vec3(-g*.16,.02,-1.15)+vec3(uM*.05,0.),d=normalize(vec3(q,0.)-o_);float t0=-o_.z/d.z;vec3 a=o_+d*t0;
+vec3 cell(vec2 q,float g,vec3 L,float on,vec2 g2){vec3 B=vec3(CX-.018,.335,.62);vec3 o_=vec3(-g*.16,.02,-1.15)+vec3(uM*.05,0.),d=normalize(vec3(q,0.)-o_);float t0=-o_.z/d.z;vec3 a=o_+d*t0;
   vec3 t3=vec3(((d.x>0.?B.x:-B.x)-a.x)/d.x,((d.y>0.?B.y:-B.y)-a.y)/d.y,(B.z-a.z)/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 h=a+d*t;bool bk=t==t3.z,sd=!bk&&t==t3.x;vec3 n=bk?vec3(0.,0.,-1.):sd?vec3(-sign(d.x),0.,0.):vec3(0.,-sign(d.y),0.);
   vec3 lp=vec3(.030*sin(uT*1.1+g*2.),.235,.30),v=lp-h;float r2=dot(v,v),nl=sat(dot(n,v)/sqrt(r2));
   // plaster over stone, and what they have scratched in it
-  vec2 w=bk?h.xy:sd?h.zy:h.xz;w+=g*3.;vec2 b=vec2(w.x*9.,w.y*15.);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float mor=max(ss(.40,.49,e.x),ss(.36,.48,e.y)),st=fbm2(w*13.),rough=.55+.6*st-.42*mor*(sd||bk?1.:.3);
+  vec2 w=bk?h.xy:sd?h.zy:h.xz;w+=g*3.;vec2 b=vec2(w.x*9.,w.y*15.);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float mor=max(ss(.40,.49,e.x),ss(.36,.48,e.y)),st=fbm2(w*13.),rough=.34+.95*st*st+.30*thr(abs(fract(st*7.+w.y*3.)-.5),.07)-.10*mor*st;
   float k=nl/(r2*9.+.12)*1.15+.05;vec3 c=L*rough*k*on;
-  if(bk){vec2 u=h.xy-vec2(0.,.165);float wn=max(abs(u.x)-.062,abs(u.y)-.055),in_=ss(.002,-.002,wn),bar=ss(.007,.004,abs(fract(u.x*28.)-.5)/28.);c=mix(c,mix(vec3(.10,.16,.42),vec3(.42,.52,.95),ss(-.05,.06,u.y))*(1.-bar)*(.6+.4*n2(u*20.+uT*.05)),in_);c+=vec3(.45,.55,1.)*thr(wn,.003)*.30;}
+  if(bk){vec2 u=h.xy-vec2(0.,.165);float wn=max(abs(u.x)-.034,abs(u.y)-.070),in_=ss(.002,-.002,wn),bar=ss(.007,.004,abs(fract(u.x*28.)-.5)/28.);c=mix(c,mix(vec3(.10,.16,.42),vec3(.42,.52,.95),ss(-.05,.06,u.y))*(1.-bar)*.8*(.6+.4*n2(u*20.+uT*.05)),in_);c+=vec3(.30,.42,1.)*exp(-max(wn,0.)*26.)*.16*(1.-in_);
+    // the others: only somebody going up and down
+    if(g2.x<8.){float sp=.035+.03*g2.y,T=uT*sp+g2.y*9.,tr=abs(fract(T)*2.-1.),dr=fract(T)<.5?-1.:1.;vec2 z=vec2((h.x-(tr-.5)*.22)*-dr,h.y+.335)/.40;float m=man(z,uT*.36+g2.y*5.);c*=1.-.93*ss(.012,-.006,m);}}
   // five and five and five: the days
   if(sd){vec2 z=vec2(h.z*22.,h.y*11.+2.);vec2 i=floor(z),f=fract(z);float s=h2(i+g*7.),dn=step(s,mix(.50,.95,uK.y))*step(-3.,i.y)*step(i.y,2.);float x=abs(fract(f.x*5.)-.5);c+=L*dn*(thr(x,.10)*step(f.x,.8)*step(.15,f.y)*step(f.y,.85)+thr(f.x*.75+.12-f.y,.05))*.32*on*exp(-r2*3.);}
   // moonlight from the window with the shadow of its bars, lying on the floor
@@ -140,45 +145,56 @@ vec3 cell(vec2 q,float g,vec3 L,float on){vec3 B=vec3(CX-.018,.335,.62);vec3 o_=
     float wx=lp.x*(1.-ss(.235,.335,a.y+d.y*s));vec3 y=a+d*s;c+=L*thr(abs(y.x-wx*.6),.0022)*step(.235,y.y)*.35*on;}
   return c;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 p=uv-MID+vec2(-.06*uK.w,0.);float open=uK.x,both=uK.y,W=CX;vec3 c=vec3(0),A=mix(vec3(1.,.55,.18),vec3(1.,.12,.08),both),B=mix(vec3(.26,.50,1.),vec3(1.,.08,.14),both);A=mix(A,vec3(1.,.76,.44),open*.7);B=mix(B,vec3(1.,.80,.52),open*.8);
-  // one is asked, then the other
+  // one is asked, then the other. Round them, in every direction, the same cell again
   float la=mix(1.,.34,ss(.34,.62,GO))*(.93+.07*sin(uT*17.)*step(.93,n2(vec2(uT*1.3,1.)))),lb=mix(.34,1.,ss(.38,.66,GO))*(.94+.06*sin(uT*13.));la=mix(la,1.,max(open,both));lb=mix(lb,1.,max(open,both));
-  float g=p.x<0.?-1.:1.;vec2 q=vec2(p.x-g*W,p.y);float bx=max(abs(q.x)-(W-.018),abs(q.y)-.335),in_=ss(.0015,-.0015,bx);vec3 L=g<0.?A:B;float on=g<0.?la:lb;
+  float ix=floor(p.x/(2.*W)),iy=floor(p.y/.76+.5);bool me=iy==0.&&(ix==0.||ix==-1.);float g=mod(ix,2.)==0.?1.:-1.;vec2 q=vec2(p.x-(ix+.5)*2.*W,p.y-iy*.76);float bx=max(abs(q.x)-(W-.018),abs(q.y)-.335),in_=ss(.0015,-.0015,bx),hh=h2(vec2(ix*3.1,iy*7.7)+5.);vec3 L=g<0.?A:B;float on=g<0.?la:lb;
+  if(!me){float nt=ss(.35,.55,n2(vec2(uT*.09+hh*40.,hh*9.)));on=(.30+1.15*nt*hh)*(1.-.5*max(open,both));L=mix(L,mix(vec3(1.,.62,.28),vec3(.35,.52,1.),step(.62,hh)),.7);}
   // the stone all this is cut out of
-  {float st=fbm2(p*7.+3.),l2=n2(p*vec2(42.,60.));vec3 z=vec3(.075,.070,.105)*(.35+st*.9+.25*l2)*exp(-max(bx,0.)*3.2);z+=L*on*exp(-max(bx,0.)*24.)*.26*(.5+st);float cr=abs(fbm2(p*4.+9.)-.48);z+=vec3(.16,.15,.24)*thr(cr,.006)*.30*exp(-max(bx,0.)*3.);c=z;}
-  if(bx<.004)c=mix(c,cell(q,g,L,on),in_);c+=L*on*thr(bx,.0022)*.75;
+  {float st=fbm2(p*7.+3.),l2=n2(p*vec2(42.,60.));vec3 z=vec3(.060,.056,.090)*(.35+st*.9+.25*l2)*exp(-max(bx,0.)*3.2);z+=L*on*exp(-max(bx,0.)*30.)*.30*(.5+st);float ld=abs(q.y+.352)-.006;z+=mix(L,vec3(1.),.3)*on*thr(ld,.004)*.18;c=z;}
+  if(bx<.004)c=mix(c,cell(q,g,L,on,me?vec2(9.,0.):vec2(1.,hh)),in_);c+=L*on*thr(bx,.0016)*.22;if(!me)c*=exp(-length(vec2(max(abs(p.x)-2.*W,0.),iy*.62))*.55)*.80;
   // a knock goes through the wall, and is heard on the other side
   {float s=floor(uT*.42),f=fract(uT*.42),who_=GO<.5?-1.:1.;for(int i=0;i<3;i++){float a=f-float(i)*.10;if(a>0.){vec2 k=vec2(p.x,p.y+.10+.05*(h1(s)-.5));float r=length(k*vec2(1.,.8));c+=mix(who_<0.?A:B,vec3(1.),.35)*thr(r-a*.62,.0032)*exp(-a*4.2)*ss(-.02,.05,-who_*p.x+.02+a*.3)*(1.-both)*1.1;}}}
   // silence, kept by both, lets a door into the wall
   if(open>.01){float h=max(abs(p.x)-.055*open,abs(p.y+.12)-.215);c=mix(c,vec3(1.,.82,.55)*(.55+.6*exp(-abs(p.x)*20.)),ss(.004,-.004,h)*open);c+=vec3(1.,.78,.46)*exp(-max(h,0.)*9.)*.42*open;}
   // if both talk, bars come down in front of both
   if(both>.01){float x=p.x*17.,i=floor(x),e=(fract(x)-.5)/17.,dn=.38-1.0*ss(h1(i)*.7,h1(i)*.7+1.1,uK.z);float b=step(dn,p.y)*step(abs(p.x),2.*W+.01)*step(abs(p.y),.345),z=sqrt(max(1.-pow(e/.0085,2.),0.));c=mix(c,vec3(.05,.012,.016)+vec3(1.,.22,.16)*pow(z,5.)*.35+vec3(1.,.5,.4)*pow(sat(z-.55-e*40.),2.),ss(.0088,.0078,abs(e))*b*both);}
+  if(uK.w!=0.)c*=1.-.80*ss(-.02,.10,uv.x)*ss(1.10,.92,uv.x);
   return vec4(c,60.);}
-`, { // the two of them. Each looks at the wall the other is behind
+`, { load: sheet('shade'), // the two of them. Each looks at the wall the other is behind
   cast(p, s) { const k = s.picks?.prison || [0, 0, 0], t = s.t, g = Math.min(1, Math.max(0, (p - .32) / .42)), W = s.tall ? .225 : .222, X = s.tall ? 0 : -.40, Y = (s.tall ? .44 : 0) - .115, a = 1 - S(.34, .62, g), all = Math.max(k[0], k[1]);
     return [['hobbes', -1, a], ['hume', 1, 1 - a]].map(([id, d, on], i) => put(s, null, X + d * W * (1.02 - .10 * k[0]), Y, .40, { id, here: .97 - .35 * k[1], gain: .45 + .55 * Math.max(on, all), turn: [-d * (.42 + .22 * k[0] - .85 * k[1]) + .07 * Math.sin(t * .37 + i * 2), .06 + .10 * (1 - on) + .02 * Math.sin(t * .5 + i)], say: on > .6 && all < .3 ? Math.max(0, Math.sin(t * 5.1) * Math.sin(t * 1.3)) * .7 : 0, blink: Math.max(0, Math.sin(t * .8 + i * 1.7)) ** 40, eyes: .35 + .5 * on, seed: 3 + i * 4 })); } });
 
 /* ---- a glass egg with the best of lives in it; step back, and count them ---- */
 const machine = place('machine', 1, { trip: .26 }, `
+uniform sampler2D uZi;
+// somebody walking, cut out of a real walk (img/b/shade.webp). z: from the feet up, in heights; k: which moment of the step
+float man(vec2 z,float k){k=fract(k)*8.;float i=floor(k);vec2 u=vec2(clamp(.5+z.x*1.844,.02,.98),1.-clamp(.039+z.y*.922,.005,.995));float a=texture(uZi,vec2((i+u.x)/8.,u.y)).r,b=texture(uZi,vec2((mod(i+1.,8.)+u.x)/8.,u.y)).r;return (128./255.-mix(a,b,k-i))*.1286+max(abs(z.x)-.26,0.)+max(max(-z.y-.03,z.y-1.03),0.);}
 float egg(vec2 q){return length(q*vec2(1.38-.22*q.y,1.))-.42;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 p=uv-MID*(1.-.9*uK.x);vec3 c=vec3(0);float out_=uK.y,in_=uK.x,sc=exp(mix(0.,-2.15,out_)+1.35*in_);bool tall=uRes.y>uRes.x;if(tall)sc*=.92;
+  // a hall of them: row behind row, each with somebody in it, as far as the light goes
+  if(out_<.99&&in_<.99){vec3 hl=vec3(0);vec2 v=(p+uM*.02)/sc-vec2(tall?0.:-.10,.10);for(int i=7;i>=1;i--){float f=float(i),z=1.+.62*f,fog=exp(-f*.30);vec2 q=v*z+vec2(mod(f,2.)*.62+.0,-.10);float n=floor(q.x/1.24+.5);q.x-=n*1.24;float h=h2(vec2(n,f)*3.7),e=egg(q),I=ss(.006*z,-.006*z,e);vec3 k=mix(vec3(.20,.85,.80),hue(h*.7+.45),.45);
+      float y=-.46-q.y;if(y>0.)hl=mix(hl,vec3(.006,.012,.016),.35)+k*exp(-abs(q.x)*3.6-y*3.2)*.20*fog*(.6+.4*n2(vec2(q.x*30.,y*6.+h*9.)));
+      float hd=man((q+vec2(.008*sin(uT*.5+h*9.),.335+.012*sin(uT*.7+h*20.)))*vec2(h>.5?1.:-1.,1.)/.66,floor(h*8.)/8.)*.66,br=.6+.4*sin(uT*.9+h*40.);vec3 in2=k*(.10+.62*exp(-length(q-vec2(0.,.02))*3.4)*br);in2+=klu(q*1.6+h*5.,.5+.5*sin(uT*.07+h*6.))*.10;in2*=1.-.90*ss(.010,-.010,hd);in2+=k*pow(sat(1.+e/.10),3.)*.55+vec3(1.)*thr(length((q-vec2(-.15,.20))*vec2(2.2,.6))-.04,.012)*.22;
+      hl=mix(hl,in2*fog,I);hl+=k*exp(-max(e,0.)*14.)*(1.-I)*.05*fog;for(int j=0;j<3;j++){float x=q.x-(float(j)-1.)*.05*(1.+(q.y-.4)*.8)-.012*sin(q.y*7.+h*9.);hl+=k*thr(x,.004)*step(.40,q.y)*(.18+.9*pow(.5+.5*sin(q.y*11.+uT*3.+h*20.),10.))*fog*.6;}}
+    c+=hl*(1.-out_)*(1.-in_)*.95;}
   int LY=out_>.01?3:1;
   for(int k=LY-1;k>=0;k--){float K=float(k),ds=sc*(1.-.34*K);vec2 q=(p+uM*.02*(1.+K))/ds+K*vec2(.61,.83)+vec2(0.,uT*.02*out_*K);vec2 cell=vec2(1.02,1.42),id=vec2(0);if(out_>.01||k>0){id.y=floor(q.y/cell.y+.5);q.x+=mod(id.y,2.)*cell.x*.5;id.x=floor(q.x/cell.x+.5);q-=id*cell;}
     float self=(k==0&&id==vec2(0))?1.:max(out_,k>0?.0:0.);if(self<.01)continue;float h=h2(id+K*7.),dm=self*(1.-.36*K);q.y+=.012*sin(uT*.8+h*9.);q.x+=.006*sin(q.y*9.+uT+h*5.);
     float e=egg(q),r=length(q),I=ss(.004,-.02,e);if(k<LY-1||LY==1)c*=1.-.86*I*self;
     // inside: everything you would have asked for
     if(I>0.){vec2 g=q*(1.+.9*r*r);vec3 b=klu(g*(1.5-.4*in_)+.05*vec2(sin(uT*.2+h*6.),cos(uT*.17)),.5+.5*sin(uT*.07+h*6.));float fl=0.,a=atan(q.y,q.x);vec3 fc=vec3(0);for(int i=0;i<4;i++){float f=fract(uT*.07+float(i)*.25+h),R=f*.62,pe=6.+2.*float(i);float d=r-R*(.72+.28*abs(cos(a*pe*.5+f*3.+float(i))));fc+=hue(h+f*.8+float(i)*.21)*thr(d,.0045)*sin(f*PI);}
-      float alive=mix(1.,.35+.2*sin(uT+h*30.),out_*(1.-step(.5,self*float(id==vec2(0)&&k==0))));float hd=ss(.10,.24,length((q-vec2(0.,.02))*vec2(1.25,1.)));vec3 x=(b*.60+fc*1.15)*ss(-.0,-.22,e)*(1.-.35*out_)+fc*.4;c+=x*I*dm*alive*(1.+.7*in_)*mix(1.,.16+.84*hd,(1.-out_)*(1.-in_)*self);
+      float alive=mix(1.,.35+.2*sin(uT+h*30.),out_*(1.-step(.5,self*float(id==vec2(0)&&k==0))));float hd=ss(.10,.24,length((q-vec2(0.,.02))*vec2(1.25,1.)));float calm=(1.-out_)*(1.-in_);vec3 x=(b*mix(.60,1.05,calm)+fc*mix(1.15,.16,calm))*ss(-.0,-.22,e)*(1.-.35*out_)+fc*.4*(1.-calm)+calm*(vec3(.02,.10,.11)*(1.2-q.y*1.6)+vec3(.35,1.,.92)*pow(sat(1.+e/.13),3.)*.38);c+=x*I*dm*alive*(1.+.7*in_)*mix(1.,.16+.84*hd,(1.-out_)*(1.-in_)*self);
       // whoever is dreaming it: a seed of light that keeps time
       float bt=exp(-6.*fract(uT*.95+h));c+=mix(vec3(1.),uSun,.4)*(.0016+.0016*bt)/(r*r+.0014)*I*dm*mix(.25,1.,max(out_,in_));
       vec2 u=vec2(q.x*13.,q.y*9.-uT*.7);vec2 ui=floor(u),ue=fract(u)-.5;float uh=h2(ui+h);c+=vec3(.6,1.,.95)*step(.80,uh)*thr(length(ue+.2*vec2(sin(uh*40.),0.))-.16*uh,.03)*I*.30*dm;}
     // the glass
-    float ax=q.x/.30;vec3 gl=mix(vec3(.35,1.,.90),hue(ax*.12+q.y*.5+uT*.03+h),.45);c+=gl*(thr(e,.0028/max(sc,.25)*.5+.0012)*1.1+thr(e+.028,.0022)*.35+.16*exp(-abs(e+.02)*38.)*I)*dm;c+=vec3(1.)*thr(length((q-vec2(-.13,.22))*vec2(1.6,.55))-.05,.010)*I*.25*dm;
+    float ax=q.x/.30;vec3 gl=mix(vec3(.35,1.,.90),hue(ax*.12+q.y*.5+uT*.03+h),.45);c+=gl*(thr(e,.0028/max(sc,.25)*.5+.0012)*mix(1.1,.35,(1.-out_)*(1.-in_))+thr(e+.028,.0022)*.20+.16*exp(-abs(e+.02)*38.)*I)*dm;c+=vec3(1.)*thr(length((q-vec2(-.13,.22))*vec2(1.6,.55))-.05,.010)*I*.25*dm;
     // light on the curve of it, and the ring it stands in
     c+=mix(gl,vec3(1.,.95,.9),.5)*(ss(.0,-.05,e)*ss(-.13,-.05,e)*ss(.1,.9,dot(normalize(q+1e-4),normalize(vec2(-.7,.75))))*.42+exp(-max(e,0.)*13.)*(1.-I)*.10)*dm*(1.-.6*out_);
-    if(k==0&&out_<.99){vec2 b=q-vec2(0.,-.455);for(int i=0;i<4;i++){float f=float(i),a=length(b*vec2(1.,3.6))-(.12+f*.075);c+=mix(vec3(.2,.9,.9),hue(.7+f*.12),f*.3)*thr(a,.004)*(.8-.15*f)*(.55+.45*sin(uT*1.6-f*1.5))*(1.-out_)*ss(.02,-.01,b.y-.02*f)*(1.-I);}c+=vec3(.25,.75,.9)*exp(-length(b*vec2(1.6,6.))*5.)*.20*(1.-out_)*(1.-I);}
+    if(k==0&&out_<.99){vec2 b=q-vec2(0.,-.455);for(int i=0;i<4;i++){float f=float(i),a=length(b*vec2(1.,3.6))-(.12+f*.075);c+=mix(vec3(.2,.9,.9),hue(.7+f*.12),f*.3)*thr(a,.004)*(.20-.04*f)*(.55+.45*sin(uT*1.6-f*1.5))*(1.-out_)*ss(.02,-.01,b.y-.02*f)*(1.-I);}{float cu=max(abs(b.y-.006)-.052,abs(b.x)-.15+.5*(b.y-.03)),nz=sqrt(max(1.-pow(b.x/.19,2.),0.));c=mix(c,vec3(.030,.045,.055)*(.4+1.4*nz)+vec3(.5,.9,.95)*(pow(nz,9.)*.10+0.),ss(.003,-.003,cu)*(1.-out_)*(1.-I));}c+=vec3(.25,.75,.9)*exp(-length(b*vec2(1.6,6.))*5.)*.20*(1.-out_)*(1.-I);}
     // what feeds it
     if(q.y>.30)for(int i=0;i<5;i++){float f=float(i)-2.;float x=q.x-f*.032-f*.05*(q.y-.40)-.014*sin(q.y*9.+uT*1.3+f*2.);float pu=pow(.5+.5*sin(q.y*16.+uT*4.+f*2.+h*9.),8.);c+=gl*thr(x,.0022)*(.25+1.6*pu)*step(0.,e)*dm*.7;}}
   c*=1.-.25*out_;return vec4(c,60.);}
-`, { // whoever it is, they are asleep, and very happy
+`, { load: sheet('shade'), // whoever it is, they are asleep, and very happy
   cast(p, s) { const k = s.picks?.machine || [0, 0, 0], h = 1 - Math.min(1, 1.6 * Math.max(k[0], k[1])), t = s.t; if (h < .01) return []; return [put(s, null, s.tall ? 0 : .34, (s.tall ? .44 : 0) + .012 * Math.sin(t * .8), s.tall ? .40 : .46, { id: 'plato', here: h * .97, blink: 1, eyes: 0, turn: [.16 * Math.sin(t * .23), .10 + .03 * Math.sin(t * .4), .05 * Math.sin(t * .31)], gain: .95, seed: 8 })]; } });
 export default [river, donkey, room, arm, prison, machine];
