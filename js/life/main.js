@@ -34,13 +34,13 @@ $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.s
 /* ---------- sizes, said the way a person would ---------- */
 const UNIT = [[1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
 function said(m) { const [u, n] = UNIT.find(([k]) => m >= k * .0999 * (k === 1e-2 ? 9.99 : k === 1e-9 ? .01 : 9.99)) || UNIT[3], v = m / u; const s = v >= 100 ? Math.round(v / 10) * 10 : v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, ''); return `${String(s).replace('.', root.lang === 'vi' ? ',' : '.')} ${n}`; }
-const TOP = -2, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0;
+const TOP = -2, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0, marks = [];
 function ruler() {
   const h = innerHeight, a = 96, b = h - 40; along = (m) => a + (Math.log10(m) - TOP) / (LOW - TOP) * (b - a);
   let s = ''; for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += `<line class="t T" x1="100%" x2="100%" y1="${y}" y2="${y}" transform="translate(-26 0)" style="--l:26px"/>`; }
   const W = scale.clientWidth || 92, line = (y, l, c) => `<line class="t ${c}" x1="${W - l}" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`; s = '';
   for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += line(y, 22, 'T') + `<text x="${W - 30}" y="${(y + 5).toFixed(1)}">${said(10 ** d)}</text>`; if (d > LOW) for (let k = 2; k < 10; k++) s += line(along(k * 10 ** (d - 1)), k === 5 ? 13 : 8, ''); }
-  scale.innerHTML = `<svg>${s}</svg>`; scale.append(needle, reading);
+  scale.innerHTML = `<svg>${s}</svg>`; scale.append(needle, reading); marks = [...scale.querySelectorAll('text')].map((e) => [e, +e.getAttribute('y') - 5, 1]);
 }
 
 /* ---------- where every scene begins and ends ---------- */
@@ -78,7 +78,7 @@ function touch(x, y, p) { // from the screen to the skin
 }
 let queue = [];
 function drag(q, hard = .95, wide = 1) { // it starts as a hair and opens as the hand goes on
-  if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .072 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
+  if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .050 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
   last_ = q; if (cut.len > .55 && stageA.dataset.state === 'wait') { stageA.dataset.state = 'told'; const m = cut.path[cut.path.length >> 1]; cut.at = [m[0], m[1]]; }
 }
 const LINE = (k) => [-.20 + .74 * k, -.62 + .98 * k + .05 * Math.sin(k * 7)];
@@ -87,7 +87,7 @@ $('#scratch .btn').onclick = () => { sound('choose'); autoCut(); };
 function bleed(dt, p) {
   if (cut.auto > 0 && cut.auto < 1) { cut.auto = Math.min(1, cut.auto + dt / 1.5); { const e = ease(cut.auto), w = clamp((1 - e) / .28); drag(LINE(e), .45 + .5 * w, .2 + .8 * w); } if (cut.auto >= 1) last_ = null; }
   if (p > .47 && cut.len < .55) autoCut();                                                       // whoever just scrolls gets a scratch all the same
-  cut.k += ((cut.len > .55 ? 1 : 0) - cut.k) * (1 - Math.exp(-dt * 2)); const f = cut.feed; const q = queue.shift(); while (queue.length > 40) queue.shift(); f[4] = 0; f[6] = 1; f[7] = isStill() ? 1 : 0; if (q) { f.set(q.slice(0, 4), 0); f[4] = q[4]; f[5] = q[5]; }
+  cut.k += ((cut.len > .55 ? 1 : 0) - cut.k) * (1 - Math.exp(-dt * 2)); const f = cut.feed; const q = queue.shift(); while (queue.length > 40) queue.shift(); f[4] = 0; f[6] = 1; if (q) { f.set(q.slice(0, 4), 0); f[4] = q[4]; f[5] = q[5]; }
 }
 
 /* ---------- the hunt ---------- */
@@ -121,7 +121,7 @@ function tick(now) {
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   joined = !!b; const X = b ? ease(clamp(x)) : 0, me = scenes[i], pa = within(a, sy), pb = b ? within(b, sy) : 0, p = b === me ? pb : pa;
   pass(b ? scenes.indexOf(b) : i, y, still);
-  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`;
+  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); for (const m of marks) { const o = Math.abs(m[1] - ny) < 24 ? 0 : 1; if (o !== m[2]) { m[2] = o; m[0].style.opacity = o; } } /* one number at a time */ needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`;
   if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;

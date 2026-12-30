@@ -30,14 +30,17 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   for(int L=0;L<2;L++){float h=L==0?26.:11.;vec2 q=(ro+rd*(D+h)).xy*(L==0?.115:.165)+float(L)*7.7+vec2(uT*.012,0.);vec2 i=floor(q);float bl=L==0?.34:.17;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=i+vec2(x,y);float h_=h2(n+3.);if(h_<.36)continue;vec2 c=n+.5+.36*vec2(sin(h_*40.+uT*.11),cos(h_*70.-uT*.09)),e=rot(h_*6.+uT*.05)*(q-c);e.y/=.45+.55*fract(h_*17.);float l=length(e)/.40;
       col+=vec3(1.,.07,.09)*ss(1.+bl,1.-bl,l)*(.35+.65*ss(.0,.9,l))*(L==0?.028:.060);}}
-  // threads of fibrin, where the clot has begun
-  {vec2 q=w*.36+.5*vec2(n2(w*.22),n2(w*.22+8.));float f=0.;for(int j=0;j<3;j++){vec2 y=rot(float(j)*1.05+.3)*q;float x=y.y*1.1+1.3*n2(y*vec2(.35,.8)+float(j)*9.);f+=thr(abs(fract(x)-.5),.016)*(.4+.6*n2(y*1.7));}col+=vec3(.16,.30,.85)*f*.16;}
+  // plasma: slow, faintly lit, folding over itself
+  {vec2 q=w*.11+vec2(uT*.010,0.);vec2 k=vec2(n2(q*1.3+uT*.02),n2(q*1.3+7.-uT*.02));float a=n2(q*2.+k*2.6),b=n2(q*4.5-k*3.4+a*2.);col+=(vec3(.10,.05,.34)*a*a+vec3(.02,.20,.30)*b*b*b*1.5+vec3(.30,.03,.16)*pow(a*k.x*2.,3.)*.5)*.42;}
+  // threads of fibrin, where the clot has begun: thick in places, frayed in others, and no two alike
+  {vec2 k=vec2(n2(w*.13+3.),n2(w*.13+11.))-.5;float f=0.;for(int j=0;j<4;j++){float g=float(j);vec2 y=rot(g*.83+.4)*w+k*(3.+g*1.7);float a=n2(y*vec2(.055,.34+.13*g)+g*17.),t=n2(y*vec2(.21,.5)+g*5.);f+=thr(a-.5,.0035+.008*t*t)*ss(.34,.78,t)*(.55+.45*n2(y*3.7))+thr(a-.5,.05)*.09*t;}col+=mix(vec3(.12,.26,.90),vec3(.42,.20,.85),n2(w*.2))*f*.34;}
   // the smell: strongest where it is made, and going out from there in rings
   {float c=texture(uSheet,w/${ROOM}.*.5+.5).r,k=1.-exp(-c*1.5),l=log(c+.004);float g=thr(abs(fract(l*1.35+uT*.22)-.5),.055+.05*(1.-k))*ss(.010,.10,c);col+=mix(vec3(.55,.16,.02),vec3(1.,.66,.16),k)*(k*k*.42+k*.10*n2(w*1.1-uT*.2)+g*(.12+.42*k)*(.45+.9*n2(w*.8+uT*.1)));}
-    for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.20*h*h*h;float wob=1.+.022*sin(atan(q.y,q.x)*3.+uT*.7+h*30.),l=length(q/vec2(1.92,1.92*r.z))/(wob*(.86+.20*h1(float(i)*9.1))),in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
+    for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.34*h*h*h;float g1=h1(float(i)*5.3+2.),g2=h1(float(i)*8.9+4.),an=atan(q.y,q.x);q+=vec2(0.,.16*(g1-.5))*q.x*q.x;float wob=1.+.045*g2*sin(an*2.+uT*.5+h*30.)+.040*g1*sin(an*3.-uT*.7+h*50.)+(g2>.82?.030*sin(an*13.+h*9.):0.),l=length(q/vec2(1.92,1.92*r.z))/(wob*(.86+.20*h1(float(i)*9.1))),in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
     // as thick as a red cell really is: a dimple in the middle, and what is behind it shows through there
-    float th=sqrt(max(1.-u*u,0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(1.,exp(-th*1.5),in_);
-    float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86));vec3 e=vec3(.80,.030,.026)*th*gr*.52+vec3(1.,.20,.10)*th*th*gr*.24;e+=vec3(1.,.34,.20)*thr(l-.985,.016+bl*.5)*(.07+.50*side*side);
+    // the dimple is seldom in the middle: most are bent into cups
+    {vec2 y=q/vec2(1.92,1.92*r.z)-vec2(g1-.5,g2-.5)*.62*(1.-u*u);u=min(length(y),1.);}float th=sqrt(max(1.-min(l,1.)*min(l,1.),0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(1.,exp(-th*1.5),in_);
+    float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86));vec3 e=mix(vec3(.88,.055,.020),vec3(.62,.012,.075),g2)*th*gr*mix(.30,.62,g1)+vec3(1.,.20,.10)*th*th*gr*.24;e+=vec3(1.,.34,.20)*thr(l-.985,.016+bl*.5)*(.07+.50*side*side);
     col+=e*in_*(1.-.55*h*h*h)+vec3(1.,.10,.06)*exp(-max(l-1.,0.)*7.)*.035*(1.-in_);}
   // prey
   for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.z<.01)continue;vec2 q=w-b.xy;float d=length(q);if(d>3.)continue;float r=.30*b.z,in_=ss(r+px,r-px,d);col*=1.-.55*in_;float se=thr(dot(q,vec2(cos(b.x*.9+float(i)),sin(b.x*.9+float(i)))),.022);vec3 g=mix(vec3(1.,.56,.12),vec3(.95,.30,.20),b.w);

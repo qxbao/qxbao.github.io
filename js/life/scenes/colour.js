@@ -28,8 +28,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   if(el>.5){float n=h2(gl_FragCoord.xy+fract(uT)*91.)-.5;grey=pow(max(grey-.035,0.),1.28);grey=grey/(1.+grey*.62);col=vec3(.93,.97,1.)*max(grey*1.05+n*.045+.004,0.);}
   // the waves themselves, drawn to scale: they get longer as we get smaller, until not one of them fits
   float z=exp(ss(.0,.62,uP)*2.9);
-  for(int j=0;j<3;j++){float f=float(j),lam=(j==0?1.32:j==1?1.:.77)*.155*z,k=j==0?uK.x:j==1?uK.y:uK.z,am=.055+.05*min(lam,1.6);vec2 q=rot(-.16+.09*f)*uv;q.y-=.17-.13*f;float y=q.y-am*sin(6.28318*q.x/lam-uT*(1.6-.2*f)+f*2.);
-    vec3 h=j==0?vec3(1.,.13,.10):j==1?vec3(.12,1.,.46):vec3(.40,.24,1.);float sl=sqrt(1.+pow(am*6.28318/lam*cos(6.28318*q.x/lam-uT*(1.6-.2*f)+f*2.),2.));col+=h*(thr(y/sl,.0024)*(.55+.9*pow(.5+.5*sin(q.x*60.-uT*5.),2.))+thr(y/sl,.022)*.08)*k*ss(.0,.10,uP)*(1.-el);}
+  // each is a parcel of light, not a line: a bundle of threads that swell and thin together, dying away at both ends
+  float sand=h2(gl_FragCoord.xy+fract(uT*.7)*37.);sand=.35+.65*sand+1.8*step(.985,sand);
+  for(int j=0;j<3;j++){float f=float(j),lam=(j==0?1.32:j==1?1.:.77)*.155*z,k=j==0?uK.x:j==1?uK.y:uK.z;if(k<.01)continue;float am=.075+.06*min(lam,1.6);vec2 q=rot(-.16+.13*f)*uv;q.y-=.17-.13*f;
+    float mid=.34*sin(uT*.23+f*2.1),en=exp(-pow((q.x-mid)/(.34+.12*min(lam,2.)),2.)),ph=6.28318*q.x/lam-uT*(1.6-.2*f)+f*2.;vec3 h=j==0?vec3(1.,.13,.10):j==1?vec3(.12,1.,.46):vec3(.40,.24,1.);float a=0.,b=0.;
+    for(int m=0;m<7;m++){float g=float(m)/6.,A=am*en*(1.-1.55*g),y=q.y-A*sin(ph+.55*g+.25*sin(q.x*5.+uT*.4+g*4.)),sl=sqrt(1.+pow(A*6.28318/lam*cos(ph),2.));a+=thr(y/sl,.0016+.0022*g)*(1.-.45*g);b+=thr(y/sl,.020);}
+    col+=h*(a*.34*sand+b*.030*(.6+.4*sand))*en*k*ss(.0,.10,uP)*(1.-el);}
   if(uK.w>0.&&uK.w<1.){float d=abs(uv.y-line);col+=vec3(.85,.94,1.)*(thr(d,.0022)*1.5+thr(d,.030)*.16);}
   return vec4(col,60.);}
 `,

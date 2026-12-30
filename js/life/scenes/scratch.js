@@ -1,5 +1,5 @@
 // A fingertip, seen from as low as an insect would see it. The sheet under it remembers where it was scratched:
-// red is how deep, green how fresh, blue the blood that wells up and finds its way along the furrows, alpha the ridges themselves.
+// red is how deep, green how swollen the skin around it is, blue the blood that wells up and finds its way along the furrows, alpha the ridges themselves.
 import { PRINT } from '../print.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 export const SPAN = 2.6;                                                      // the sheet reaches this far each way from the middle
@@ -14,15 +14,14 @@ export default {
   knobs: (p, s) => [s.cut?.k || 0, S(.5, 1, p), 0, 0],
   dust: { a: 40, firm: 1, n: 1, size: .34, gain: 2.1 },
   sheet: {
-    w: 1024, h: 1024, feed: (p, s) => ({ feed: s.cut?.feed || new Float32Array(32), now: s.cut?.feed[4] > 0 }),
+    w: 1024, h: 1024, steps: 4, feed: (p, s) => ({ feed: s.cut?.feed || new Float32Array(32), now: s.cut?.feed[4] > 0 }),
     frag: `${PRINT}
 void main(){vec2 p=(v*2.-1.)*${SPAN.toFixed(1)};vec4 s=texture(uSheet,v);
   if(uNew>.5){float f=ridges(p),r=.5+.5*cos(6.28318*f);s=vec4(0.,0.,0.,smoothstep(.10,.80,r));}
   vec4 g=uFeed[0],k=uFeed[1];                                                 // from here to there, how hard, how wide
-  if(k.x>0.){vec2 a=g.xy,b=g.zw-g.xy,q=p-a;float h=clamp(dot(q,b)/(dot(b,b)+1e-7),0.,1.),n=n3(vec3(p*7.+3.,1.))-.5,m=n3(vec3(p*26.,2.))-.5;float d=length(q-b*h+vec2(n*.022,m*.006)),w=k.y*(1.+.7*n+.25*m);
-    float in_=pow(clamp(1.-d/w,0.,1.),.75)*k.x;s.g=max(s.g,smoothstep(w*2.2,0.,d)*k.x*(1.-k.w));s.r=max(s.r,in_);}
+  if(k.x>0.){vec2 a=g.xy,b=g.zw-g.xy,q=p-a;float h=clamp(dot(q,b)/(dot(b,b)+1e-7),0.,1.),n=n3(vec3(p*7.+3.,1.))-.5,m=n3(vec3(p*26.,2.))-.5;float d=length(q-b*h+vec2(n*.010,m*.004)),w=k.y*(1.+.45*n+.12*m);
+    float in_=pow(clamp(1.-d/w,0.,1.),.75)*k.x;{float z=clamp(1.-d/(w*6.5),0.,1.);s.g=max(s.g,.45*z*z*(.75+.5*(n+.5))*k.x);}s.r=max(s.r,in_);}
   if(uNew<.5){vec4 e=texture(uSheet,v+vec2(uPx.x,0)),w=texture(uSheet,v-vec2(uPx.x,0)),n=texture(uSheet,v+vec2(0,uPx.y)),t=texture(uSheet,v-vec2(0,uPx.y));
-    s.g*=exp(-uDt*.55);
     // blood keeps to the low ground
     float low=1.-.93*s.a;float fl=(e.b*(1.-.93*e.a)+w.b*(1.-.93*w.a)+n.b*(1.-.93*n.a)+t.b*(1.-.93*t.a))*.25;
     s.b+=(fl-s.b*low)*.86;s.b+=uDt*s.r*s.r*.55*(1.-s.b)*uFeed[1].z;s.b=clamp(s.b*exp(-uDt*.018),0.,1.);}
@@ -34,7 +33,7 @@ uniform sampler2D uSheet;
 // between its points the sheet is a curve, not a straight line, or the ridges would show facets up close
 vec4 skin(vec2 p){vec2 u=(p/SPAN*.5+.5)*1024.+.5,i=floor(u),f=fract(u);f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(uSheet,(i+f-.5)/1024.,0.);}
 float dome(vec2 p){float r=dot(p,p);return -.105*r-.010*r*r;}
-float high(vec2 p,vec4 s){return dome(p)+.052*s.a*(1.-.6*s.b)+.020*s.b-.27*s.r*s.r-.03*s.r+.009*ss(.0,.09,s.r)*ss(.30,.10,s.r);}
+float high(vec2 p,vec4 s){float sw=ss(.0,.45,s.g);return dome(p)+.052*s.a*(1.-.6*s.b)*(1.-.80*sw)+.030*sw+.020*s.b-.27*s.r*s.r-.03*s.r+.009*ss(.0,.09,s.r)*ss(.30,.10,s.r);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   vec3 col=vec3(0);float t=max((.12-ro.y)/min(rd.y,-.02),0.),was=0.,hit=0.;if(ro.y<.12)t=.01;vec4 s=vec4(0);vec3 p=ro;
   for(int i=0;i<88;i++){p=ro+rd*t;if(p.y<-1.7||t>9.)break;s=skin(p.xz);float d=p.y-high(p.xz,s);if(d<.0009*t+.0002){hit=1.;break;}was=t;t+=max(d*.42,.0010);}
@@ -58,8 +57,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   float dp=s.r,op=ss(.02,.14,dp);if(op>0.){float ly=abs(fract(dp*7.+.35*n2(p.xz*14.))-.5);vec3 w=mix(vec3(1.,.56,.26),vec3(1.,.075,.045),ss(.05,.45,dp));w=mix(w,vec3(.42,.006,.030),ss(.40,.75,dp));
     // the walls lose the light on the way down; only the very bottom has some of its own
     float sh=exp(-dp*4.2);vec3 k=w*(.012+(.30*thr(ly,.10)*(.3+1.4*gr)+.16*gr+.10*rim)*sh)+vec3(1.,.24,.06)*pow(dp,9.)*(1.5+.5*sin(uT*2.2-dp*6.+p.z*5.))*1.9;col=mix(col,k,op);}
+  // round it the skin is stretched thin and swollen, and the light inside the finger comes through
+  {float sw=ss(.0,.45,s.g)*(1.-op);col=mix(col,col*vec3(1.1,.40,.36)+vec3(.62,.060,.045)*(.25+.75*gr)*(.35+.65*sw)+vec3(1.,.42,.26)*rim*.5,sw*.88);col+=vec3(1.,.62,.44)*pow(max(dot(reflect(rd,n),L),0.),26.)*sw*.5;}
   // its lips are thin wet skin with the light behind them, not an outline
-  col+=vec3(1.,.16,.06)*exp(-pow(s.r-.07,2.)*260.)*ss(.0,.06,s.r)*(.16+.30*s.g+.35*s.a)*(.5+gr);col+=vec3(1.,.30,.12)*s.g*s.g*s.g*.30;
+  col+=vec3(1.,.16,.06)*exp(-pow(s.r-.07,2.)*260.)*ss(.0,.06,s.r)*(.26+.35*s.a)*(.5+gr);
   // blood is a surface of its own
   float bl=ss(.05,.30,s.b)*(1.-.5*op);if(bl>0.){vec3 R=reflect(rd,normalize(n+vec3(0,.8,0)));float sp=pow(max(dot(R,L),0.),40.),sk=pow(1.-nv,2.);col=mix(col,vec3(.30,.004,.010)*(.45+.5*back)+vec3(.9,.03,.02)*(.10+.35*sk)+vec3(1.,.66,.46)*sp*1.5,bl*.92);}
   float out_=ss(1.55,2.45,length(p.xz*vec2(1.,.92)));col=mix(col,sky*.6,out_);col+=vec3(1.,.13,.06)*ss(.55,1.,1.-nv)*ss(1.1,2.1,length(p.xz))*(1.-out_)*.35;
