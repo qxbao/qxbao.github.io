@@ -8,7 +8,7 @@ const COURSE = [[.20, [-24, 2.6, 28.6]], [.42, [-5.5, 3.0, 28.9]], [.50, [-.6, 3
 const spline = (q) => { let i = 1; while (i < COURSE.length - 2 && q > COURSE[i + 1][0]) i++; const g = (k) => COURSE[Math.min(COURSE.length - 1, Math.max(0, k))], [a, P] = g(i), [b, Q] = g(i + 1), u = Math.min(1.2, Math.max(-1.2, (q - a) / (b - a))), O = g(i - 1), R = g(i + 2), w = b - a; return P.map((v, k) => { const m = (Q[k] - O[1][k]) / (b - O[0]) * w, n = (R[1][k] - v) / (R[0] - a) * w; return (2 * u ** 3 - 3 * u * u + 1) * v + (u ** 3 - 2 * u * u + u) * m + (3 * u * u - 2 * u ** 3) * Q[k] + (u ** 3 - u * u) * n; }); };
 const heading = (d) => [-Math.atan2(d[2], d[0]) * -1, 0, Math.asin(Math.max(-1, Math.min(1, d[1] / (Math.hypot(...d) || 1))))];
 // the small ones: each keeps its own lane down the street, and gives way to the great one
-const lane = (i, t, L, big) => { const a = h1(i * 1.713 + .3), b = h1(i * 3.917 + .8), c = h1(i * 7.131 + .2), school = i % 3, z0 = 46 - ((h1(school * 5.1 + .4) * 48 + t * (1.15 + .10 * school) + (a - .5) * 13) % 52 + 52) % 52, k = z0 * .21 + school * 2.1; let x = 2.5 * Math.sin(k + t * .06) + (b - .5) * 3.0, y = L * (.40 + .16 * school) + .7 * Math.sin(k * 1.3 + 1) + (c - .5) * 2.0; x += .16 * Math.sin(t * .9 + i); y += .10 * Math.sin(t * .7 + i * 1.7); const d = [x - big[0], y - big[1], (z0 - big[2]) * .36], r = Math.hypot(...d) || 1, f = Math.max(0, 1 - r / 3.4); x += d[0] / r * f * 2.8; y += d[1] / r * f * 2.4; return [Math.max(-4.1, Math.min(4.1, x)), Math.max(.35, Math.min(L - .45, y)), z0]; };
+const lane = (i, t, L, big) => { const a = h1(i * 1.713 + .3), b = h1(i * 3.917 + .8), c = h1(i * 7.131 + .2), school = i % 3, z0 = 46 - ((h1(school * 5.1 + .4) * 48 + t * (1.15 + .10 * school) + (a - .5) * 9) % 52 + 52) % 52, k = z0 * .21 + school * 2.1; let x = 2.5 * Math.sin(k + t * .06) + (b - .5) * 1.9, y = L * (.40 + .16 * school) + .7 * Math.sin(k * 1.3 + 1) + (c - .5) * 1.3; x += .16 * Math.sin(t * .9 + i); y += .10 * Math.sin(t * .7 + i * 1.7); const d = [x - big[0], y - big[1], (z0 - big[2]) * .36], r = Math.hypot(...d) || 1, f = Math.max(0, 1 - r / 3.4); x += d[0] / r * f * 2.8; y += d[1] / r * f * 2.4; return [Math.max(-4.1, Math.min(4.1, x)), Math.max(.35, Math.min(L - .45, y)), z0]; };
 export const STREET = `
 const float WD=4.6;
 float house(float z,float s,out float id){float i=floor(z/3.7+s*.37);id=h1(i*3.17+s*41.);return 9.+7.*h1(i*1.9+s*17.)*h1(i*1.9+s*17.+2.);}
@@ -56,7 +56,7 @@ export default {
     return out;
   },
   cam: (p, s) => { const T = s.tall, l = level(p), x = T ? 0 : -.9; return eye(path([[-.2, [x, 12, -1, x, 2.5, 20]], [.10, [x, 2.9, 3.5, x, T ? 1.5 : 2.3, 20]], [.24, [x, 2.0, 7.5, x, T ? 1.7 : 2.4, 22]], [.44, [x - .3, 1.9, 12.5, x - .4, T ? 2.2 : 2.9, 29]], [.64, [x - 1.2, 1.7, 8.5, x - .2, T ? 2.0 : 2.6, 22]], [.84, [T ? -1.2 : -2.9, 2.1, 4.6, T ? .3 : -.1, T ? 2.3 : 2.9, 12]], [1.1, [T ? -1 : -2.3, .8, 2.0, T ? 0 : -.8, 7.0, 7]]], p), s, .035, T ? .85 : .95); },
-  look: (p) => ({ bloom: 1.0, echo: .12, expo: 1.12, warm: 0, vig: .38, wide: .7, trip: .06 }),
+  look: (p) => ({ bloom: 1.0, echo: .12, expo: 1.26, warm: 0, vig: .38, wide: .7, trip: .06 }),
   knobs: (p) => [level(p), S(0, .15, p) * (1 - .8 * S(.8, 1, p)), 0, 0],
   dust: { a: 70, n: 1, size: 1.5, gain: 1, firm: 1 },
   grain: {
@@ -94,8 +94,8 @@ vec3 fishy(Skin k,vec3 rd,float L,vec3 P){vec3 q=k.q;bool big=k.who==0;float fin
   vec2 ey=(q.xy-vec2(.892,-.060))*vec2(1.,1.);float r=length(ey);float in_=ss(.036,.030,r);b=mix(b,vec3(1.,.66,.22)*(.10+.75*n2(vec2(atan(ey.y,ey.x)*7.,r*190.)))*(big?.8:1.1),in_);b=mix(b,vec3(.002,.004,.008),ss(.0205,.0170,r));b+=vec3(1.)*ss(.0060,.0035,length(ey-vec2(.007,.009)))*1.4;b+=vec3(1.,.70,.34)*thr(abs(r-.036),.0025)*.45;return b;}
 vec4 below(vec3 ro,vec3 rd,vec2 uv,float L,vec4 o){vec2 cq=vec2(0);vec3 cw=vec3(0);float sun=exp(-dot(rd.xy-vec2(.06,.30),rd.xy-vec2(.06,.30))*5.);
   vec3 deep=mix(vec3(.0025,.010,.022),vec3(.010,.060,.092),smoothstep(-.35,.60,rd.y))+vec3(.40,.17,.055)*exp(-dot(rd.xy-vec2(.02,.10),rd.xy-vec2(.02,.10))*16.)*.42;vec3 P;float t=o.a;vec3 c=o.rgb*vec3(.20,.46,.62)*1.25;
-  if(rd.y<0.){float g=-ro.y/rd.y;if(g<t){P=ro+rd*g;t=g;float silt=fbm2(P.xz*.9),rp=n2(vec2(P.x*1.3+2.*n2(P.xz*.6),P.z*5.));c=mix(vec3(.006,.014,.020),vec3(.030,.046,.050),silt)*(.6+.7*rp);c+=vec3(.95,.55,.24)*thr(abs(fract(silt*7.)-.5),.035+.004*g)*.10;c=mix(c,vec3(.10,.16,.17),step(abs(P.x),.07)*step(.4,fract(P.z*.25))*smoothstep(.62,.35,silt)*.8);cq=P.xz*1.05;cw=vec3(.42,.95,1.)*exp(-L*.10)*.62;}}
-  P=ro+rd*min(t,60.);if(t<58.&&P.y>.02&&P.y<L){cq=vec2((abs(P.x)>4.4?P.z:P.x)*.80+P.y*.25,P.y*.80+P.z*.05);cw=vec3(.32,.85,1.)*exp(-(L-P.y)*.18)*.42;}
+  if(rd.y<0.){float g=-ro.y/rd.y;if(g<t){P=ro+rd*g;t=g;float silt=fbm2(P.xz*.9),rp=n2(vec2(P.x*1.3+2.*n2(P.xz*.6),P.z*5.));c=mix(vec3(.006,.014,.020),vec3(.030,.046,.050),silt)*(.6+.7*rp);c+=vec3(.95,.55,.24)*thr(abs(fract(silt*7.)-.5),.035+.004*g)*.10;c=mix(c,vec3(.10,.16,.17),step(abs(P.x),.07)*step(.4,fract(P.z*.25))*smoothstep(.62,.35,silt)*.8);cq=P.xz*1.05;cw=vec3(.42,.95,1.)*exp(-L*.10)*.90;}}
+  P=ro+rd*min(t,60.);if(t<58.&&P.y>.02&&P.y<L){cq=vec2((abs(P.x)>4.4?P.z:P.x)*.80+P.y*.25,P.y*.80+P.z*.05);cw=vec3(.32,.85,1.)*exp(-(L-P.y)*.18)*.70;}
   if(rd.y>0.){float g=(L-ro.y)/rd.y;if(g<t){P=ro+rd*g;t=g;vec2 q=P.xz;float far=exp(-g*.05),e=.05;
     // the underside of the water: the evening in a window overhead, and round it a mirror as black as the street
     float a=fbm2(q*vec2(1.5,1.1)+uT*.17),ax=fbm2((q+vec2(e,0.))*vec2(1.5,1.1)+uT*.17),az=fbm2((q+vec2(0.,e))*vec2(1.5,1.1)+uT*.17);vec2 n=vec2(ax-a,az-a)/e*.42;float w=smoothstep(.36,.80,rd.y+n.x*.55+n.y*.65);

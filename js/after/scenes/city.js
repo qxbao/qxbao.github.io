@@ -90,7 +90,7 @@ const KNOBS = {
 const city = (id, i) => ({
   id, load: hanoi, quiet: 1,
   cam(p, s) { let [ro, ta] = way(i + p); if (!i) { const e = S(0, .75, p), u = S(.62, 1.02, p); ro = mix3([4.6, 5.6, -19.5], [2.2, 3.7, -13], e); ta = mix3(mix3([-1.6, .4, 0], [-2.6, .1, 2], e), [-3.4, 5.4, 6], u); } if (i === 4) { const e = S(.10, .46, p); ro = mix3([-5.2, 1.05, -11], ro, e); ta = mix3([-2.0, 1.02, 4], ta, e); } const k = s.tall ? 1.34 : 1, x = s.tall ? 0 : i === 4 ? 0 : .07 + .20 * S(2.55, 3.1, i + p) * (1 - S(3.8, 4, i + p)); const d = ro.map((v, j) => v - ta[j]), side = [d[2], 0, -d[0]], l = Math.hypot(side[0], side[2]) || 1, off = Math.hypot(...d) * x; const sh = [side[0] / l * off, 0, side[2] / l * off], c = mix3(ta, ro, k), sw = s.t * .05; return { ro: [c[0] + sh[0] + s.mx * .35 + .12 * Math.sin(sw), c[1] + s.my * .25, c[2] + sh[2] + .12 * Math.cos(sw * 1.3)], ta: [ta[0] + sh[0], ta[1], ta[2] + sh[2]], f: 1.15, roll: .02 * Math.sin(s.t * .07) }; },
-  look: () => ({ bloom: 1.2, echo: .12, expo: 1.35, warm: 0, vig: .5 }),
+  look: () => ({ bloom: 1.2, echo: .12, expo: i === 4 ? 1.95 : 1.35, warm: 0, vig: .5 }),
   knobs: (p, s) => { grove.put(); const k = KNOBS[id](p, s); if (id === 'wood') s.clock = k[2]; return k; },
   dust: { a: 63, n: 1, size: 5.2, gain: .95, firm: 1 }, frag: FRAG,
 });
