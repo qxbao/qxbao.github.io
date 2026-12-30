@@ -181,7 +181,7 @@ function tick(now) {
   if (!document.hidden && (!still || !drawn || sy !== y || glideStep || busy)) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
-async function ahead(i) { if (reel) for (const j of [i, i + 1, i - 1]) if (scenes[j]) reel.load(scenes[j].id); if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1, i + 2]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
+async function ahead(i) { if (reel) for (const j of [i, i + 1, i - 1]) if (scenes[j]) reel.load(scenes[j].id); if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i + 2, i + 3, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
 
 /* ---------- pointer ---------- */
 const at = (e) => [clamp(e.clientX / vw), clamp(1 - e.clientY / vh)];

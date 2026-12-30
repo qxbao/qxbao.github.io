@@ -10,8 +10,8 @@ void main(){int k=int(aP.w+.5);lay(aP.xyz+vec3(0.,0.,k<16?uPull[k>>2][k&3]:0.),a
 const FOLK = `${HEAD}uniform highp sampler2D uFolk;uniform float uStep,uKeys;uniform vec3 uBuild;${PUT}
 void main(){int n=int(uKeys),i=gl_VertexID;float f=fract(uStep)*uKeys;int a=int(f)%n,b=(a+1)%n;f=fract(f);vec3 p=mix(texelFetch(uFolk,ivec2(i,a),0).xyz,texelFetch(uFolk,ivec2(i,b),0).xyz,f),q=normalize(mix(texelFetch(uFolk,ivec2(i,a+n),0).xyz,texelFetch(uFolk,ivec2(i,b+n),0).xyz,f)+1e-7);
   float h=-uBuild.y*smoothstep(1.38,1.50,p.y),l=-uBuild.z*smoothstep(.90,1.12,p.y);vec2 c=vec2(-.02,1.42);mat2 m=mat2(cos(h),sin(h),-sin(h),cos(h));p.xy=c+m*(p.xy-c);q.xy=m*q.xy;c=vec2(0.,.95);m=mat2(cos(l),sin(l),-sin(l),cos(l));if(p.y>.9){p.xy=c+m*(p.xy-c);q.xy=m*q.xy;}p.xz*=uBuild.x;lay(p,q,0.,1.);vL=texelFetch(uFolk,ivec2(i,0),0).xyz;}`;
-const SKIN = `${HEAD}in vec3 vN,vL,vW;in float vA;flat in float vK;layout(location=0) out vec4 a;layout(location=1) out vec4 b;
-void main(){vec3 n=normalize(vN);if(dot(n,vW)>0.&&!gl_FrontFacing)n=-n;a=vec4(n,length(vW));b=vec4(vL,vK+clamp(vA,0.,1.)*.9);}`;
+const SKIN = `${HEAD}in vec3 vN,vL,vW;in float vA;flat in float vK;uniform vec2 uDry;layout(location=0) out vec4 a;layout(location=1) out vec4 b;
+void main(){if(uDry.x*(vW.y+uDry.y)<0.)discard;vec3 n=normalize(vN);if(dot(n,vW)>0.&&!gl_FrontFacing)n=-n;a=vec4(n,length(vW));b=vec4(vL,vK+clamp(vA,0.,1.)*.9);}`;
 
 /* turned first on itself, then round, then up: the three angles the grains use too */
 const turned = ([y = 0, x = 0, z = 0] = []) => {
@@ -37,12 +37,12 @@ export function createSolids(gl, make) {
   }
   return {
     load,
-    // list: { of, at, big, turn: [round, up, lean], who, only: which parts, as bits, pull: how far each part is drawn out } and for people also { step, wide, nod, bow }
+    // list: { of, at, big, turn: [round, up, lean], who, only: which parts, as bits, pull: how far each part is drawn out, dry: 1 or -1, to keep only what is above the water, or under it } and for people also { step, wide, nod, bow }
     draw([W, H], list, L) {
       const t = sheets(W, H), zero = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.clearBufferfv(gl.COLOR, 0, zero); gl.clearBufferfv(gl.COLOR, 1, zero); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
       for (const o of list) {
         const e = have.get(o.of)?.x, p = o.of[0] === '@' ? folk : thing; if (!e || !p.ready()) continue;
-        if (p.use({ uCam: L.m, uRo: L.ro, uF: L.f, uRes: [W, H], uTurn: turned(o.turn), uAt: o.at, uBig: o.big ?? 1, uWho: o.who || 0, uOnly: o.only ?? -1, 'uPull[0]': o.pull || STILL, uFolk: e.at, uKeys: e.k, uStep: o.step || 0, uBuild: [o.wide ?? 1, o.nod || 0, o.bow || 0] })) { gl.bindVertexArray(e.vao); gl.drawElements(gl.TRIANGLES, e.n, gl.UNSIGNED_SHORT, 0); }
+        if (p.use({ uCam: L.m, uRo: L.ro, uF: L.f, uRes: [W, H], uTurn: turned(o.turn), uAt: o.at, uBig: o.big ?? 1, uWho: o.who || 0, uDry: [o.dry || 0, L.ro[1]], uOnly: o.only ?? -1, 'uPull[0]': o.pull || STILL, uFolk: e.at, uKeys: e.k, uStep: o.step || 0, uBuild: [o.wide ?? 1, o.nod || 0, o.bow || 0] })) { gl.bindVertexArray(e.vao); gl.drawElements(gl.TRIANGLES, e.n, gl.UNSIGNED_SHORT, 0); }
       }
       gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); return { uSkinA: t.a, uSkinB: t.b };
     },
