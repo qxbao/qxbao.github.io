@@ -4,7 +4,7 @@ import { points, S } from '../body.js';
 const none = new Float32Array(64);
 export default {
   id: 'build', quiet: 1, load: async (gl) => ({ uPts: await points(gl, 'ribosome.body', 128, 4, 1200) }),
-  cam(p, s) { const w = s.tall, a = .12 * Math.sin(s.t * .09) + s.mx * .20 - .5 * (1 - S(0, .22, p)), d = (w ? 20 : 16.6) + 7 * (1 - S(0, .22, p)) - 4.5 * S(.86, 1, p), x = w ? -.4 : -4.3; return { ro: [x + Math.sin(a) * d, .0 + s.my * .8, -Math.cos(a) * d], ta: [x + s.mx * .2, w ? -2.2 : -.7, 0], f: 1.1, roll: .02 * Math.sin(s.t * .08) }; },
+  cam(p, s) { const w = s.tall, a = .12 * Math.sin(s.t * .09) + s.mx * .20 - .5 * (1 - S(0, .22, p)), d = (w ? 20 : 16.6) + 7 * (1 - S(0, .22, p)) - 4.5 * S(.86, 1, p), x = w ? -.4 : -4.3; return { ro: [x + Math.sin(a) * d, .0 + s.my * .8, -Math.cos(a) * d], ta: [x + s.mx * .2, w ? -4.3 : -.7, 0], f: 1.1, roll: .02 * Math.sin(s.t * .08) }; },
   look: () => ({ bloom: .85, echo: .20, expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p, s) => { const g = s.maker; return g ? [g.n, g.come, g.out, g.slip] : [40, 0, 1, 0]; },
   more: (s) => ({ 'uSeq[0]': s.maker?.flags || none }),

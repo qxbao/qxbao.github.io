@@ -5,7 +5,7 @@ const MAX = 128, FULL = 76, R = Math.random, A = 0, B = 2;
 export function createHerd({ S, sound, on }) {
   const o = S.herd = { full: 0, food: new Float32Array(32), n: 0, a: 0, b: 0 }, data = new Float32Array(MAX * 8), food = []; let all = [], playing = false, round = 1, told = 0, done = false, age = 0;
   const born = (x, y, z, a, k) => ({ x, y, z, a, to: a, len: .55 + R() * .3, was: 0, turn: 0, wag: R() * 9, kind: k, eat: 0, age: R() * 20, full: 3 + R() * 4 });
-  const start = (n = 9) => { all = Array.from({ length: n * 2 }, (_, i) => born((R() - .5) * 11, (R() - .5) * 6.4, (R() - .5) * 2.4, R() * 6.28, i % 2 ? A : B)); }; start();
+  const start = (n = S.tall ? 11 : 10) => { all = Array.from({ length: n * 2 }, (_, i) => born((R() - .5) * (S.tall ? 5 : 11), S.tall ? .8 + (R() - .5) * 6 : (R() - .5) * 6.4, (R() - .5) * 2.4, R() * 6.28, i % 2 ? A : B)); }; start();
   // what a kind can smell: sugar and crumbs, or, for whoever can cut it, fibre
   const sweet = (x, y, k) => { let s = 0; for (const f of food) { const g = f.fibre ? (k === A ? f.w : f.crumb) : f.w; if (g <= 0) continue; const d = (f.x - x) ** 2 + (f.y - y) ** 2; s += g * (Math.exp(-d / 3) + .35 * Math.exp(-d / 26)); } return s; };
   return {
@@ -17,7 +17,7 @@ export function createHerd({ S, sound, on }) {
       for (const f of food) { f.a = f.b = 0; f.crumb = Math.max(0, f.crumb - dt * .10); }
       for (const b of [...all]) { const s = sweet(b.x, b.y, b.kind), up = s - b.was; b.was = s; b.age += dt; b.turn -= dt; b.kind === A ? a++ : b2++;
         if (b.turn <= 0 && R() < dt * (up > 1e-5 ? .35 : s > .5 ? 2.4 : 1.5)) { b.to = b.a + (R() < .5 ? -1 : 1) * (.7 + R() * 1.7); b.turn = .35; }
-        const out = Math.hypot(b.x / 7.5, b.y / 4.8); if (out > 1) b.to = Math.atan2(-b.y, -b.x) + (R() - .5); let d = b.to - b.a; d = Math.atan2(Math.sin(d), Math.cos(d)); b.a += d * Math.min(1, dt * 6); const v = b.turn > 0 ? .35 : 1.75 - .7 * Math.min(1, s); b.x += Math.cos(b.a) * v * dt; b.y += Math.sin(b.a) * v * dt; b.wag += dt * (b.turn > 0 ? 9 : 26);
+        const cy = S.tall ? .8 : 0, out = S.tall ? Math.hypot(b.x / 3, (b.y - cy) / 3.8) : Math.hypot(b.x / 7.5, b.y / 4.8); if (out > 1) b.to = Math.atan2(cy - b.y, -b.x) + (R() - .5); let d = b.to - b.a; d = Math.atan2(Math.sin(d), Math.cos(d)); b.a += d * Math.min(1, dt * 6); const v = b.turn > 0 ? .35 : 1.75 - .7 * Math.min(1, s); b.x += Math.cos(b.a) * v * dt; b.y += Math.sin(b.a) * v * dt; b.wag += dt * (b.turn > 0 ? 9 : 26);
         let got = 0; for (const f of food) { if ((f.x - b.x) ** 2 + (f.y - b.y) ** 2 < .9) { let g = 0; if (!f.fibre) g = b.kind === B ? .19 : .055; else if (b.kind === A) { g = .15; f.crumb = Math.min(1, f.crumb + dt * .8); } else g = .19 * Math.min(1, f.crumb * 1.6); if (g) { f.w -= dt * (f.fibre ? (b.kind === A ? .020 : 0) : .024); got += g; } } }
         b.len += got * dt; if (got) { b.eat = 1; b.full = Math.min(9, b.full + dt * got * 22); } else b.full -= dt * (playing ? .55 : 0); b.eat = Math.max(0, b.eat - dt);
         if (b.full <= 0) b.len -= dt * .16;

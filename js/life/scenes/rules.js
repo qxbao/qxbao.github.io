@@ -18,7 +18,7 @@ void main(){vec2 s=texture(uSheet,v).rg;vec4 g=uFeed[0],k=uFeed[1];
   frag: `
 uniform sampler2D uSheet;const vec2 HS=vec2(8.,5.);
 float hi(vec2 p){return textureLod(uSheet,p/HS*.5+.5,0.).g;}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.,0.,60.);vec2 P=(ro+rd*t).xy;P+=.02*(vec2(n2(P*7.),n2(P*7.+4.))-.5);vec2 b_=smoothstep(HS,HS-vec2(1.6,1.2),abs(P));float e_=b_.x*b_.y,v=hi(P),h=.03;vec2 g=vec2(hi(P+vec2(h,0))-hi(P-vec2(h,0)),hi(P+vec2(0,h))-hi(P-vec2(0,h)));float up=ss(.10,.30,v),ed=ss(.015,.12,length(g)),gr=n2(P*21.),g3=n2(P*58.);
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.,0.,60.);vec2 P=(ro+rd*t).xy;P+=.02*(vec2(n2(P*7.),n2(P*7.+4.))-.5);vec2 b_=smoothstep(HS,HS-vec2(1.6,1.2),abs(P));float e_=b_.x*b_.y*ss(1.12,.42,length(P/HS)),v=hi(P),h=.03;vec2 g=vec2(hi(P+vec2(h,0))-hi(P-vec2(h,0)),hi(P+vec2(0,h))-hi(P-vec2(0,h)));float up=ss(.10,.30,v),ed=ss(.015,.12,length(g)),gr=n2(P*21.),g3=n2(P*58.);
   vec3 A=mix(vec3(.02,.50,.74),vec3(1.,.44,.12),uK.x),B=mix(vec3(.24,.14,.80),vec3(.95,.10,.32),uK.x);float hue=n2(P*.42+uT*.012);vec3 k=mix(A,B,ss(.3,.7,hue));
   vec3 col=k*up*(.05+.26*gr*gr+.20*g3*g3)+mix(k,vec3(.5,1.,.95),.45)*ed*(.18+.55*gr)*(.55+.9*max(dot(normalize(g+1e-5),normalize(vec2(.5,.8))),0.));
   // a pore now and then along the crest

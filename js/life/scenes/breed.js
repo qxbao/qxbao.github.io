@@ -14,7 +14,7 @@ const vec2 HS=vec2(8.,5.);
 vec3 kin(float r){return r<.25?mix(vec3(.02,.62,.72),vec3(.10,.95,.46),r*4.):r<.5?mix(vec3(.10,.95,.46),vec3(.95,.86,.16),r*4.-1.):r<.75?mix(vec3(.95,.86,.16),vec3(1.,.42,.06),r*4.-2.):mix(vec3(1.,.42,.06),vec3(1.,.08,.22),r*4.-3.);}
 vec4 one(vec2 p){return textureLod(uPlate,p/HS*.5+.5,0.);}
 vec4 at(vec2 p){const float e=.045;return (one(p)*2.+one(p+vec2(e,e*.5))+one(p+vec2(-e*.5,e))+one(p-vec2(e,e*.5))+one(p-vec2(-e*.5,e)))/6.;}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.,0.,60.);vec2 P=(ro+rd*t).xy;vec2 w=P+.055*(vec2(n2(P*3.1),n2(P*3.1+9.))-.5)*2.+.022*(vec2(n2(P*11.),n2(P*11.+5.))-.5)*2.;vec2 b_=smoothstep(HS,HS-vec2(1.6,1.2),abs(P));float e_=b_.x*b_.y;
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.,0.,60.);vec2 P=(ro+rd*t).xy;vec2 w=P+.055*(vec2(n2(P*3.1),n2(P*3.1+9.))-.5)*2.+.022*(vec2(n2(P*11.),n2(P*11.+5.))-.5)*2.;vec2 b_=smoothstep(HS,HS-vec2(1.6,1.2),abs(P));float e_=b_.x*b_.y*ss(1.14,.50,length(P/HS));
   vec4 c=at(w);float d=ss(.18,.75,c.r);vec3 k=kin(c.g),col=k*d*d*.030;
   // at this size every one of them can be told apart: rods, lying the way their neighbours lie, some about to split
   float top=-1.;vec3 rod=vec3(0.);float in_=0.;vec2 g0=floor(P/.40);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 i=g0+vec2(x,y),h=vec2(h2(i+3.1),h2(i+47.7));vec2 o=(i+.5+(h-.5)*.55)*.40;vec4 s=one(o);float up=h2(i+91.3),big=ss(.16,.62,s.r);if(big<.05||up<top)continue;
@@ -23,7 +23,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.
     vec3 v=kk*(exp(-pow((e+.012)/.013,2.))*(.40+.50*ss(-.1,.1,q.y))*(.55+.75*h2(i+23.))+(.055+.14*(1.-z)*(1.-z)+.10*n2(q*55.+h*9.)*z)*ss(.0,-.02,e))+mix(kk,vec3(1.,.9,.7),.45)*dna*.16;rod=mix(rod,v,ss(.012,-.004,e))+v*ss(-.004,.012,e)*(1.-in_);if(e<0.)in_=1.;}
   col+=rod*(.55+.55*n2(P*.5+c.a*3.));
   // the drug
-  float dr=c.b*(.55+.75*n2(P*1.7+vec2(uT*.05,-uT*.03)));vec3 V=mix(vec3(.34,.16,1.),vec3(.85,.20,1.),uK.y);col+=V*dr*(.10+.10*pow(.5*n3(vec3(rot(.6)*P*1.9+w,uT*.12))+.5*n3(vec3(rot(1.9)*P*4.3-w*1.7,uT*.17+4.)),2.)*1.5);float front=length(vec2(at(P+vec2(.12,0)).b-at(P-vec2(.12,0)).b,at(P+vec2(0,.12)).b-at(P-vec2(0,.12)).b));col+=V*min(front,.8)*.40;
+  float dr=c.b*(.55+.75*n2(P*1.7+vec2(uT*.05,-uT*.03)));vec3 V=mix(vec3(.34,.16,1.),vec3(.85,.20,1.),uK.y);col+=V*dr*(.10+.10*pow(.5*n3(vec3(rot(.6)*P*1.9+w,uT*.12))+.5*n3(vec3(rot(1.9)*P*4.3-w*1.7,uT*.17+4.)),2.)*1.5);float front=length(vec2(at(P+vec2(.12,0)).b-at(P-vec2(.12,0)).b,at(P+vec2(0,.12)).b-at(P-vec2(0,.12)).b));float wisp=n3(vec3(rot(.8)*P*5.,uT*.25))*.6+n3(vec3(P*17.,uT*.4))*.4;col+=V*ss(.05,.9,front)*wisp*wisp*.62*(.5+.9*step(.80,h2(floor(P*90.))));
   col=col*e_+vec3(.02,.05,.10)*(1.-e_)*.4*n2(P*2.);return vec4(col,t);}
 `,
 };
