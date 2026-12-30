@@ -15,7 +15,7 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 g=more4(gid,5.);vec3 p;float A=uK.
     float i=floor(h.x*float(NS)),x0,l;spanAt(int(i),x0,l);float at=dies(i),u=(A-at)*22.,k=floor(g.w*3.);if(u<.25||u>2.4){lum=0.;return vec3(0.,-9.,0.);}u-=.25;vec2 b=ball(vec3(g.x,g.y,0.)).xy;float hi=5.+6.*g.z,v=u*(1.6-.5*u);p=vec3(x0+l*(.15+.7*g.y)+b.x*(1.+2.*u),max(hi*v*(.4+.6*g.x)*(1.-g.w*.5),.02),ZB+b.y*(1.+1.6*u));lum=(20.+.8+.8*g.z)*step(.03,p.y);return p;}
   // mist and sparks on the water
   p=vec3((h.x*2.-1.)*30.,.03+pow(h.y,3.)*3.,-6.+h.z*50.);p.x+=mod(uT*.5+g.x*9.,9.);lum=(g.y>.6?30.+(.3+1.4*pow(sat_(sin(uT*(1.+g.x*2.)+g.z*60.)),12.)):.10)*1.;if(g.y>.6)p.y=.03;return p;}`,
-    tone: `ink=tone>.5&&tone<1.5?1.7:0.;thin=1.;c=tone<.5?vec3(1.,.66,.48):tone<1.5?vec3(.10,.07,.12):tone<2.5?vec3(1.,.82,.70):vec3(1.,.62,.36);` }; },
+    tone: `ink=tone>.5&&tone<1.5?1.7:0.;thin=1.;c=tone<.5?vec3(1.,.66,.48):tone<1.5?vec3(.115,.060,.070):tone<2.5?vec3(1.,.82,.70):vec3(1.,.62,.36);` }; },
   get frag() { return FRAG; },
 };
 // nineteen spans; the long ones carry the humps, as on the real one. Which goes first is anybody's guess
