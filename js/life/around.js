@@ -32,9 +32,9 @@ export const ADRIFT = HEAD + each(3, 26, 22, `
     float kx=2.7,ky=-1.0;vec2 a=vec2(abs(e.x),e.y);float l1=seg2(a,vec2(.9,-3.8),vec2(kx,ky)),l2=seg2(a,vec2(kx,ky),vec2(4.3,-5.6));lum+=(thr(l1,W*.7)+thr(l2,W*.7))*.34;}
   o+=vec3(.58,.76,1.)*lum*fog*.34;`);
 // the folds of the passage the egg is travelling down, and the hair on them that moves it on
-export const FOLDS = `vec3 around(vec3 ro,vec3 rd,float px){vec3 o=vec3(0);for(int i=5;i>=0;i--){float f=float(i),z=1.5+2.2*f,t=(z-ro.z)/rd.z;vec3 P=ro+rd*t;float a=atan(P.y,P.x),r=length(P.xy*vec2(.80,1.)),n=n2(vec2(a*1.6+f*4.,f*7.+uT*.04))+.5*n2(vec2(a*4.2-f*3.,f+uT*.06)),R=4.7+.42*f+1.9*(n-.75)+.35*sin(a*(5.+f)+f*2.);float d=R-r;
+export const FOLDS = `vec3 around(vec3 ro,vec3 rd,float px){vec3 o=vec3(0);for(int i=5;i>=0;i--){float f=float(i),z=1.5+2.2*f,t=(z-ro.z)/rd.z;vec3 P=ro+rd*t;float a=atan(P.y,P.x),r=length(P.xy*vec2(.80,1.)),n=n2(vec2(cos(a),sin(a))*1.6+vec2(f*4.+9.,f*7.+9.+uT*.04))+.5*n2(vec2(cos(a),sin(a))*4.2+vec2(20.-f*3.,f+9.+uT*.06)),R=4.7+.42*f+1.9*(n-.75)+.35*sin(a*(5.+f)+f*2.);float d=R-r;
   float hair=0.;if(d>0.&&d<.55){float k=a*(46.+5.*f)+3.*sin(uT*2.2-a*7.+f)*d;hair=ss(.42,.05,abs(fract(k)-.5))*ss(.55,.12,d)*.5;}
-  float in_=ss(.03,-.03,d),deep=max(-d,0.);vec3 k=mix(vec3(.95,.22,.40),vec3(.30,.16,.80),f*.18+.25*sin(a*2.+f));float cel=n2(vec2(a*34.,r*3.+f*5.));vec3 wall=k*(.62*exp(-deep*5.)+.16*exp(-deep*.9)*(.4+1.2*cel)+.05*thr(abs(fract(a*18.+n)-.5)-.5,.12));
+  float in_=ss(.03,-.03,d),deep=max(-d,0.);vec3 k=mix(vec3(.95,.22,.40),vec3(.30,.16,.80),f*.18+.25*sin(a*2.+f));float cel=n2(vec2(cos(a),sin(a))*(20.+r*3.)+f*5.+90.);vec3 wall=k*(.62*exp(-deep*5.)+.16*exp(-deep*.9)*(.4+1.2*cel)+.05*thr(abs(fract(a*18.+n)-.5)-.5,.12));
   o=mix(o,wall*exp(-f*.24)*.62,in_)+mix(k,vec3(1.,.72,.62),.55)*(thr(d,.035)*.40+hair*.30)*exp(-f*.30);}return o;}`;
 // inside the chest: ribs behind, and the vessels that lead to it and away
 export const CHEST = `vec3 around(vec3 ro,vec3 rd,float px){vec3 o=vec3(0);for(int i=3;i>=0;i--){float f=float(i),z=2.5+2.6*f,t=(z-ro.z)/rd.z;vec3 P=ro+rd*t;vec2 q=P.xy;
