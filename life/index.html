@@ -140,12 +140,71 @@
     <h2 id="h-bottom" data-calm=".7" data-t="bottom.h">The bottom.</h2>
     <p data-calm=".85" data-t="bottom.p">One hydrogen atom. Six in ten of the atoms in you are these. There is nothing here to touch, only places where the electron is more likely to be found, and it is not alive.</p>
   </div></div>
-  <div class="turn rest" data-calm=".7">
-    <p data-t="rest.p">This is as far down as it goes. The way back up is still being built.</p>
-    <p class="opts"><button class="btn" type="button" id="up" data-t="rest.up">Back to the skin</button> <a class="lt" href="../#turn"><span class="tx" data-t="rest.home">Back to the questions</span></a></p>
+</section>
+
+<section class="scene" data-scene="self" data-size="0:2e-9,.3:5e-9,1:2e-8" aria-labelledby="h-self">
+  <div class="run long"><div class="ask">
+    <h2 id="h-self" data-calm=".7" data-t="self.h">Shaken, they find each other.</h2>
+    <p data-calm=".85" data-t="self.p">Each has one end that likes water and one that does not. Shake them and wait. No plan is needed for a skin to appear, and when it is torn it closes.</p>
+    <p class="opts"><button class="btn" type="button" id="self-b" data-t="self.b">Shake it all up</button></p>
+  </div></div>
+</section>
+
+<section class="scene" data-scene="herd" data-size="0:4e-7,.25:1e-6,.8:1.4e-6,1:3e-6" aria-labelledby="h-herd">
+  <div class="run act-run"><div class="act-stage game talks" id="herd" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-herd" data-t="herd.h">The neighbours.</h2>
+      <p data-t="herd.p">There are about as many bacteria on you and in you as there are cells of your own. Drop some sugar where you like. They will find it.</p>
+      <p class="opts"><button class="btn" type="button" data-t="herd.b">Feed them</button></p></div>
+    <div class="table"><h2 data-t="herd.end" data-calm=".7">Five times as many.</h2><p class="said" data-calm=".8" data-t="herd.end2">Not one of them knows it lives on somebody.</p><p class="opts"><button class="btn" type="button" data-t="herd.again">Feed them again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="herd" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="breed" data-size="0:6e-6,.25:1.2e-5,.8:3e-5,1:8e-5" aria-labelledby="h-breed">
+  <div class="run act-run"><div class="act-stage game talks" id="breed" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-breed" data-t="breed.h">A thousand generations.</h2>
+      <p data-t="breed.p">For bacteria that is two weeks at best speed. Pour the drug on them. Each pour is stronger than the last.</p>
+      <p class="opts"><button class="btn" type="button" data-t="breed.b">Pour</button></p></div>
+    <div class="table"><h2 data-t="breed.end" data-calm=".7">Nothing works any more.</h2><p class="said" data-calm=".8" data-t="breed.end2">You did not make them strong. You only took away everybody who was not.</p><p class="opts"><button class="btn" type="button" data-t="breed.again">Begin again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="breed" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="rules" data-size="0:2e-4,.3:8e-4,1:2e-3" aria-labelledby="h-rules">
+  <div class="run long"><div class="ask">
+    <h2 id="h-rules" data-calm=".7" data-t="rules.h">Two substances, and a finger that is nobody else’s.</h2>
+    <p data-calm=".85" data-t="rules.p">One spurs growth. The other holds it back, and spreads faster. That is all. It is roughly how the ridges on your fingertips were laid down before you were born. Touch it, and it will find another way round.</p>
+    <p class="opts forms"><button class="btn" type="button" data-form="print" aria-pressed="true" data-t="rules.print">Fingerprint</button> <button class="btn" type="button" data-form="spots" aria-pressed="false" data-t="rules.spots">Spots</button> <button class="btn" type="button" data-form="maze" aria-pressed="false" data-t="rules.maze">Maze</button></p>
+  </div></div>
+</section>
+
+<section class="scene" data-scene="mend" data-size="0:3e-3,.3:4e-3,1:8e-3" aria-labelledby="h-mend">
+  <div class="run act-run"><div class="act-stage game talks" id="mend" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-mend" data-t="mend.h">Nobody gave the order.</h2>
+      <p data-t="mend.p">The cells at the edge let go of their neighbours and crawl into the gap. Draw your hand along the cut and they will follow.</p>
+      <p class="opts"><button class="btn" type="button" data-t="mend.b">Call them</button></p></div>
+    <div class="table"><h2 data-t="mend.end" data-calm=".7">Closed.</h2><p class="said" data-calm=".8" data-t="mend.end2">They stopped because they touched somebody. That was the whole plan.</p><p class="opts"><button class="btn" type="button" data-t="mend.again">Open it again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="mend" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="hand" data-size="0:1.2e-2,.6:7e-2,1:1e-1" aria-labelledby="h-hand">
+  <div class="run long"><div class="ask">
+    <h2 id="h-hand" data-calm=".7" data-t="hand.h">It has healed.</h2>
+    <p data-calm=".85" data-t="hand.p">None of those you met will ever know that you were here.</p>
+  </div></div>
+  <div class="turn rest last" data-calm=".8">
+    <p class="mark-is" id="mark-is"></p>
+    <p class="mark-is" id="wrong-is" hidden></p>
+    <p data-t="rest.p">Put your hand on your chest. All of that is going on now.</p>
+    <p class="opts"><button class="btn" type="button" id="up" data-t="rest.up">Down again</button> <a class="lt" href="../#turn"><span class="tx" data-t="rest.home">Back to the questions</span></a></p>
   </div>
 </section>
 </main>
 <div class="scale" id="scale" aria-hidden="true"></div>
+<button class="born" id="born" type="button" hidden><span></span></button>
 </body>
 </html>

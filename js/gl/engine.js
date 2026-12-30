@@ -79,15 +79,16 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   const folk = (S) => { if (!S.folk) return {}; const x = S.folk.map((id) => body(person, id).x); if (x.some((y) => !y)) return null; return { uFolk0: x[0].at, uTri0: x[0].tri, uFolk1: x[1]?.at || x[0].at, uTri1: x[1]?.tri || x[0].tri, uKeys: [x[0].k, x[1]?.k || 1] }; };
 
   /* ---- scenes, built when they are close ---- */
-  const live = {}, cuts = {}, joint = (id) => { const k = CUT[id]; return k && (cuts[k] ||= make(QUAD, cut(k))); };
+  const live = {}, cuts = {}, same = new Map(), loads = new Map(), once = (m, k, f) => { if (!m.has(k)) m.set(k, f()); return m.get(k); },   // two scenes may be the same place seen twice
+     joint = (id) => { const k = CUT[id]; return k && (cuts[k] ||= make(QUAD, cut(k))); };
   function warm(id) {
     SCENES[id]?.relics?.forEach((r) => relics.load(r));
     if (live[id]) return live[id].done;
-    const S = SCENES[id], e = live[id] = { p: make(QUAD, HEAD + WORLD + S.frag), at: 0 };
+    const S = SCENES[id], e = live[id] = { p: once(same, S.frag, () => make(QUAD, HEAD + WORLD + S.frag)), at: 0 };
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
     const jobs = [wait];
     for (const id of S.folk || []) jobs.push(body(person, id).done);
-    if (S.load) jobs.push(S.load(gl).then((x) => { e.own = x; }));
+    if (S.load) jobs.push(once(loads, S.load, () => S.load(gl)).then((x) => { e.own = x; }));
     if (S.idol) jobs.push(idol.load());
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));

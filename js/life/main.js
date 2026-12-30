@@ -8,6 +8,7 @@ import copyS from './scenes/copy.js';
 import nerve from './scenes/nerve.js';
 import { createPain } from './pain.js';
 import { createScribe } from './scribe.js';
+import { createClimb } from './climb.js';
 import scratch, { SPAN, NEAR } from './scenes/scratch.js';
 import { flat, gap } from './print.js';
 import { GONE, BEAM } from './scenes/colour.js';
@@ -30,6 +31,12 @@ const EN = {
   'who.gate': 'Pore', 'gate.0': 'I don’t ask what you are. I ask how big.', 'who.scribe': 'The enzyme', 'copy.0': 'I copy. I don’t read.', 'copy.bad': 'Wrong. It has gone past now.', 'copy.half': 'Halfway.', 'copy.9': 'I have never seen what any of it is for.',
   'copy.e0': 'Not one mistake.', 'copy.e1': 'One mistake.', 'copy.en': '{n} mistakes.', 'copy.f0': 'It is usually like this. That is the strange part.', 'copy.f1': 'It is in there now, and it is going with you.', 'copy.fn': 'They are in there now, and they are going with you.',
   'who.fold': 'Protein', 'fold.0': 'No. No. No.', 'fold.1': 'This.', 'fold.bad': 'This. One link of me is the wrong one.',
+  'who.herd': 'Bacteria', 'herd.0': 'We are looking for something sweet.', 'herd.1': 'We are more than we were a moment ago.', 'herd.2': 'We don’t get old. We split.', 'herd.3': 'We are about as many as you are. You just take up more room.',
+  'who.breed': 'Bacteria', 'breed.0': 'There is plenty of room here.', 'breed.p1': 'It burns.', 'breed.p2': 'That one we don’t know yet.', 'breed.p3': 'Nearly all of us.', 'breed.p4': 'A few are enough.', 'breed.1': 'Those who are left have children too.', 'breed.2': 'You kill the weak. Thank you.', 'breed.3': 'None of us decided to be like this.', 'breed.4': 'What else have you got?', 'breed.5': 'Nothing left? We are staying, then.', 'breed.wait': 'Wait. There are too few of us.',
+  'who.mend': 'A skin cell', 'mend.0': 'I can’t feel anybody next to me. I will go and look.', 'mend.1': 'I can feel somebody over there.', 'mend.2': 'There you are. I’ll stop here.',
+  'born': 'Life starts here?', 'born.y': 'Marked. Move it here?', 'born.at': 'Marked: life starts here',
+  'mark.self': 'You put the start of life at {m}, where a skin closes by itself. Nothing in it eats yet, or grows, or has children.', 'mark.herd': 'You put the start of life at {m}, with the first thing that looks for food and splits in two. Many biologists would nod.', 'mark.breed': 'You put the start of life at {m}, where some die and those who come after are different for it.', 'mark.rules': 'You put the start of life at {m}, where patterns draw themselves. It moves, and there is nothing it needs.', 'mark.mend': 'You put the start of life at {m}, where cells look for each other. Each of them was alive already.', 'mark.none': 'You never marked where life starts. Nobody has yet found a place that everyone agrees on.',
+  'wrong.1': 'The letter you got wrong is still in there somewhere.', 'wrong.n': 'The {n} letters you got wrong are still in there somewhere.',
   'ui.pause': 'Pause motion', 'ui.sound': 'Sound', 'nogl': 'This machine can’t draw the pictures, so for now there are only words here.',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
@@ -38,20 +45,21 @@ function split(e) { e.replaceChildren(...e.textContent.split(' ').flatMap((w, i)
 async function setLang(lang) {
   words = lang === 'vi' ? { ...EN, ...(await import('./vi.js')).default } : EN; root.lang = lang; document.title = t('title');
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $$('[data-ta]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.ta))); $$('.ask h2').forEach(split);
-  $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt'); says.forEach((v) => v.retext()); copied(); ruler(); measure();
+  $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt'); says.forEach((v) => v.retext()); copied(); recall(); ruler(); measure();
 }
 $('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
 
 /* ---------- sizes, said the way a person would ---------- */
 const UNIT = [[1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
 function said(m) { const [u, n] = UNIT.find(([k]) => m >= k * .0999 * (k === 1e-2 ? 9.99 : k === 1e-9 ? .01 : 9.99)) || UNIT[3], v = m / u; const s = v >= 100 ? Math.round(v / 10) * 10 : v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, ''); return `${String(s).replace('.', root.lang === 'vi' ? ',' : '.')} ${n}`; }
+let chosen_ = null; const dot = document.createElement('i'); dot.className = 'life'; dot.hidden = true;
 const TOP = -1, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0, marks = [];
 function ruler() {
   const h = innerHeight, a = 96, b = h - 40; along = (m) => a + (Math.log10(m) - TOP) / (LOW - TOP) * (b - a);
   let s = ''; for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += `<line class="t T" x1="100%" x2="100%" y1="${y}" y2="${y}" transform="translate(-26 0)" style="--l:26px"/>`; }
   const W = scale.clientWidth || 92, line = (y, l, c) => `<line class="t ${c}" x1="${W - l}" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`; s = '';
   for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += line(y, 22, 'T') + `<text x="${W - 30}" y="${(y + 5).toFixed(1)}">${said(10 ** d)}</text>`; if (d > LOW) for (let k = 2; k < 10; k++) s += line(along(k * 10 ** (d - 1)), k === 5 ? 13 : 8, ''); }
-  scale.innerHTML = `<svg>${s}</svg>`; scale.append(needle, reading); marks = [...scale.querySelectorAll('text')].map((e) => [e, +e.getAttribute('y') - 5, 1]);
+  scale.innerHTML = `<svg>${s}</svg>`; scale.append(needle, reading, dot); if (chosen_) dot.style.top = `${along(chosen_.m)}px`; marks = [...scale.querySelectorAll('text')].map((e) => [e, +e.getAttribute('y') - 5, 1]);
 }
 
 /* ---------- where every scene begins and ends ---------- */
@@ -124,13 +132,18 @@ function brush(x, y, far) {
 
 /* ---------- the copying ---------- */
 const stageC = $('#copy'), pick = $('.pick'), letter = $('#letter'); let lost = null;
-const scribe = createScribe({ S, sound, on: { next: () => { letter.textContent = scribe.asks; letter.classList.remove('new'); void letter.offsetWidth; letter.classList.add('new'); }, done: (n) => { lost = n; copied(); setTimeout(() => { if (stageC.dataset.state === 'play') { stageC.dataset.state = 'told'; voice.copy.say('copy.9', 'scribe'); } }, 700); } } });
+const scribe = createScribe({ S, sound, on: { next: () => { letter.textContent = scribe.asks; letter.classList.remove('new'); void letter.offsetWidth; letter.classList.add('new'); }, done: (n) => { lost = n; copied(); recall(); setTimeout(() => { if (stageC.dataset.state === 'play') { stageC.dataset.state = 'told'; voice.copy.say('copy.9', 'scribe'); } }, 700); } } });
 function copied() { if (lost == null) return; const k = lost > 1 ? 'n' : lost; $('#copied').textContent = t(`copy.e${k}`).replace('{n}', lost); $('#copied2').textContent = t(`copy.f${k}`); }
 $$('#copy .btn').forEach((b) => { b.onclick = () => { stageC.dataset.state = 'play'; scribe.start(); letGo(); sound('choose'); voice.copy.say('copy.0', 'scribe'); wake(); }; });
 const take = (k) => { const w = scribe.wrong, l = scribe.left; scribe.pick(k); if (scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); else if (l !== scribe.left && scribe.left === 6) voice.copy.say('copy.half', 'scribe'); wake(); };
 $$('.four button').forEach((b) => { b.onclick = () => { if (!scribe.playing) return; fly(b); take(b.dataset.k); }; });
 // the chosen letter goes to its place on the strand
 function fly(b) { if (isStill()) return; const r = b.getBoundingClientRect(), g = document.createElement('span'), to = letter.getBoundingClientRect(); g.className = 'fly'; g.textContent = b.dataset.k; g.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; document.body.append(g); g.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${to.left + to.width / 2 - r.left - r.width / 2}px),calc(-50% + ${to.top + to.height * 1.0 - r.top - r.height / 2}px)) scale(1.5)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = () => g.remove(); } addEventListener('keydown', (e) => { const k = e.key.toUpperCase(); if (scribe.playing && here('copy') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[ATGC]$/.test(k)) { e.preventDefault(); take(k); } });
+/* ---------- the way up, and the mark on the ruler ---------- */
+const climb = createClimb({ S, sound, ray, wake: () => wake(), still: isStill, letGo: () => letGo(), say: (id, key, who) => voice[id].say(key, who) }), born = $('#born'); let size_ = 0;
+born.onclick = () => { chosen_ = { m: size_, id: scenes[current].id }; dot.hidden = false; dot.style.top = `${along(size_)}px`; sound('mark'); recall(); wake(); };
+function recall() { $('#mark-is').textContent = t(`mark.${chosen_?.id || 'none'}`).replace('{m}', chosen_ ? said(chosen_.m) : ''); const w = $('#wrong-is'); w.hidden = !lost; if (lost) w.textContent = t(lost > 1 ? 'wrong.n' : 'wrong.1').replace('{n}', lost); }
+function birth(id, ny, m) { const on = climb.has(id), k = !chosen_ ? 'born' : Math.abs(Math.log10(chosen_.m / m)) < .06 ? 'born.at' : 'born.y'; size_ = m; if (born.hidden === on) born.hidden = !on; if (!on) return; const s = born.firstChild; if (s.textContent !== t(k)) s.textContent = t(k); born.style.transform = `translate3d(0,${(ny + 12).toFixed(1)}px,0)`; }
 const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || !here('hunt')) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
 
 /* ---------- the passage between two sizes: the words are flown through, and the ruler counts down ---------- */
@@ -147,7 +160,7 @@ function pass(n, y, still) {
 
 /* ---------- one clock ---------- */
 const canvas = $('#world'), calm = new Float32Array(16), hush = new Float32Array(4), ptr = { x: 0, y: 0, lx: null, ly: null, down: false };
-let engine = null, tint, beat = 0, glideStep = null, last = 0, now_ = 0, sy = scrollY, vel = 0, current = null, joined = false, dead = false;
+let was_ = null, engine = null, tint, beat = 0, glideStep = null, last = 0, now_ = 0, sy = scrollY, vel = 0, current = null, joined = false, dead = false;
 const wake = () => { if (!beat) beat = requestAnimationFrame(tick); }, ask = (f) => { glideStep = f; wake(); };
 function tick(now) {
   beat = 0; const gap = now - last, dt = clamp(gap / 1000, .001, .05); last = now_ = now; const g = glideStep; glideStep = null; g?.(now);
@@ -159,6 +172,7 @@ function tick(now) {
   joined = !!b; const X = b ? ease(clamp(x)) : 0, me = scenes[i], pa = within(a, sy), pb = b ? within(b, sy) : 0, p = b === me ? pb : pa;
   pass(b ? scenes.indexOf(b) : i, y, still);
   const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); for (const m of marks) { const o = Math.abs(m[1] - ny) < 24 ? 0 : 1; if (o !== m[2]) { m[2] = o; m[0].style.opacity = o; } } /* one number at a time */ needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(innerWidth < 821 || S.tall ? ny - reading.offsetHeight / 2 : ny - 13).toFixed(1)}px,0)`;
+  birth(me.id, ny, size);
   if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
@@ -167,12 +181,13 @@ function tick(now) {
     chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && me.id !== 'hunt') { chase.rest(); stageB.dataset.state = 'wait'; } }
   if (a.id === 'nerve' || b?.id === 'nerve') { pain.step(still && !pain.playing ? 0 : dt); if (me.id !== 'nerve' && stageN.dataset.state === 'play') { pain.rest(); stageN.dataset.state = 'wait'; } }
   if (a.id === 'copy' || b?.id === 'copy') { const w = scribe.wrong; scribe.step(still && !scribe.playing ? 0 : dt); if (me.id === 'copy') { const { c, f, R, U } = lens(copyS, within(me, sy)), q = sub([0, 0, 0], c.ro), d3 = (a) => q[0] * a[0] + q[1] * a[1] + q[2] * a[2], z = d3(f), m = Math.min(vw, vh), s_ = pick.style; s_.setProperty('--x', `${(vw / 2 + d3(R) / z * c.f * m).toFixed(1)}px`); s_.setProperty('--y', `${(vh / 2 - d3(U) / z * c.f * m).toFixed(1)}px`); } if (scribe.playing && scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); letter.parentElement.style.setProperty('--left', scribe.time.toFixed(3)); if (me.id !== 'copy' && stageC.dataset.state === 'play') { scribe.rest(); stageC.dataset.state = 'wait'; } }
+  if ([a.id, b?.id, me.id].some((k) => climb.has(k) || k === 'bottom') || climb.has(was_)) { climb.step(dt, [a.id, b?.id], me.id, p, still); was_ = me.id; }
   for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1] === 'fold.1' && lost ? 'fold.bad' : l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
   let drawn = true; if (engine) { drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } }
-  if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || pain.playing || scribe.playing || pain.level > .01 || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
+  if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || pain.playing || scribe.playing || climb.busy || pain.level > .01 || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
 async function ahead(i) { if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
@@ -182,10 +197,10 @@ const letGo = glide(isStill, ask), at = (e) => [clamp(e.clientX / vw), clamp(1 -
 addEventListener('pointermove', (e) => {
   ptr.seen = true; const [x, y] = at(e); ptr.x = x * 2 - 1; ptr.y = y * 2 - 1;
   if (ptr.lx != null && e.pointerType !== 'touch' && !isStill()) { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, S.act + (Math.abs(dx) + Math.abs(dy)) * 9); if (engine && current !== 0 && Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(x, y, dx * 3, dy * 3); }
-  ptr.lx = e.clientX; ptr.ly = e.clientY; if (pain.playing && here('nerve')) brush(x, y, 36); if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
+  ptr.lx = e.clientX; ptr.ly = e.clientY; if (pain.playing && here('nerve')) brush(x, y, 36); climb.point(x, y, ptr.down, false); if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
 });
-addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (pain.playing && here('nerve')) { brushed = -1; brush(x, y, coarse ? 64 : 44); } if (current === 0 && within(scenes[0], sy) > NEAR[0] - .05 && within(scenes[0], sy) < NEAR[1] + .04) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = ptr.cut = false; last_ = cut.auto > 0 && cut.auto < 1 ? last_ : null; });
+addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); climb.point(x, y, true, true); if (pain.playing && here('nerve')) { brushed = -1; brush(x, y, coarse ? 64 : 44); } if (current === 0 && within(scenes[0], sy) > NEAR[0] - .05 && within(scenes[0], sy) < NEAR[1] + .04) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = ptr.cut = false; climb.lift(); last_ = cut.auto > 0 && cut.auto < 1 ? last_ : null; });
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
 $('#up').onclick = () => { letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
@@ -195,7 +210,7 @@ motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-
 
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn').forEach((b) => { b.hidden = true; }); wake(); }
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn,#herd .btn,#breed .btn,#mend .btn,#self-b,.forms .btn').forEach((b) => { b.hidden = true; }); wake(); }
 async function world() {
   const { createEngine } = await import('./world.js'); engine = createEngine(canvas, { wake }); if (!engine) return plain();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
@@ -207,4 +222,4 @@ const pieces = [document.fonts.load('400 80px Head', 'Life').catch(() => {}), wo
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load')?.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
 Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1400); });
 window.__up = true; new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure);
-if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, S, chase, pain, scribe, brush, scenes, within, cut };
+if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, get engine() { return engine; }, S, chase, pain, scribe, brush, climb, scenes, within, cut };

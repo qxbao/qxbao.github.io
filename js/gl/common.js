@@ -4,7 +4,7 @@ export const HEAD = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 // written out, because the built-in one is undefined when its edges run downward
 float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
-vec3 sst(vec3 a,vec3 b,vec3 x){vec3 t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+vec3 sst(vec3 a,vec3 b,vec3 x){vec3 t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}vec2 sst(vec2 a,vec2 b,vec2 x){vec2 t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 #define smoothstep sst
 `;
 export const QUAD = `#version 300 es

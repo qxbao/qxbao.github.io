@@ -1,0 +1,61 @@
+// The way back up: five sizes where something can be done, one place each. What the visitor does to a scene is worked out here; what it looks like is in js/life/scenes/.
+import { LIPIDS } from './scenes/self.js';
+import selfS from './scenes/self.js';
+import herdS from './scenes/herd.js';
+import breedS from './scenes/breed.js';
+import rulesS, { FORMS } from './scenes/rules.js';
+import mendS from './scenes/mend.js';
+import { createHerd } from './herd.js';
+import { createBreed } from './breed.js';
+import { BOX } from './film.js';
+export function createClimb({ S, sound, say, ray, wake, still, letGo }) {
+  const $ = (s) => document.querySelector(s), stage = { herd: $('#herd'), breed: $('#breed'), mend: $('#mend') }, scene = { self: selfS, herd: herdS, breed: breedS, rules: rulesS, mend: mendS }, set = (id, v) => { stage[id].dataset.state = v; }, state = (id) => stage[id]?.dataset.state;
+  let me = '', p = 0, busy = 0, hand = null, held = false; const ready = new Set();
+  // where on the ground of the scene the hand is
+  const on = (x, y) => { const [{ ro: o }, d] = ray(scene[me], x, y, p), t = -o[2] / d[2]; return [o[0] + d[0] * t, o[1] + d[1] * t]; };
+  const told = (id, key, who, ms = 1500) => { say(id, key, who); setTimeout(() => { if (state(id) !== 'wait') set(id, 'told'); }, ms); };
+  const click = (sel, f) => document.querySelectorAll(sel).forEach((b) => { b.onclick = () => { letGo(); f(b); wake(); }; });
+
+  /* membrane */
+  let film = null; const F = S.film = { stir: 0 };
+  function run(yes) { if (!film && yes) { try { film = new Worker(new URL('./film-run.js', import.meta.url), { type: 'module' }); film.onmessage = ({ data }) => LIPIDS.put(data); } catch (e) { console.warn(e); film = { postMessage() {} }; } } film?.postMessage({ on: yes }); }
+  click('#self-b', () => { film?.postMessage({ scatter: true }); F.stir = 1; busy = 20; sound('scatter'); });
+
+  /* neighbours */
+  const herd = createHerd({ S, sound, on: { more: (n) => say('herd', `herd.${n}`, 'herd'), done: () => told('herd', 'herd.3', 'herd') } });
+  click('#herd .btn', () => { set('herd', 'play'); herd.start(); sound('choose'); say('herd', 'herd.0', 'herd'); if (still()) { herd.drop(0, .5); herd.drop(2, -.5); } });
+
+  /* a thousand generations */
+  const breed = createBreed({ S, sound, on: { pour: (n) => { if (n < 5) say('breed', `breed.p${n}`, 'breed'); }, back: (n) => say('breed', `breed.${n}`, 'breed'), done: () => told('breed', 'breed.5', 'breed', 900) } });
+  click('#breed .btn', () => { set('breed', 'play'); breed.start(); sound('choose'); say('breed', 'breed.0', 'breed'); });
+
+  /* two rules */
+  const U = S.rules = { hue: 0, feed: new Float32Array(32), form: 'print', now: 0 }; let fresh = 1; const forms = [...document.querySelectorAll('[data-form]')];
+  const form = (k) => { U.form = k; U.want = FORMS[k]; fresh = 2; busy = 12; forms.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.form === k))); }; form('print'); busy = 0;
+  click('[data-form]', (b) => { form(b.dataset.form); sound('choose'); });
+
+  /* the edges of the cut */
+  const M = S.mend = { gap: new Float32Array(64), at: null, done: 0 }; let sewn = 0, crept = 0, halfway = false; const open_ = () => { for (let i = 0; i < 64; i++) M.gap[i] = 1; M.done = 0; halfway = false; }; open_();
+  click('#mend .btn', () => { set('mend', 'play'); open_(); sound('choose'); say('mend', 'mend.0', 'mend'); if (still()) sewn = 1; });
+  function mend(dt) { const g = M.gap, play = state('mend') === 'play'; M.at = play && hand ? hand : null; if (sewn) { sewn = Math.min(64, sewn + dt * 30); for (let i = 0; i < sewn; i++) g[i] = Math.max(0, g[i] - dt * 1.5); }
+    if (play && hand && Math.abs(hand[1]) < 1.8) { const u = (hand[0] / 9 + .5) * 63; for (let i = 0; i < 64; i++) g[i] = Math.max(0, g[i] - dt * .95 * Math.exp(-((i - u) ** 2) / 26)); crept += dt; if (crept > .16) { crept = 0; sound('crawl'); } }
+    // whoever is being pulled along drags the neighbours too
+    for (let k = 0; k < 2; k++) for (let i = 1; i < 63; i++) g[i] += ((g[i - 1] + g[i + 1]) / 2 - g[i]) * Math.min(.4, dt * (play || M.done ? 2.2 : 0)); let sum = 0, n = 0; for (let i = 9; i < 55; i++) { sum += g[i]; n++; } sum /= n;
+    if (play && !halfway && sum < .5) { halfway = true; say('mend', 'mend.1', 'mend'); } if (play && sum < .20 && !M.done) { M.done = .01; sewn = 0; sound('close'); told('mend', 'mend.2', 'mend'); } if (M.done) { for (let i = 0; i < 64; i++) g[i] = Math.max(0, g[i] - dt * .3); M.done = Math.min(1, M.done + dt * 1.6); } }
+
+  return {
+    has: (id) => id in scene, get busy() { return busy > 0 || herd.playing || breed.playing || state('mend') === 'play' || (M.done > 0 && M.done < 1); }, herd, breed, M, form,
+    step(dt, ids, now, q, quiet) { if (me !== now) { for (const id in stage) if (id !== now && state(id) === 'play') { set(id, 'wait'); if (id === 'herd') herd.rest(); if (id === 'breed') breed.rest(); } if (now === 'rules' || now === 'self' || now === 'bottom') busy = Math.max(busy, 9); hand = null; } me = now; p = q; busy = Math.max(0, busy - dt); const go = !quiet || busy > 0;
+      run((ids.includes('self') || now === 'bottom') && go && !document.hidden); F.stir = Math.max(0, F.stir - dt * .5);
+      // with motion switched off there is still something to see
+      if (quiet) { if (ids.includes('herd') && !ready.has('herd')) { ready.add('herd'); for (let i = 0; i < 40; i++) herd.step(.03); } if (ids.includes('breed') && !ready.has('breed')) { ready.add('breed'); for (let i = 0; i < 70; i++) breed.step(.05); } }
+      if (ids.includes('herd')) herd.step(quiet && !herd.playing ? 0 : dt); if (ids.includes('breed')) breed.step(quiet && !breed.playing ? 0 : dt); if (ids.includes('mend')) mend(dt);
+      if (ids.includes('rules')) { const f = U.feed; f[4] += (U.want[0] - f[4]) * (f[4] ? 1 : 1); f[5] = U.want[1]; f[6] = fresh > 0 ? 1 : 0; f[7] = (U.form.length * 7.3) % 50; if (fresh > 0) fresh--; U.hue += ((U.form === 'spots' ? 1 : U.form === 'maze' ? .45 : 0) - U.hue) * Math.min(1, dt * 1.5); U.now = quiet && busy > 0; if (!(hand && held)) f[3] = 0; } },
+    point(x, y, down, first) { held = down; if (!(me in scene)) return; hand = on(x, y); const [a, b] = hand;
+      if (me === 'self') film?.postMessage({ push: Math.abs(a) < BOX[0] / 2 && Math.abs(b) < BOX[1] / 2 ? [a + BOX[0] / 2, b + BOX[1] / 2, 1.2] : null });
+      if (me === 'herd' && first && state('herd') === 'play') herd.drop(Math.max(-7, Math.min(7, a)), Math.max(-4.4, Math.min(4.4, b)));
+      if (me === 'breed' && first && state('breed') === 'play' && !breed.pour(a, b) && breed.playing) say('breed', 'breed.wait', 'breed');
+      if (me === 'rules' && down) { S.rules.feed.set([a / 16 + .5, b / 10 + .5, .03, 1], 0); busy = Math.max(busy, 6); } wake(); },
+    lift() { held = false; if (me === 'mend' && matchMedia('(pointer: coarse)').matches) hand = null; if (me === 'self') film?.postMessage({ push: null }); },
+  };
+}
