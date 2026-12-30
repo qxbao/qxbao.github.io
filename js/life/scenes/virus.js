@@ -1,17 +1,19 @@
 // Dust, until it touches the right wall. The body is a phage put together from its measured parts, in both of its postures: before, and after it has fired (img/b/phage.body).
 // The six long legs and the thread inside have never been measured whole, so those are drawn. js/life/landing.js carries it.
 import { points, S } from '../body.js';
+import { round, ADRIFT, seg2 } from '../around.js';
 const none = new Float32Array(40);
 export default {
   id: 'virus', quiet: 1, load: async (gl) => ({ uPts: await points(gl, 'phage.body', 256, 4, 2400) }),
-  cam(p, s) { const w = s.tall, d = (w ? 52 : 38) - 13 * (1 - S(0, .2, p)) + 9 * S(.86, 1, p), x = w ? 0 : -10, a = .16 * Math.sin(s.t * .06) + s.mx * .14; return { ro: [x + Math.sin(a) * d, 10 + s.my * 2, -Math.cos(a) * d], ta: [x, w ? 4.5 : 8.6, 0], f: 1.1, roll: .02 * Math.sin(s.t * .09) }; },
+  cam(p, s) { const w = s.tall; return round(p, s, [[0.05, 0.7, -1.0, 12], [.29, 0.44, -0.7, 6], [.45, 1, 0, 1], [.62, 1, 0, 1], [.80, 0.5, 0.75, -4]], { d: w ? 52 : 36, x: w ? 0 : -10, y: w ? 4.5 : 8.6, f: 1.1, sway: .12, roll: .02 * Math.sin(s.t * .09) }); },
   look: () => ({ bloom: .95, echo: .24, expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p, s) => { const v = s.virus; return v ? [v.pour, v.burst, v.hit, 0] : [0, 0, 0, 0]; },
   more: (s) => ({ 'uFire[0]': s.virus?.pose || none }),
   dust: { a: 58, n: 1, size: 4.6, gain: 1.25, firm: 1 },
   frag: `
 uniform vec4 uFire[10];
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 q=uv*1.4;float a=n2(q*1.1+uT*.015),b=n2(q*2.9+a*2.-uT*.03);vec3 col=vec3(.55,.70,.92)*a*b*b*.05;
+${seg2}${ADRIFT}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 q=uv*1.4;float a=n2(q*1.1+uT*.015),b=n2(q*2.9+a*2.-uT*.03);vec3 col=vec3(.55,.70,.92)*a*b*b*.04+around(ro,rd,1./min(uRes.x,uRes.y))*(1.-.5*uK.y)*1.7;
   float t=(-.4-ro.y)/min(rd.y,-1e-3);vec3 P=ro+rd*t;float under=smoothstep(.02,-.10,rd.y+.12);col+=vec3(.24,.44,.72)*under*(.030+.05*uK.y)*(.5+n2(P.xz*.12+uT*.03));
   vec3 g=(vec3(0.,-1.6,0.)-ro)*uCam;vec2 c=g.xy/max(g.z,.1)*uF;float r=length((uv-c)*vec2(.55,1.));col+=vec3(.6,.82,1.)*(exp(-r*r*40.)*.16*uK.z+exp(-r*5.)*.10*uK.x*(1.-uK.x)*4.*.5);
   // the wall, cut across: two skins, each of two rows of round heads, and the net that is stretched between them

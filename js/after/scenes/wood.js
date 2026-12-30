@@ -2,7 +2,7 @@
 import { clouds, eye, path, S, tell, AIR } from '../kit.js';
 export default {
   id: 'wood', load: clouds('banyan'), quiet: 1,
-  cam: (p, s) => { const T = s.tall, x = T ? .3 : -3.1, k = s.wood?.on || 0; const c = path([[-.2, [x - 1.5, 1.2, -9, x, 4.6, 0]], [.07, [x + 7.6, 1.3, -4.4, x + 4.2, 6.4, 0]], [.27, [x + 1.0, 4.6, -7.4, x + 2.0, 5.6, 0]], [.46, [x + 6.5, 3.4, -9.2, x, 5.3, 0]], [.8, [x + 6.5, 3.6, -11, x, 5.9, 0]], [1.1, [x + 5, 9.5, -15, x, 8.6, 0]]], p); if (T) { c[2] *= 1.25; c[1] -= 1.2; c[4] -= 1.6; } c[2] -= 1.6 * k; return eye(c, s, .05); },
+  cam: (p, s) => { const T = s.tall, x = T ? .3 : -3.1, k = s.wood?.on || 0; const c = path([[-.2, [x - 1.5, 1.2, -9, x, 4.6, 0]], [.24, [x + 7.6, 1.3, -4.4, x + 4.2, 6.4, 0]], [.36, [x + 1.0, 4.6, -7.4, x + 2.0, 5.6, 0]], [.50, [x + 6.5, 3.4, -9.2, x, 5.3, 0]], [.8, [x + 6.5, 3.6, -11, x, 5.9, 0]], [1.1, [x + 5, 9.5, -15, x, 8.6, 0]]], p); if (T) { c[2] *= 1.25; c[1] -= 1.2; c[4] -= 1.6; } c[2] -= 1.6 * k; return eye(c, s, .05); },
   look: () => ({ bloom: .95, echo: .12, expo: 1.0, warm: .1, vig: .40, wide: .6, trip: .07 }),
   knobs: (p, s) => [s.wood?.k ?? 0, s.wood?.on || 0, S(.72, 1, p), 0],
   more: tell('wood'),

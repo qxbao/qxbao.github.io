@@ -21,7 +21,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float a=n2(uv*2.+uT*.2),b=n2(uv*5.-uT*.3+a*2
   for(int i=0;i<${N};i++){vec4 O=uMol[i*3];if(O.w<=.001)continue;vec3 h=uMol[i*3+1].xyz,g=uMol[i*3+2].xyz;float t=dot(O.xyz-ro,rd);float o_=off_(O.xyz,ro,rd,1.02);if(o_>2.2)continue;float x=off_(h,ro,rd,.66),y=off_(g,ro,rd,.66),d=smin_(smin_(o_,x,.34),y,.34),fog=exp(-max(t-2.6,0.)*.17)*O.w,w=.012+.0035*t+.05*ss(4.,2.,t);
     float in_=ss(w,-w,d);col*=1.-.62*in_*O.w;                                       // the nearer ones stand in front
     float core=exp(-pow(max(o_+1.02,0.),2.)*3.2),gr=n3((rd*t+ro-O.xyz)*5.+float(i)*3.7);float s=.5+.5*dot(normalize((rd*t+ro-O.xyz)*uCam+1e-4),vec3(-.5,.75,0.));
-    col+=(vec3(.92,.97,1.)*(thr(d,w*.8)*(.30+.75*s)+core*(.10+.20*gr))+vec3(.42,.58,.85)*in_*(.035+.16*gr*gr+.20*ss(-.55,0.,d)*s)+vec3(.7,.84,1.)*exp(-max(d,0.)*9.)*.03)*fog;}
+    {vec3 a_=(O.xyz-ro)*uCam,b_=(h-ro)*uCam,c_=(g-ro)*uCam;if(a_.z>.8&&b_.z>.5&&c_.z>.5){vec2 a2=a_.xy/a_.z*uF-uv,b2=b_.xy/b_.z*uF-uv,c2=c_.xy/c_.z*uF-uv;for(int j=0;j<2;j++){vec2 e=j==0?b2:c2,m=e-a2;float l=length(a2+m*clamp(-dot(a2,m)/max(dot(m,m),1e-6),0.,1.));col+=vec3(.80,.90,1.)*thr(l*t,.016)*.40*fog;col+=vec3(.9,.95,1.)*thr(length(e)*t,.07)*.55*fog;}col+=vec3(1.)*(thr(length(a2)*t,.12)*.9+thr(abs(length(a2)*t-.30),.012)*.25)*fog;}}
+    col+=(vec3(.92,.97,1.)*(thr(d,w*.8)*(.30+.75*s)+core*(.10+.20*gr))+vec3(.42,.58,.85)*in_*(.020+.05*gr*gr+.20*ss(-.55,0.,d)*s)+vec3(.7,.84,1.)*exp(-max(d,0.)*9.)*.03)*fog;}
   col*=1.+.07*(h2(gl_FragCoord.xy+fract(uT)*91.)-.5);return vec4(col,60.);}
 `,
 };

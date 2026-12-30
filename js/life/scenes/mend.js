@@ -1,9 +1,11 @@
 // The scratch from below, a few days on. Cells at its edges have let go of their neighbours and crawl into the gap, and stop when they touch somebody. How wide it still is, place by place, is in uGap (js/life/climb.js).
 import { S } from '../body.js';
+import { stroll } from '../around.js';
 const open_ = new Float32Array(64).fill(1);
 export default {
   id: 'mend', quiet: 1,
-  cam(p, s) { const d = (s.tall ? 9.2 : 7.0) + 3 * (1 - S(0, .2, p)) + 5 * S(.86, 1, p), x = s.tall ? 0 : -.35; return { ro: [x + s.mx * .5, -2.6 + s.my * .4, -d], ta: [x, s.tall ? -1.5 : -.55, 0], f: 1.0, roll: -.30 + .02 * Math.sin(s.t * .09) }; },
+  cam(p, s) { return stroll(this.from(p, s), p, [[0.05, 1, 0, 0], [.29, 0.45, 2.0, 0.3], [.45, 1, 0, 0], [.63, 1, 0, 0], [.80, 1.0, -2.4, -1.6]]); },
+  from(p, s) { const d = (s.tall ? 9.2 : 7.0) + 3 * (1 - S(0, .2, p)) + 5 * S(.86, 1, p), x = s.tall ? 0 : -.35; return { ro: [x + s.mx * .5, -2.6 + s.my * .4, -d], ta: [x, s.tall ? -1.5 : -.55, 0], f: 1.0, roll: -.30 + .02 * Math.sin(s.t * .09) }; },
   look: (p, s) => ({ bloom: 1.15, echo: .18, expo: 1.08, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.mend?.done || 0, s.mend?.at?.[0] ?? 99, s.mend?.at?.[1] ?? 99, 0],
   more: (s) => ({ 'uGap[0]': s.mend?.gap || open_ }),

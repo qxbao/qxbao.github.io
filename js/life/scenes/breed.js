@@ -1,9 +1,11 @@
 // A film of bacteria and a drug. The drug kills every one it can, so the only ones left to have children are those it cannot. js/life/breed.js keeps the book: who lives where, and how much each can take.
 import { slate, S } from '../body.js';
+import { stroll } from '../around.js';
 export const GW = 256, GH = 160, PLATE = slate(GW, GH, true), SIZE = [16, 10];
 export default {
   id: 'breed', load: async (gl) => ({ uPlate: PLATE.make(gl) }),
-  cam(p, s) { if (s.tall) { const d = 6.6 + 3 * (1 - S(0, .2, p)) - 1.6 * S(.86, 1, p); return { ro: [-2.2 + s.my * .4, s.mx * .5, -d], ta: [-.6, s.mx * .1, 0], f: 1.0, roll: -1.5708 + .02 * Math.sin(s.t * .1) }; }
+  cam(p, s) { return stroll(this.from(p, s), p, [[0.05, 1, 0, 0], [.29, 0.42, 2.4, -0.6], [.45, 1, 0, 0], [.63, 1, 0, 0], [.80, 0.62, -2.2, -1.6]]); },
+  from(p, s) { if (s.tall) { const d = 6.6 + 3 * (1 - S(0, .2, p)) - 1.6 * S(.86, 1, p); return { ro: [-2.2 + s.my * .4, s.mx * .5, -d], ta: [-.6, s.mx * .1, 0], f: 1.0, roll: -1.5708 + .02 * Math.sin(s.t * .1) }; }
     const d = (s.tall ? 9.6 : 7.4) + 4 * (1 - S(0, .2, p)) - 2 * S(.86, 1, p), x = s.tall ? 0 : -1.3; return { ro: [x + s.mx * .5, -3.4 + s.my * .4, -d], ta: [x + s.mx * .1, s.tall ? -1.3 : -.3, 0], f: 1.0, roll: .02 * Math.sin(s.t * .1) }; },
   look: () => ({ bloom: 1.05, echo: .16, expo: 1.06, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.breed?.pour || 0, s.breed?.dose || 0, 0, 0],

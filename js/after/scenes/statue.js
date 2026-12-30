@@ -5,7 +5,7 @@ export default {
   id: 'statue', bodies: ['bust', '@walk'], quiet: 1,
   // it doesn't move; the ones at its feet do, a little
   solid(p, s) { const T = s.tall, k = T ? .62 : 1; return [{ of: 'bust', at: [T ? 0 : 1.4, 7.9, 2.5], big: 8.8, turn: [-.42 + .05 * Math.sin(s.t * .07), -.03] }, ...L_.map(([x, z, w, y], i) => ({ of: '@walk', who: 1 + i, at: [x * k + (T ? 0 : .8), .15, z], big: 1.02 + .1 * Math.sin(w * 9), turn: [-Math.PI / 2 + .5 * (y - 1.5)], step: .02 + .012 * Math.sin(s.t * .8 + i), nod: -.55, bow: -.10 }))]; },
-  cam(p, s) { const T = s.tall, x = T ? 0 : -4.6, c = path([[-.2, [x - 3, 1.4, -40, x, 9, 0]], [.07, T ? [2.5, 1.0, -11, 0, 7.5, 0] : [5.5, 1.0, -10.5, -.5, 8.0, 0]], [.27, [x + 6, 3.4, -17, x * .7, T ? 5.5 : 8.0, 0]], [.46, [x - 1.5, 1.5, -20.5, x, T ? 4.2 : 8.0, 0]], [.72, [x + 1.5, 1.6, -18, x, T ? 4.0 : 8.2, 0]], [1.1, [x * 1.8, 1.3, -36, x * 1.7, 9, 0]]], p); return eye(c, s, .07, T ? .82 : .98); },
+  cam(p, s) { const T = s.tall, x = T ? 0 : -4.6, c = path([[-.2, [x - 3, 1.4, -40, x, 9, 0]], [.16, T ? [2.5, 1.0, -11, 0, 7.5, 0] : [5.5, 1.0, -10.5, -.5, 8.0, 0]], [.32, [x + 6, 3.4, -17, x * .7, T ? 5.5 : 8.0, 0]], [.46, [x - 1.5, 1.5, -20.5, x, T ? 4.2 : 8.0, 0]], [.72, [x + 1.5, 1.6, -18, x, T ? 4.0 : 8.2, 0]], [1.1, [x * 1.8, 1.3, -36, x * 1.7, 9, 0]]], p); return eye(c, s, .07, T ? .82 : .98); },
   look: (p, s) => ({ bloom: .8, echo: .12, expo: 1.05, warm: 0, vig: .42, wide: .5, trip: .10 }),
   knobs: (p, s) => [s.statue?.k || 0, S(0, 1, s.statue?.on || 0), 0, 0], more: tell('statue'),
   dust: { a: 79, n: 1, size: 1.5, gain: 7, firm: 1 },

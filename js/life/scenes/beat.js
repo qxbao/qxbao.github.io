@@ -1,6 +1,7 @@
 // A heart, scanned from a real one (img/b/heart.body, the same as on the first page), about as long as it was in the third month before birth. Every patch of it keeps its own time until it can feel the one beside it (js/life/beat.js).
 import { bones } from '../../gl/body.js';
 import { slate, S } from '../body.js';
+import { round, CHEST } from '../around.js';
 export const NODES = 192, PATCH = slate(NODES, 1), HEART = { at: null, near: null };
 const W = 512, G = 65536, H = G / W;
 async function lay(gl) {
@@ -16,12 +17,13 @@ async function lay(gl) {
 export const SIZE = 6.4, turn = (s) => .25 + .30 * Math.sin(s.t * .11);
 export default {
   id: 'beat', load: async (gl) => ({ uPts: await lay(gl), uDna: PATCH.make(gl) }),
-  cam(p, s) { const w = s.tall, d = (w ? 9.4 : 8.8) - 3.4 * (1 - S(0, .2, p)) + 4 * S(.86, 1, p), x = w ? 0 : -2.85; return { ro: [x + s.mx * .6, .2 + s.my * .5, -d], ta: [x + s.mx * .1, w ? -2.3 : -.1, 0], f: 1.05, roll: 0 }; },
+  cam(p, s) { const w = s.tall; return round(p, s, [[0.05, 0.9, -1.0, 2], [.29, 0.5, -0.85, 1.3], [.45, 1, 0, -0.3], [.63, 1, 0, -0.3], [.80, 0.52, 0.95, 0.8]], { d: w ? 9.4 : 8.6, x: w ? 0 : -2.85, y: w ? -2.3 : -.1, sway: 0 }); },
   look: (p, s) => ({ bloom: 1.0 + .35 * (s.beat?.pump || 0), echo: .18, expo: 1.06, warm: 0, vig: .5 }),
   knobs: (p, s) => [turn(s), s.beat?.pump || 0, s.beat?.one || 0, 0],
   dust: { a: 60, n: 1, size: 1.35, gain: 1.9, firm: 1 },
   frag: `
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;vec3 P=ro+rd*t;float r=length(P.xy*vec2(1.,.85)-vec2(0.,.1)),n=n2(P.xy*.7+uT*.03);vec3 col=mix(vec3(.10,.10,.42),vec3(.62,.05,.06),uK.z)*exp(-r*.42)*(.05+.10*uK.y*uK.z)*(.5+n);
+${CHEST}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;vec3 P=ro+rd*t;float r=length(P.xy*vec2(1.,.85)-vec2(0.,.1)),n=n2(P.xy*.7+uT*.03);vec3 col=around(ro,rd,0.)+mix(vec3(.10,.10,.42),vec3(.62,.05,.06),uK.z)*exp(-r*.42)*(.05+.10*uK.y*uK.z)*(.5+n);
   float w=abs(r-2.6-3.*fract(uT*.25));col+=vec3(.5,.10,.08)*uK.z*exp(-r*.5)*uK.y*.06;return vec4(col,60.);}
 `,
 };

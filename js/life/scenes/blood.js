@@ -19,7 +19,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=vec2(x,y),k=mod(g+n+vec2(60.,0.),vec2(6.,512.)),h=vec2(h2(k),h2(k+17.3))*.6+.2,r=(n+h-f);float l=dot(r,r);if(l<m){b=m;m=l;n_=n;at=r;}else if(l<b)b=l;}
     float e=(sqrt(b)-sqrt(m))*.5,id=h2(mod(g+n_+vec2(60.,0.),vec2(6.,512.))+5.),gz=1.-abs(dot(normalize(vec3(c,0.)),rd)),nu=length(at*vec2(1.,1.7))-.17;
     vec3 w=mix(vec3(.03,.42,.62),vec3(.30,.16,.80),id);float fib=n2(vec2(a*26.,p.z*1.6))*n2(vec2(a*60.,p.z*3.+9.));
-    col+=w*(.030+.16*gz*gz+.34*fib*(.3+gz))*fog+mix(vec3(.10,.95,.80),vec3(.5,.7,1.),id)*thr(e,.012+.004*t)*.42*fog*(.6+.4*beat)+vec3(.30,.18,1.)*(ss(.03,-.05,nu)*(.10+.75*pow(n3(vec3(at*13.,id*40.))*.6+n3(vec3(at.yx*31.,id*70.))*.4,2.))+thr(nu,.03)*.35)*fog;
+    col+=w*(.030+.16*gz*gz+.70*fib*(.3+gz))*fog+mix(vec3(.10,.95,.80),vec3(.5,.7,1.),id)*thr(e,.012+.003*t)*.85*fog*(.6+.4*beat)+vec3(.30,.18,1.)*(ss(.03,-.05,nu)*(.16+1.5*pow(n3(vec3(at*13.,id*40.))*.6+n3(vec3(at.yx*31.,id*70.))*.4,2.))+thr(nu,.03)*.35)*fog;
     col+=vec3(1.,.10,.06)*.05*fog*(1.+beat);}
   // the light far down the pipe
   {vec2 o_=way(ro.z+22.)-ro.xy;vec3 L=normalize(vec3(o_,22.));float k=max(dot(rd,L),0.);col+=vec3(.95,.16,.08)*(pow(k,60.)*.30+pow(k,900.)*.9)*(.8+.4*beat);}
