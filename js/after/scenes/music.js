@@ -5,7 +5,7 @@ export default {
   // the horn in the middle, and those who keep to the groove: once round, and once more, each time a little nearer to it
   solid(p, s) { const v = s.music?.v || 0, ro = this.cam(p, s).ro, out = [{ of: 'horn', at: [1.0, 2.75, 5], big: 2.75 * (1 + .03 * v), turn: [2.35 + .05 * Math.sin(s.t * .3), 0, .025 * Math.sin(s.t * 1.7) * (1 + 2 * v)] }];
     for (let i = 0; i < 34; i++) { const u = (i / 34 + s.t * .0032) % 1, th = u * 25.133 + .6, r = 13 - u * 8.5, x = Math.cos(th) * r, z = 4 + Math.sin(th) * r; if (Math.hypot(x - ro[0], z - ro[2]) < 2.8) continue; out.push({ of: '@walk', who: 1, at: [x, .04, z], big: .66 + .12 * ((i * .618) % 1), wide: .9 + .25 * ((i * .37) % 1), turn: [th + Math.PI / 2], step: s.t * .45 + i * .37, bow: .05 }); } return out; },
-  cam(p, s) { const T = s.tall, o = s.music || {}, x = T ? 0 : -1.9; let c = path([[-.2, [x, 15, -9, x, 0, 4]], [.27, [x, 2.4, -8.6, x, T ? .5 : 2.1, 4]], [.6, [x, 2.2, -8.0, x, T ? .5 : 2.1, 4]], [1.1, [x * 1.2, 10, -13, x * .8, 1.2, 4]]], p); return eye(c, s, .06, T ? .85 : 1.05); },
+  cam(p, s) { const T = s.tall, o = s.music || {}, x = T ? 0 : -1.9; let c = path([[-.2, [x, 15, -9, x, 0, 4]], [.06, T ? [2.2, .7, -4.2, .8, 2.2, 5] : [3.4, .55, -3.4, .9, 2.5, 5]], [.27, [x - 3.6, 1.1, -6.6, x * .5, T ? 1.0 : 2.4, 4.6]], [.46, [x, 2.4, -8.6, x, T ? .5 : 2.1, 4]], [.7, [x, 2.2, -8.0, x, T ? .5 : 2.1, 4]], [1.1, [x * 1.2, 10, -13, x * .8, 1.2, 4]]], p); return eye(c, s, .06, T ? .85 : 1.05); },
   look: () => ({ bloom: 1.05, echo: .24, expo: 1.03, warm: 0, vig: .42, wide: .4, trip: .14 }),
   knobs: (p, s) => [s.music?.k || 0, S(0, 1, s.music?.on || 0), 0, 0], more: tell('music'),
   dust: { a: 78, n: 1, size: 1.3, gain: 4, firm: 1 },
@@ -19,7 +19,9 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,
     tone: `ink=0.;thin=1.;c=tone<.5?mix(vec3(.30,.15,.05),vec3(1.05,.62,.22),h.y):tone<1.5?mix(vec3(1.3,.72,.26),vec3(1.5,1.1,.6),h.y):tone<2.5?vec3(1.,.36,.28):tone<3.5?vec3(1.,.66,.20):tone<4.5?vec3(.28,.95,.72):tone<5.5?vec3(.42,.56,1.):tone<6.5?vec3(1.25,.70,.48):tone<7.5?vec3(.035,.018,.04):vec3(1.,.78,.66);`,
   },
   frag: `${AIR}${SKIN}
-vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(.80,.20,.20),vec3(.20,.045,.24),smoothstep(0.,.15,y));c=mix(c,vec3(.012,.014,.070),smoothstep(.08,.45,y));{vec2 u=vec2(atan(rd.x,rd.z)*1.7,y*3.);vec2 w=vec2(fbm2(u+uT*.025),fbm2(u+vec2(5.2,1.3)-uT*.02))-.45;float n=fbm2(u*1.5+w*2.4),r=pow(1.-abs(n*2.-1.),7.);c+=(hue(.30+w.x*.7+y*.3)*(ss(.4,.85,n)*.30+r*.40)+hue(.5+w.y)*thr(abs(fract(n*10.+w.y*3.)-.5),.05)*.15)*ss(.02,.2,y);}c+=vec3(1.4,.62,.22)*exp(-pow((atan(rd.x,rd.z)+.42)*1.7,2.)-y*9.)*.75;c+=vec3(.8,.85,1.)*stars(rd,55.)*smoothstep(.15,.4,y);vec2 q=rd.xz/(rd.y+.14);float f=fbm2(q*vec2(.4,1.3)+3.+uT*.008);c=mix(c,vec3(1.1,.42,.30)*.8,smoothstep(.5,.8,f)*.45*smoothstep(.02,.1,y)*smoothstep(.5,.15,y));return c;}
+vec3 heaven(vec3 rd){float y=max(rd.y,0.),az=atan(rd.x,rd.z);vec3 c=mix(vec3(.12,.030,.060),vec3(.022,.010,.046),smoothstep(0.,.10,y));c=mix(c,vec3(.003,.004,.016),smoothstep(.05,.36,y));c+=vec3(1.4,.62,.22)*exp(-pow((az+.42)*2.6,2.)-y*17.)*.62;
+  // the sky over a record turns like one: its stars leave rings
+  vec2 q=rd.xy-vec2(-.10,.62);float r=length(q),an=atan(q.y,q.x)-uT*.02,i=floor(r*120.),h=h1(i*3.7),l=fract(an/6.2832*(2.+floor(h*3.))+h*7.);c+=mix(vec3(.55,.70,1.),vec3(1.,.76,.52),h1(i*1.9))*thr(abs(fract(r*120.)-.5),.20)*step(.52,h1(i*5.1))*ss(.0,.05,l)*ss(.42,.10,l)*.34*smoothstep(.03,.2,y);return c+vec3(.8,.85,1.)*stars(rd,70.)*.5*smoothstep(.1,.35,y);}
 vec3 rain(float x){return .5+.5*cos(6.28318*(x+vec3(0.,.33,.67)));}
 // five lines come out of the horn and wind across the whole sky, with the notes running along them
 vec3 stave(vec3 ro,vec3 rd,vec4 M){vec3 O=vec3(-.35,3.9,3.6),e=O-ro;float a0=atan(e.x,e.z),y0=e.y/length(e.xz),a=atan(rd.x,rd.z),y=rd.y/max(length(rd.xz),.05);vec3 c=vec3(0);for(int h=0;h<2;h++){float sd=h==0?-1.:1.,u=(a-a0)*sd;if(u<0.)continue;float g=ss(0.,.55,u),mid=y0+.20*g*sin(u*2.6-uT*.5+float(h)*2.)+.30*u*(h==0?.55:.9);for(int i=0;i<5;i++){float f=float(i)-2.,v=n2(vec2(u*9.-uT*2.2,float(i)*3.+float(h)*9.))-.5;float yy=mid+f*(.012+.062*g)+v*(.03+.10*M.y)*g+.03*g*sin(u*5.-uT*1.1+f*.5),d=abs(y-yy);
@@ -39,11 +41,11 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);c+=stave(r
       // where the hand has been: the notes light the groove they were read from
       for(int i=0;i<9;i++){vec4 n=uPart[3+i];if(n.z<=0.||n.z>=1.)continue;float d=abs(r-(4.5+n.x*9.));vec3 k=n.y<.25?vec3(1.,.36,.28):n.y<.5?vec3(1.,.66,.20):n.y<.75?vec3(.28,.95,.72):vec3(.42,.56,1.);c+=k*exp(-d*d*9.)*pow(1.-n.z,1.6)*(.5+.5*abs(sl))*1.1;}
       if(r<3.2){vec3 lb=mix(vec3(.30,.050,.030),vec3(.46,.12,.05),n2(q*3.));float rr=abs(fract(r*2.2)-.5);lb*=.7+.5*smoothstep(.03,.07,rr)*n2(q*vec2(9.,9.));lb+=vec3(.9,.65,.3)*(smoothstep(.05,.0,abs(r-2.9))+smoothstep(.03,.0,abs(r-1.1)))*.5;c=lb*(.45+.5*n2(q*1.3+5.))+heaven(fl)*.10;}
-      c=mix(c,vec3(.55,.20,.20),(1.-exp(-g*.012)));t=g;}
-    else{c=mix(vec3(.020,.012,.030),vec3(.42,.15,.18),1.-exp(-g*.02));c+=vec3(1.,.5,.3)*exp(-(r-RD)*2.)*.3;t=g;}}
+      c=mix(c,vec3(.075,.024,.045),(1.-exp(-g*.012)));t=g;}
+    else{c=mix(vec3(.008,.005,.014),vec3(.075,.024,.045),1.-exp(-g*.02));c+=vec3(1.,.5,.3)*exp(-(r-RD)*2.)*.3;t=g;}}
   c=mix(c,heaven(normalize(vec3(rd.x,.025,rd.z))),.80*exp(-abs(rd.y+.006)*42.)*(.75+.5*n2(vec2(rd.x*6.+uT*.03,3.))));
   Skin k=skin();if(k.on>0.&&k.t<t+1.){vec3 b;if(k.who==0){vec3 L=normalize(vec3(-.75,.45,-.35));b=carve(k,rd,L,vec3(1.,.86,.52),mix(vec3(.85,.16,.10),vec3(.35,.10,.75),.5+.5*sin(k.q.y*4.+uT*.4)),56.);b+=vec3(1.,.50,.22)*(pow(1.-abs(dot(k.n,rd)),2.)*(.45+.45*M.y)+.35*sat(-k.n.y)+.5*pow(max(dot(k.n,normalize(vec3(.5,.1,.9))),0.),2.));float g=length(k.q-vec3(-.45,.55,0.));b+=vec3(1.,.62,.25)*M.y*exp(-g*3.)*.7;b*=1.-.35*M.y;}
-    else{float ri=pow(1.-abs(dot(k.n,rd)),1.7),g=h3(floor(k.q*120.));vec3 l=normalize(vec3(1.,3.2,5.)-(ro+rd*k.t));b=vec3(.014,.008,.018)+vec3(1.,.52,.30)*ri*(.35+1.1*sat(dot(k.n,l)+.3))*(.6+.8*g)+hue(.45+.1*k.q.y)*pow(max(dot(k.n,l),0.),2.)*(.16+.9*M.y)*(.6+.8*g);b=mix(b,vec3(.30,.08,.14),1.-exp(-k.t*.018));}
+    else{float ri=pow(1.-abs(dot(k.n,rd)),1.7),g=h3(floor(k.q*120.));vec3 l=normalize(vec3(1.,3.2,5.)-(ro+rd*k.t));b=vec3(.014,.008,.018)+vec3(1.,.52,.30)*ri*(.35+1.1*sat(dot(k.n,l)+.3))*(.6+.8*g)+hue(.45+.1*k.q.y)*pow(max(dot(k.n,l),0.),2.)*(.16+.9*M.y)*(.6+.8*g);b=mix(b,vec3(.06,.02,.04),1.-exp(-k.t*.018));}
     c=mix(c,b,k.on);if(k.on>.5)t=k.t;}
   return vec4(c*(1.-.4*uPart[0].w),t);}
 `,

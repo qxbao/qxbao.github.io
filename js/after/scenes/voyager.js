@@ -3,7 +3,7 @@ import { eye, path, S, tell, AIR, SKIN } from '../kit.js';
 export default {
   id: 'voyager', bodies: ['voyager'], quiet: 1,
   solid: (p, s) => [{ of: 'voyager', at: [.0, .1 + .07 * Math.sin(s.t * .3), 0], big: s.tall ? 1.5 : 1.95, turn: [.55 + .30 * Math.sin(s.t * .07), -.30 + .08 * Math.sin(s.t * .11), .10 * Math.sin(s.t * .17)] }],
-  cam(p, s) { const T = s.tall, x = T ? .2 : -1.55; let c = path([[-.2, [x + 5, -3, -15, x, 2.5, 0]], [.30, [x + .8, -.5, -4.9, x, T ? -.75 : .02, 0]], [.62, [x - 1.6, .9, -4.0, x + .1, T ? -.6 : .05, 0]], [1.1, [x - 4, 1.6, -17, x - 3.5, .8, 0]]], p); return eye(c, s, .10, T ? .85 : 1.12); },
+  cam(p, s) { const T = s.tall, x = T ? .2 : -1.55; let c = path([[-.2, [x + 5, -3, -15, x, 2.5, 0]], [.10, T ? [1.6, -.9, -3.4, .1, -.3, 0] : [2.3, -.8, -2.1, -.1, .1, 0]], [.34, [x + .8, -.5, -4.9, x, T ? -.75 : .02, 0]], [.62, [x - 1.6, .9, -4.0, x + .1, T ? -.6 : .05, 0]], [1.1, [x - 4, 1.6, -17, x - 3.5, .8, 0]]], p); return eye(c, s, .10, T ? .85 : 1.12); },
   look: (p) => ({ bloom: 1.05, echo: .20 + .2 * S(.36, .7, p), expo: 1.05, warm: 0, vig: .42, wide: .4, trip: .16 }),
   knobs: (p) => [p, S(.30, .62, p), 0, 0], more: tell('voyager'),
   dust: { a: 84, n: 1, size: 1.2, gain: 5, firm: 1 },

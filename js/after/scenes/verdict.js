@@ -7,7 +7,7 @@ export default {
     const T = s.tall, k = S(-.05, .42, p), off = S(.82, 1.05, p), X = T ? 0 : 1.7, out = [{ of: '@walk', at: [X, .05, 6], big: 6.9 * (1 + .1 * off), turn: [-1.25 + .22 * Math.sin(s.t * .16)], step: .13 + s.t * .11, wide: 1.06 }];
     THINGS.forEach(([of, big], i) => { const u = i / THINGS.length, a = s.t * (.16 + .05 * (i % 3)) + u * 6.283 * 2.4, r = (T ? 2.6 : 4.1) + 1.5 * ((i * .618) % 1) + 5 * (1 - k) + 5 * off, y = 1.6 + 10.2 * u + .5 * Math.sin(s.t * .4 + i * 2); out.push({ of, who: 1 + i, at: [X + Math.cos(a) * r * (T ? .8 : 1), y, 6 + Math.sin(a) * r * .8], big: big * (T ? .75 : 1), turn: [s.t * .3 + i * 2, .5 * Math.sin(s.t * .23 + i), .6 * Math.sin(s.t * .19 + i * 3)] }); }); return out;
   },
-  cam(p, s) { const T = s.tall, x = T ? 0 : -3.7; const c = path([[-.2, [x - 5, 15, -26, x, 9, 6]], [.24, [x - 1, 1.5, -11.5, x, T ? 5.0 : 6.2, 6]], [.7, [x + 1.6, 1.2, -9.4, x, T ? 5.0 : 6.4, 6]], [1.1, [x, .9, -20, x, 8, 6]]], p); return eye(c, s, .09, T ? .82 : 1.05); },
+  cam(p, s) { const T = s.tall, x = T ? 0 : -3.7; const c = path([[-.2, [x - 5, 15, -26, x, 9, 6]], [.05, T ? [3, 1.4, -5.5, 0, 6.0, 6] : [5.4, 1.2, -3.2, .4, 7.4, 6]], [.26, [x - 5.5, 5.2, -8.4, x + .8, T ? 5.4 : 6.6, 6]], [.48, [x - 1, 1.5, -11.5, x, T ? 5.0 : 6.2, 6]], [.80, [x + 5.0, 2.6, -8.6, x - .3, T ? 5.0 : 6.4, 6]], [1.1, [x, .9, -20, x, 8, 6]]], p); return eye(c, s, .09, T ? .82 : 1.05); },
   look: (p) => ({ bloom: .95, echo: .16 + .2 * S(.82, 1, p), expo: 1.05, warm: .05, vig: .44, wide: .5, trip: .12 }),
   knobs: (p) => [S(-.05, .42, p), S(.82, 1.02, p), 0, 0], more: tell('verdict'),
   dust: { a: 85, n: 1, size: 1.2, gain: 4, firm: 1 },
@@ -26,7 +26,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,off=uK.y,t=90.;vec3 C=vec3(uRes
   // the sky turns round it, as if it were the pole of something
   vec3 e=normalize(C-ro);vec3 U=normalize(cross(vec3(0.,1.,0.),e)),V=cross(e,U);vec2 q=vec2(dot(rd,U),dot(rd,V))/max(dot(rd,e),.05);float r=length(q)+1e-3,a=atan(q.y,q.x),lr=log(r+.04);
   vec2 w=vec2(cos(a+lr*1.5-uT*.05),sin(a+lr*1.5-uT*.05));vec2 z=w*1.7+vec2(lr*1.5+uT*.03,3.);vec2 wr=vec2(fbm2(z+uT*.02),fbm2(z+vec2(5.2,1.3)-uT*.017));float n=fbm2(z+2.2*wr),rg=pow(1.-abs(n*2.-1.),7.);
-  vec3 c=vec3(.006,.006,.018)+(hue(.18+wr.x*.75+lr*.08)*(ss(.34,.84,n)*.26+rg*.55)+mix(gold,hue(.95),.4)*thr(abs(fract(n*10.+wr.y*3.)-.5),.05)*.20)*(.30+1.2*exp(-r*1.5))*(.35+.65*K);
+  vec3 c=vec3(.006,.006,.018)+(hue(.18+wr.x*.75+lr*.08)*(ss(.34,.84,n)*.26+rg*.40)*.62+mix(gold,hue(.95),.4)*thr(abs(fract(n*10.+wr.y*3.)-.5),.05)*.20)*(.30+1.2*exp(-r*1.5))*(.35+.65*K);
   c+=gold*(.030/(r*r+.06)*.55+pow(n2(vec2(cos(a),sin(a))*6.+uT*.05),3.)*exp(-r*2.2)*1.3)*K*(1.-off*.6);c+=stars(rd,70.)*vec3(.9,.92,1.)*.8;
   // the walls of the pit, step over step
   for(int i=0;i<4;i++){float f=float(i),zz=62.-13.*f,g=(zz-ro.z)/rd.z;vec2 p=ro.xy+rd.xy*g;float ax=abs(p.x-1.8),hh=max(ax-(13.-1.5*f),0.)*.72+1.6*n2(vec2(p.x*.16,f*3.))+.5*n2(vec2(p.x*.9,f))+.12*n2(vec2(p.x*5.,f));hh=min(hh,13.+2.*n2(vec2(p.x*.2,f+9.)));if(g>0.&&p.y<hh){float y=p.y+n2(vec2(p.x*.2,4.)),ln=thr(abs(fract(y*.9+.25*n2(vec2(p.x*.7,y)))-.5),.045);vec3 k=vec3(.010,.007,.014)+hue(.08+f*.05+y*.03)*ln*(.10+.30*pow(.5+.5*sin(p.x*.35-uT*.6+f*2.+y),4.))+gold*thr(hh-p.y,.05)*.45;c=mix(k,c,.12);t=g;}}

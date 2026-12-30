@@ -58,7 +58,7 @@ vec4 mill(vec3 ro,vec3 rd,float live){vec4 M=uPart[1];vec2 C=vec2(0.,4.3);float 
     }
   g=(-1.6-ro.z)/rd.z;w=ro.xy+rd.xy*g-C;r=length(w);if(r>R&&r<R+.42){c=vec3(.016,.004,.006)+vec3(1.5,.5,.16)*exp(-(r-R)*24.)*.5;t=g;}else if(r>=R+.42)c*=.10*exp(-(r-R-.42)*.9);return vec4(c,t);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 R=uPart[0],M=uPart[1];float live=M.y*(1.-R.w),in_=M.z;float b=fract(uT*1.05);b=(exp(-pow((b-.10)/.07,2.))+.55*exp(-pow((b-.32)/.08,2.)))*(1.-R.w);float w=max(R.x,max(R.y,R.z));vec4 o=vec4(0,0,0,60);
-  if(w<.995)o=hall(ro,rd,live,R.w,uK.x);
+  if(w<.995){o=hall(ro,rd,live,R.w,uK.x);o.rgb*=mix(.30,1.20,ss(.05,.50,max(o.r,max(o.g,o.b))));}
   if(R.x>.005){o.rgb=mix(o.rgb,chest(ro,rd,b,R.w),R.x);o.a=mix(o.a,60.,step(.3,R.x));}
   float dis=.35*(n2(uv*5.)-.5)+.5;if(R.y>.005){vec4 q=plaza(ro,rd,live);float m=smoothstep(dis-.2,dis+.2,R.y*1.5-.25);o.rgb=mix(o.rgb,q.rgb*mix(1.,.4,R.w),m);if(m>.5)o.a=q.a;}
   if(R.z>.005){vec4 q=mill(ro,rd,live);float m=smoothstep(dis-.2,dis+.2,R.z*1.5-.25);o.rgb=mix(o.rgb,q.rgb*mix(1.,.25,R.w),m);if(m>.5)o.a=q.a;}
