@@ -1,6 +1,7 @@
 // The grains of the third page: where each wants to be, and its colour there. js/gl/dust.js moves them; numbers start at 63 so that no world here is mistaken for one on the other two.
 import { LAND } from './scenes/city.js';
 import { FLOCK, BIRD } from './flock.js';
+import { WORKS } from './clock.js';
 export const PLACE = `
 uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK;uniform float uTall;uniform sampler2D uSheet,uBust,uPts;
 uniform sampler2D uNor;uniform vec4 uPart[12],uGear,uTime;
@@ -9,8 +10,8 @@ float sat_(float x){return clamp(x,0.,1.);}
 vec2 turn(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
 vec3 ball(vec3 h){float a=h.x*6.28318,z=h.y*2.-1.;return vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z);}
 vec3 near(vec4 h,vec3 b,vec3 drift){vec3 c=uRo+uFw*b.z*.82;vec3 q=h.xyz*b*2.+drift;return c+mod(q-c,b*2.)-b;}
-${FLOCK}${BIRD}
-vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;if(uShape==64)return field(h,id,lum);
+${FLOCK}${BIRD}${WORKS}
+vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;if(uShape==64)return field(h,id,lum);if(uShape==65)return works(h,id,lum);
   if(uShape==63){ivec2 n=textureSize(uPts,0);vec4 a=texelFetch(uPts,ivec2(h.xy*vec2(n)*.99999),0);float k=floor(a.w),f=fract(a.w);vec3 p=a.xyz;vec2 q=p.xz;float sw=swept(q),far=smoothstep(15.2,12.,max(abs(q.x),abs(q.y)));
     if(k<1.5){float s=fell(f);float on=power(q),g=wood(q)*(1.-sw);
       // it falls: first straight down, then the dust of it hangs in the air for a while
@@ -35,12 +36,6 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;if(uShape==64)return field(h,id,l
       lum=cover<.5?30.+.10+.35*step(.9,h.z):30.+(.35+.9*step(.85,h.z))*mix(1.,.20+.9*pow(n2(p.xz*7.+3.),2.),go)*exp(-dot(p.xz,p.xz)*.45*go);return p;}
     ivec2 n=textureSize(uPts,0),i=ivec2(h.xy*vec2(n)*.99999);vec4 a=texelFetch(uPts,i,0);vec3 nn=normalize(texelFetch(uNor,i,0).xyz+1e-5),p=a.xyz;int k=int(a.w+.5);float tone=0.,mul=1.,see=1.;
     if(uShape==64){vec4 w=uPart[k];vec3 c=k==0?vec3(-.139,-.137,.04):k==1?vec3(.46,.881,-.055):k==2?vec3(.304,.594,.002):k==3?vec3(-.03,-.349,-.17):k==4?vec3(-.2,-.365,.149):k==5?vec3(.062,-.767,-.137):vec3(-.23,-.776,.053);p-=c;p.xy=turn(p.xy,w.w);nn.xy=turn(nn.xy,w.w);p+=c+w.xyz;tone=k==1?1.:0.;}
-    if(uShape==65){float in_=uK.w;
-      if(k<20){if(k==7){float an=-1.5708*(1.-uK.z);vec2 q=p.yz-vec2(-.60,.0);q=turn(q,an);p.yz=q+vec2(-.60,.0);nn.yz=turn(nn.yz,an);mul=.55*(1.-in_);}
-        else if(k==1){mul=4.5*(1.-.985*in_);tone=1.;}else if(k==6)mul=.30*(1.-.9*in_);else if(k==2||k==3||k==4||k==5){vec2 c=k==5?vec2(0.,-.132):vec2(0.);p.xy=c+turn(p.xy-c,k==3?uTime.x:k==2?uTime.y:k==5?uTime.z:uTime.w);mul=2.6*(1.-.9*in_);tone=2.;}else mul=k==8?.9:.75*(1.-.62*in_*step(p.z,.4));}
-      else{k-=20;float sc=.60;vec2 b=vec2(-.3556,.3),f=vec2(.0809,-.0651),w=vec2(.3934,-.3296);
-        if(k==3){p.xy=b+turn(p.xy-b,uGear.x);nn.xy=turn(nn.xy,uGear.x);tone=1.;}else if(k==4){float r=length(p.xy-b)/.46;float an=uGear.x*(1.-r*r);p.xy=b+turn(p.xy-b,an)*(1.-.05*uGear.x*r*(1.-r));tone=2.;}else if(k==2){p.xy=f+turn(p.xy-f,uGear.y);nn.xy=turn(nn.xy,uGear.y);tone=2.;}else if(k==1){p.xy=w+turn(p.xy-w,uGear.z);nn.xy=turn(nn.xy,uGear.z);}
-        p*=sc;p.xy+=vec2(.02,.0);p.z-=.10+.25*in_;mul=smoothstep(.02,.7,in_)*(k==4?.55:k==3?.42:.62);}}
     if(uShape==66){float o=uK.z;float d=k==0?-1.05:k==1?-.70:k==4?-.36:k==3?-.18:k==5?-.26:k==8?-.02:k==10?.06:k==2?.24:k==6?.52:k==7?.84:mix(-.55,.7,fract(sin(floor(p.x*40.)*12.9+floor(p.y*40.)*78.2)*437.5));p.z+=d*o;if(k==9)p.xy*=1.+.12*o;tone=k==0||k==7?0.:k==4||k==5?1.:k==3||k==6?2.:0.;mul=k==9?2.4:k==0?1.3:.8;if(k!=0&&k!=2)mul*=smoothstep(.0,.25,o);}
     vec3 v=normalize(uRo-p),l=normalize(vec3(-.5,.8,-.7));float nv=dot(nn,v),ri=1.-abs(nv),fr=smoothstep(-.15,.25,nv);lum=(.05+1.15*ri*ri*ri+.50*fr*sat_(dot(nn,l))+.5*step(.985,h.z)*fr)*(.28+.72*fr)*mul;
     // what is still covered shows only here and there
@@ -50,6 +45,8 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;if(uShape==64)return field(h,id,l
 export const TONE = `
   if(uShape==64){float a=h.y*h.y;ink=tone>4.5&&tone<6.5?0.:tone>2.5&&tone<3.5?.6:tone>3.5&&tone<4.5?4.8:tone<1.5?1.35:tone>9.5?1.3:2.3;thin=tone>3.5&&tone<4.5?.34:ink>2.?.55:1.;
     c=tone<.5?mix(vec3(.62,.60,.66),vec3(.95,.84,.70),h.y):tone<1.5?mix(vec3(1.7,.72,.22),vec3(2.,1.25,.60),a):tone<2.5?mix(vec3(.62,.15,.05),vec3(1.05,.40,.14),a):tone<3.5?mix(vec3(.75,.36,.16),vec3(1.2,.66,.30),h.y):tone<4.5?mix(vec3(.16,.10,.14),vec3(.34,.18,.16),h.y):tone<5.5?vec3(1.,.72,.40)*2.2:tone<6.5?vec3(1.,.66,.34):tone<7.5?mix(vec3(.04,.07,.08),vec3(.10,.26,.24),a):tone<8.5?mix(vec3(1.,.42,.10),vec3(1.4,.86,.30),a):tone<9.5?vec3(1.3,.10,.05):vec3(.30,.13,.08);c*=mix(vec3(1.),vec3(.62,.78,1.15),uK.w);}
+  else if(uShape==65){float a=h.y*h.y;ink=tone>7.5&&tone<8.5?0.:tone>8.5?1.7:tone>5.5&&tone<6.5?2.6:tone>4.5&&tone<5.5?2.4:tone<1.5?1.7:1.;thin=tone>5.5&&tone<6.5?.6:tone>4.5&&tone<5.5?.7:1.;
+    c=tone<.5?mix(vec3(.30,.20,.11),vec3(.78,.56,.30),h.y):tone<1.5?mix(vec3(1.4,.80,.30),vec3(1.9,1.45,.80),a):tone<2.5?vec3(.02,.03,.06):tone<3.5?mix(vec3(.35,.60,1.),vec3(.80,.95,1.3),a):tone<4.5?mix(vec3(1.,.10,.05),vec3(1.,.38,.16),a):tone<5.5?mix(vec3(.60,.34,.26),vec3(1.05,.78,.58),h.y):tone<6.5?vec3(.030,.022,.034):tone<7.5?mix(vec3(1.6,.40,.12),vec3(1.9,.95,.35),a):tone<8.5?vec3(.50,.72,1.):mix(vec3(.75,.045,.040),vec3(1.25,.26,.13),a);}
   else if(uShape>=64){vec3 g=mix(vec3(.46,.54,.68),vec3(.74,.80,.90),h.y),w=uShape==64?(tone<.5?mix(vec3(1.,.70,.44),vec3(1.,.26,.12),h.y*h.y):mix(vec3(1.,.22,.10),vec3(1.,.70,.30),h.y)):uShape==65?(tone<.5?mix(vec3(1.,.56,.14),vec3(1.,.82,.46),h.y):tone<1.5?mix(vec3(1.,.84,.52),vec3(1.,.95,.82),h.y):mix(vec3(.25,.75,1.),vec3(.55,.95,1.),h.y)):(tone<.5?mix(vec3(.46,.42,1.),vec3(.74,.62,1.),h.y):tone<1.5?mix(vec3(.12,.95,.62),vec3(.95,.80,.30),step(.55,h.y)):mix(vec3(1.,.36,.70),vec3(.70,.42,1.),h.y));
     // understood from the middle outwards, grain by grain
     c=tone>2.5?mix(vec3(.62,.38,.20),vec3(.90,.62,.38),h.y)*.8:mix(g,w,smoothstep(h.x*.7,h.x*.7+.3,uK.x));}

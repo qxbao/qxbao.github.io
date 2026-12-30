@@ -28,7 +28,7 @@ void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos
   float tone=floor(V.w*.1);float lm=V.w-tone*10.;vec3 c=vec3(1);float sp=min(length(V.xyz)*.12,1.),ink=0.,thin=1.; // ink: a grain that hides what is behind it, for worlds with daylight in them
 ${TONE}
   float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;
-  float nearf=smoothstep(.15,1.1,z);if(ink>.5)gl_PointSize=clamp(px*ink,min(uRes.x,uRes.y)*.0021*ink,14.);vC=ink>.5?vec4(c*lm,1.)*nearf*thin:vec4(c*lm*fade*uGain*tw*nearf*(firm?1.:.62),0.);}`;
+  float nearf=smoothstep(.15,1.1,z);if(lm<1e-4)ink=0.;if(ink>.5)gl_PointSize=clamp(px*ink,min(uRes.x,uRes.y)*.0021*ink,14.);vC=ink>.5?vec4(c*lm,1.)*nearf*thin:vec4(c*lm*fade*uGain*tw*nearf*(firm?1.:.62),0.);}`;
 const DRAW_F = `${HEAD}in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=vC*smoothstep(.5,.12,length(d));}`;
 
 /* Two pictures, one set of grains. Every grain sits at a height where both have light, at an x drawn from the

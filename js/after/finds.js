@@ -3,8 +3,8 @@ import { bones } from '../gl/body.js';
 const sheet = (gl, n, m, f, t, d) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, f, n, m, 0, gl.RGBA, t, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return x; };
 // several things in one cloud: the pieces of the second are numbered from 20
 export async function find(gl, ...ids) {
-  const all = await Promise.all(ids.map(bones)), n = 1024, m = Math.floor(all.reduce((s, a) => s + a.gP.length / 4, 0) / n), P = new Float32Array(n * m * 4), N = new Int8Array(n * m * 4); let o = 0;
-  all.forEach((a, k) => { const l = Math.min(a.gP.length, P.length - o); P.set(a.gP.subarray(0, l), o); N.set(a.gN.subarray(0, l), o); if (k) for (let i = o + 3; i < o + l; i += 4) P[i] += 20 * k; o += l; });
+  const all = await Promise.all(ids.map(bones)), n = 1024, m = ids.length > 2 ? ids.length * Math.floor(Math.min(all[0].gP.length / 4, 262144) / n) : Math.floor(all.reduce((s, a) => s + a.gP.length / 4, 0) / n), P = new Float32Array(n * m * 4), N = new Int8Array(n * m * 4); let o = 0;
+  all.forEach((a, k) => { const l = Math.min(a.gP.length, P.length - o, ids.length > 2 ? P.length / ids.length : 1e9); P.set(a.gP.subarray(0, l), o); N.set(a.gN.subarray(0, l), o); if (k) for (let i = o + 3; i < o + l; i += 4) P[i] += 20 * k; o += l; });
   return { uPts: sheet(gl, n, m, gl.RGBA32F, gl.FLOAT, P), uNor: sheet(gl, n, m, gl.RGBA8_SNORM, gl.BYTE, N) };
 }
 // the ground round them: old layers, seen by whatever light the thing itself gives. uK: how far it is understood, how much of it is still covered, two for its own use

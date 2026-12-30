@@ -90,7 +90,7 @@ click('#watch .act-text .btn', () => { state('watch', 'play'); spring.start(); s
 
 /* ---------- what the visitor decides that it was. Whoever decides sees it in colour ---------- */
 const thought = {}; function retold() { for (const id in thought) if (thought[id]) $('.now', stage[id]).textContent = t(`${id}.t${thought[id]}`); }
-click('.find [data-think]', (b) => { const el = b.closest('.find'), id = el.id, k = +b.dataset.think; thought[id] = k; if (id === 'hen') S.hen.choice = k; store.set('after.thoughts', JSON.stringify(thought)); if (k) { el.dataset.known = k; retold(); sound('know'); voice[id].say(null); } else { delete el.dataset.known; sound('hush'); } });
+click('.find [data-think]', (b) => { const el = b.closest('.find'), id = el.id, k = +b.dataset.think; thought[id] = k; if (S[id]) S[id].choice = k; store.set('after.thoughts', JSON.stringify(thought)); if (k) { el.dataset.known = k; retold(); sound('know'); voice[id].say(null); } else { delete el.dataset.known; sound('hush'); } });
 const FINDS = ['hen', 'watch', 'phone'], believe = (dt, still) => { for (const id of FINDS) { const o = S[id], to = thought[id] ? 1 : state(id) === 'told' ? .22 : 0; o.believed += (to - o.believed) * (still ? 1 : 1 - Math.exp(-dt * 1.3)); } };
 
 /* ---------- from the screen into a scene ---------- */
@@ -138,8 +138,8 @@ function tick(now) {
   // whoever walks out of a game leaves it as it was found
   for (const id of ['wood', 'fall', 'hen', 'watch']) if (me.id !== id && state(id) === 'play') { state(id, 'wait'); voice[id].say(null); ({ wood: sower, fall: years, hen: bones, watch: spring })[id].rest(); }
   if (S.fall.on && (me.id !== 'fall' || p > .90)) { years.rest(); } if (me.id !== 'fall' && state('fall') === 'told' && !ids.includes('fall')) state('fall', 'wait');
-  if (ids.includes('wood')) sower.step(dt); if (ids.includes('fall')) years.step(dt); if (ids.includes('hen')) bones.step(dt, a.id === 'hen' ? pa : pb); if (ids.includes('watch')) spring.step(dt);
-  if (me.id === 'hen') { const s = state('hen'); if (s === 'wait' && p > .64) state('hen', 'told'); stage.hen.toggleAttribute('data-fall', p > .785); stage.hen.toggleAttribute('data-end', p > .845); }
+  if (ids.includes('wood')) sower.step(dt); if (ids.includes('fall')) years.step(dt); if (ids.includes('hen')) bones.step(dt, a.id === 'hen' ? pa : pb); if (ids.includes('watch')) spring.step(dt, a.id === 'watch' ? pa : pb);
+  if (me.id === 'hen' || me.id === 'watch') { const s = state(me.id), el = stage[me.id]; if (s === 'wait' && p > .64) state(me.id, 'told'); el.toggleAttribute('data-fall', p > .785); el.toggleAttribute('data-end', p > .845); }
   if (me.id === 'phone') { const s = state('phone'); if (s === 'wait' && p > .60) state('phone', 'told'); else if (s === 'told' && p < .50 && !thought.phone) state('phone', 'wait'); voice.phone.say(p > .34 && p < .58 && !thought.phone ? 'phone.0' : null, 'me'); } believe(dt, still);
   for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
@@ -164,7 +164,7 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.
 // the same things from the keyboard
 addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && here('fall') && state('fall') === 'play') { e.preventDefault(); years.hand(clamp(.1 + .8 * S.fall.at + d * .12)); wake(); } if (e.key === ' ' && document.activeElement === document.body) { if (here('hen') && bones.playing) { e.preventDefault(); bones.help(); wake(); } if (here('watch') && spring.playing) { e.preventDefault(); spring.help(); wake(); } } });
 // a finger that holds something moves that thing; any other finger moves the page
-addEventListener('touchstart', (e) => { let mine = bones.held > 0; if (here('watch') && state('watch') !== 'wait' && !e.target.closest('a,button')) { const f = e.touches[0], q = hit(watchS, f.clientX / vw, 1 - f.clientY / vh, within(scenes[current], sy), 2); mine = q && Math.hypot(q[0], q[1]) < .95; } if (mine && e.cancelable) e.preventDefault(); }, { passive: false });
+addEventListener('touchstart', (e) => { let mine = bones.held > 0; if (here('watch') && state('watch') !== 'wait' && !e.target.closest('a,button')) { const f = e.touches[0], q = hit(watchS, f.clientX / vw, 1 - f.clientY / vh, within(scenes[current], sy), 2); mine = q && Math.hypot(q[0], q[1]) < 2.2; } if (mine && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
 $('#up').onclick = () => { letGo(); scrollTo({ top: 0, behavior: 'instant' }); };

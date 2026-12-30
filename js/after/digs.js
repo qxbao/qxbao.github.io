@@ -40,14 +40,18 @@ export function createBones({ S, sound, on }) {
 
 /* a spring: turned by the hand, given back tooth by tooth. The angles are those of the model's own animation */
 export function createSpring({ S, sound, on }) {
-  const o = S.watch = { gear: [-.513, 0, -.17, 0], time: [0, 0, 0, 0], in: 0, believed: 0 }; let e = 0, playing = false, last = null, click = 0, ph = 0, n = 0, up = true, woke = false, t = 0, hour = 0, idle = 0, helped = false;
+  const o = S.watch = { gear: [-.513, 0, -.17, 0], time: [0, 0, 0, 0], in: 0, believed: 0, part: new Float32Array(48), read: [0, 0, 0], choice: 0, dead: 0, turn: 0, live: 0, hand: .6, p: 0 }; let to = 0; let e = 0, playing = false, last = null, click = 0, ph = 0, n = 0, up = true, woke = false, t = 0, hour = 0, idle = 0, helped = false;
   return { get playing() { return playing; }, get energy() { return e; }, get alive() { return e > .02; },
-    start() { playing = true; woke = false; e = 0; last = null; idle = 0; helped = false; }, rest() { playing = false; e = 0; }, help() { helped = true; },
+    start() { playing = true; woke = false; e = 0; o.choice = 0; last = null; idle = 0; helped = false; }, rest() { playing = false; e = 0; }, help() { helped = true; },
     // a hand going round: only the turning counts
-    hand(x, y, open) { if (!open && !playing) return; const a = Math.atan2(y, x), r = Math.hypot(x, y); if (last != null && r > .12) { let d = a - last; d -= TAU * Math.round(d / TAU); if (Math.abs(d) < 1.2) { e = Math.min(1, e + Math.abs(d) * .024); click += Math.abs(d); if (click > .42) { click = 0; sound('wind'); } o.time[3] -= d * .1; idle = 0; } } last = a; }, lift() { last = null; },
-    step(dt) { t += dt; idle += dt; if ((helped || idle > 12) && playing && !woke) { e = Math.min(1, e + dt * .22); click += dt; if (click > .2) { click = 0; sound('wind'); } }
+    hand(x, y, open) { if (!open && !playing) return; const a = Math.atan2(y, x), r = Math.hypot(x, y); if (last != null && r > .12) { let d = a - last; d -= TAU * Math.round(d / TAU); if (Math.abs(d) < 1.2) { e = Math.min(1, e + Math.abs(d) * .024); click += Math.abs(d); if (click > .42) { click = 0; sound('wind'); } to -= d * .22; idle = 0; } } last = a; }, lift() { last = null; },
+    step(dt, p = 0) { t += dt; idle += dt; o.p = p;
+      // the wheels answer the hand at once; what is left in the spring keeps them going; and past a certain point nothing does
+      const was = o.dead > .05; o.dead = o.live > .02 || o.dead > 0 ? clamp((p - .79) / .09) : 0; if (!was && o.dead > .05) sound('stop'); const going = woke && e > .02 && o.dead < .5; o.live += ((going ? 1 : 0) - o.live) * Math.min(1, dt * (going ? 1.2 : 2)); o.turn += (to - o.turn) * Math.min(1, dt * 9); if (o.live > .02) o.hand += dt * .16 * o.live * (1 + (o.choice === 3 ? 1.4 : 0));
+      for (let i = 0; i < 3; i++) o.read[i] += ((o.choice === i + 1 && p < .97 ? 1 : 0) - o.read[i]) * Math.min(1, dt * 1.1); if (o.choice && o.dead < .5) e = Math.max(e, .5);
+      if (!woke && !playing && p > .5 && !o.dead) { woke = true; e = .6; } if ((helped || idle > 12) && playing && !woke) { e = Math.min(1, e + dt * .22); click += dt; if (click > .2) { click = 0; sound('wind'); } }
       if (playing && !woke && e > .22) { woke = true; on.wake(); } if (woke && playing && e > .72) { playing = false; e = 1; on.done(); }
-      const run = woke && e > .02; o.in += ((woke ? 1 : 0) - o.in) * Math.min(1, dt * 1.1); if (!run) { if (woke && o.was) { o.was = false; on.stop(); } o.gear[0] += (-.513 - o.gear[0]) * Math.min(1, dt * 2); return; } o.was = true;
-      if (!playing) e = Math.max(0, e - dt / 34); const A = 2.15 * Math.min(1, .25 + e * 1.6); ph += dt * TAU * 1.05; const s = Math.sin(ph); o.gear[0] = -.513 + A * s; const now = s > 0; if (now !== up) { up = now; n++; sound(up ? 'tick' : 'tock'); hour += .012; }
+      const run = woke && e > .02 && o.dead < .5; o.in += ((woke ? 1 : 0) - o.in) * Math.min(1, dt * 1.1); if (!run) { if (woke && o.was) { o.was = false; on.stop(); } o.gear[0] += (-.513 - o.gear[0]) * Math.min(1, dt * 2); return; } o.was = true;
+      if (!playing) e = Math.max(0, e - dt / 34); const A = 2.15 * Math.min(1, .25 + e * 1.6); ph += dt * TAU * 1.05; const s = Math.sin(ph); o.gear[0] = -.513 + A * s; const now = s > 0; if (now !== up) { up = now; n++; to += .075; sound(up ? 'tick' : 'tock'); hour += .012; }
       const k = Math.min(1, dt * 26), f = .183 + (up ? .18 : -.18), w = -(.17 + (Math.floor(n / 2) * 24 + (n % 2) * 15) / 57.2958); o.gear[1] += (f - o.gear[1]) * k; o.gear[2] += (w - o.gear[2]) * k; o.time[0] = -hour; o.time[1] = -hour / 12; o.time[2] = -n * .105; } };
 }

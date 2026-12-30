@@ -15,7 +15,12 @@ export const beds = {
     const alive = (s) => (s.hen?.rise || 0) * (1 - (s.hen?.dead || 0)), feet = every((s) => alive(s) > .02 ? rnd(.02, .30 - .22 * alive(s)) : 1.2, (t, s) => { const a = alive(s); if (a < .02) return; k.burst(out, t, { f: rnd(1200, 3600), q: 7, d: rnd(.01, .03), v: rnd(.01, .035) * (.4 + a) }); }),
       heart = every(() => 2.4, (t, s) => { const b = s.hen?.read?.[1] || 0; if (b > .3) { k.tone(out, t, { f: 92, f2: 48, slide: .12, a: .004, d: .7, v: .20 * b }); k.tone(out, t + .34, { f: 78, f2: 44, slide: .12, a: .004, d: .6, v: .12 * b }); } }), grit = every(() => rnd(.6, 3), (t) => k.burst(out, t, { f: rnd(700, 2400), q: 3, d: rnd(.02, .08), v: rnd(.006, .02) }));
     return { wet: .8, tick(a, b, s) { feet(a, b, s); heart(a, b, s); grit(a, b, s); }, move(s, to) { const h = s.hen || {}, r = h.read || [0, 0, 0], a = alive(s); to(f.frequency, 380 + 300 * s.vel + 240 * (h.dead || 0)); to(p.gain, .012 + .022 * a); to(low.gain, .05 * a * (r[1] ? 1 + r[1] : 1)); to(hum.gain, .010 * r[0]); to(hf.gain, .30 * r[2]); } }; },
-  watch: (a) => under(a, [110, 164.8, 246.9]), phone: (a) => under(a, [87.3, 130.8, 207.7]),
+
+  // a great room with nobody in it; then iron going round, near and far
+  watch({ k, out, keep }) { const g = k.gain(.10, out), f = k.filter('lowpass', 300, .8, g); keep(k.noise(k.brown, f)); const p = pad(k, out, keep, .016, 'organ', 55, 110, 164.8, 246.9), w = k.gain(0, out), wf = k.filter('bandpass', 240, 3, w); keep(k.noise(k.brown, wf)); const run = k.gain(0, out), rf = k.filter('lowpass', 900, .6, run); keep(k.noise(k.brown, rf));
+    const live = (s) => (s.watch?.live || 0) * (1 - (s.watch?.dead || 0)), far = every(() => .476, (t, s) => { const a = live(s); if (a > .1) { k.burst(out, t, { f: 620, q: 9, d: .05, v: .10 * a }); k.tone(out, t, { f: 146.8, a: .002, d: .5, v: .02 * a }); } }), heart = every(() => .952, (t, s) => { const b = (s.watch?.read?.[0] || 0) * live(s); if (b > .2) { k.tone(out, t, { f: 66, f2: 40, slide: .08, a: .004, d: .26, v: .34 * b }); k.tone(out, t + .22, { f: 58, f2: 38, slide: .08, a: .004, d: .22, v: .22 * b }); } }), feet = every((s) => .04 + .07 * (s.watch?.read?.[1] || 0), (t, s) => { const r = s.watch?.read || [0, 0, 0], b = Math.max(r[1] * .5, r[2]) * live(s); if (b > .1) k.burst(out, t, { type: 'lowpass', f: rnd(260, 760), d: rnd(.02, .05), v: rnd(.02, .07) * b }); });
+    return { wet: .95, tick(a, b, s) { far(a, b, s); heart(a, b, s); feet(a, b, s); }, move(s, to) { const a = live(s), r = s.watch?.read || [0, 0, 0]; to(f.frequency, 260 + 260 * s.vel); to(p.gain, .010 + .024 * a); to(w.gain, .20 * a * (1 - r[0])); to(run.gain, .16 * r[2] * a); } }; },
+  phone: (a) => under(a, [87.3, 130.8, 207.7]),
 };
 export const hits = {
   seed(k, o, t) { k.tone(o, t, { type: 'felt', f: [440, 523.3, 659.3, 784][Math.random() * 4 | 0], a: .004, d: .5, v: .06 }); k.burst(o, t, { f: 2400, q: 4, d: .03, v: .05 }); },
@@ -28,6 +33,8 @@ export const hits = {
   rise(k, o, t) { k.tone(o, t, { f: 41, f2: 82, slide: 3, a: 1.6, d: 4.5, v: .26 }); for (let i = 0; i < 46; i++) { const u = Math.pow(Math.random(), .6) * 4.6; k.burst(o, t + u, { f: rnd(900, 3400), q: 6, d: .03, v: .02 + .06 * u / 4.6 }); } },
   // and then they all lie down
   drop(k, o, t) { for (let i = 0; i < 60; i++) { const u = Math.random() ** 1.6 * 2.6; k.burst(o, t + u, { f: rnd(500, 2200), q: 5, d: rnd(.02, .06), v: .11 * (1 - u / 3) }); } k.tone(o, t, { f: 82, f2: 36, slide: 1.6, a: .02, d: 3, v: .24 }); },
+  // the last tooth, and what goes on ringing after it
+  stop(k, o, t) { for (let i = 0, u = 0, g = .16; i < 9; i++, g *= 1.34) { k.burst(o, t + u, { f: 900 - i * 60, q: 8, d: .05, v: .16 }); u += g; } k.tone(o, t + .2, { f: 110, f2: 41, slide: 3.4, a: .05, d: 5, v: .22 }); },
   close(k, o, t) { [146.8, 220, 293.7, 370].forEach((f, i) => k.tone(o, t + i * .09, { type: 'felt', f, a: .02, d: 1.8, v: .09 })); },
   know(k, o, t) { [196, 293.7, 392, 493.9, 587.3].forEach((f, i) => k.tone(o, t + i * .08, { type: 'felt', f, a: .02, d: 2.2, v: .07 })); },
   hush(k, o, t) { k.tone(o, t, { type: 'felt', f: 311.1, f2: 233.1, slide: .3, a: .02, d: .5, v: .05 }); },
