@@ -34,6 +34,20 @@ npx serve .
 | `js/games-deep.js`, `js/lines-deep.js`, `js/vi-deep.js` | The last six: a god that broke into everything, a sum that wants to be large, four veils over the sky, a village that needs somebody to blame, a night at a desk, and somebody who was never asked |
 | `js/forget.js`, `js/scenes/lethe.js` | “Forget everything about me”, on the last screen: a tunnel, then the river Lethe, where a memory gets clearer each time you touch it and only goes when you leave it alone. Tearing the last note deletes the four keys this page keeps in the browser, and nothing else at this address. Loaded only when asked for. |
 
+## The second page
+
+At the end of the first page the visitor is asked whether they want to understand life more deeply. Whoever says yes goes to `life/`, a way down through the skin: a scratch, the dead cells, a white cell on the hunt, and the size at which things stop having a colour. It is the first part of a longer descent.
+
+| Path | What it holds |
+|---|---|
+| `life/index.html`, `css/life.css` | The page, its English text, what it changes in the style of the first |
+| `js/life/main.js`, `js/life/vi.js` | Scroll, the ruler at the edge, the scratch, whoever speaks; Vietnamese text |
+| `js/life/world.js`, `js/life/scenes/`, `js/life/grains.js`, `js/life/cuts.js` | Its worlds, its grains and its cuts, handed to the same renderer (`js/gl/engine.js`). A scene may keep a `sheet`, a small simulation on the graphics card: the skin that remembers a scratch, the smell that spreads through blood |
+| `js/life/chase.js` | The hunt: a soft body of 48 points that pours itself forward, dents, and closes round what it eats |
+| `js/life/going.js`, `js/life/print.js` | The way there: the last light of the first page runs along the ridges of a fingertip |
+
+There are no films for this page yet: without a graphics card it has only its words. `?stats` puts `__life` in the console.
+
 ## Adding a world
 
 1. Copy a file in `js/scenes/`, give it an `id`, a `cam`, a `look` and a `scene()` shader.

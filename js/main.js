@@ -372,6 +372,10 @@ function again() {
   scrollTo({ top: 0, behavior: 'instant' }); sy = 0;
 }
 $('#turn').onclick = () => rewind();
+/* the way to the second page: what light there is draws together into the ridges of a fingertip */
+$('#down').onclick = async () => { letGo(); sound('choose'); if (isStill()) { location.href = 'life/'; return; } try { await (await import('./life/going.js')).going(tint); } catch { /* then without a farewell */ } location.href = 'life/'; };
+$('#stay').onclick = () => { sound('choose'); letGo(); $('.turn').scrollIntoView({ behavior: isStill() ? 'instant' : 'smooth', block: 'center' }); };
+addEventListener('pageshow', (e) => { if (e.persisted) $('.going')?.remove(); });
 // what the page can truthfully say it knows; and the only keys it ever wrote, because other pages may keep things at this address too
 let leaving = null; const came = new Date();
 $('#lethe').onclick = async () => {
