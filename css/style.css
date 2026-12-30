@@ -117,7 +117,7 @@ html:not(.optic) .pane::after,dialog .pane::after{inset:1px;z-index:-1;backgroun
 html:not(.optic):not(.dull) .pane::after{background-color:rgba(8,7,13,.80)}
 .run{height:195svh;margin:0 calc(var(--gut)*-1);padding:0 var(--gut)}.run.long{height:255svh}
 [data-scene=rope] .run{height:165svh}
-.ask{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-bottom:clamp(48px,10vh,110px);opacity:var(--o,1);text-shadow:0 0 34px rgba(var(--slab),.95),0 0 10px rgba(var(--slab),.75);pointer-events:none}
+.ask{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-bottom:clamp(48px,10vh,110px);opacity:var(--o,1);text-shadow:0 0 34px rgba(var(--slab),.95),0 0 10px rgba(var(--slab),.75);pointer-events:none}.ask :is(a,button){pointer-events:auto}
 .ask::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--gut)*-1);background:radial-gradient(ellipse 78% 74% at 14% 100%,rgba(var(--slab),.86),rgba(var(--slab),.42) 48%,rgba(var(--slab),0) 74%)}
 [data-scene=rope] .ask::before{transform:scaleX(-1)}[data-scene=white] .ask::before{display:none}
 .ask h2{font-size:clamp(42px,6.7vw,118px);line-height:1;max-width:13.5em;letter-spacing:-.022em;word-spacing:.02em}
