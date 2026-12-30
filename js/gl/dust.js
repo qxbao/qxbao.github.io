@@ -8,6 +8,10 @@ uniform sampler2D uPos,uVel;uniform float uDt,uKeep,uPush,uFirm;
 ${PLACE}
 void main(){vec4 p=textureLod(uPos,v,0.),w=textureLod(uVel,v,0.);
   vec4 h=vec4(h33(vec3(v*713.,1.)),h2(v*917.+3.));float l;vec3 g=seat(h,v,l);
+#ifdef PEOPLE
+  if(gBody>.5)l=gBody>1.5?0.:-max(l,1e-3); // skin hides what is behind it: said by the sign
+#endif
+
   vec3 d=g-p.xyz;float D=length(d);bool firm=uFirm>.5;float far=(uShape>46&&uShape<51)||uShape==61?6.:firm?90.:7.;
   bool lost=(floatBitsToUint(D)&0x7f800000u)==0x7f800000u; // a grain sent nowhere, before its scene had arrived; asked in bits, since compilers drop the plain question
   if(uKeep<.5||lost||!(D<far)||p.w!=float(uShape+1)){oP=vec4(g,float(uShape+1));oV=vec4(0,0,0,l);return;}
@@ -19,17 +23,20 @@ void main(){vec4 p=textureLod(uPos,v,0.),w=textureLod(uVel,v,0.);
   w.xyz+=a*uDt;w.xyz*=min(1.,22./(length(w.xyz)+1e-3));oP=vec4(p.xyz+w.xyz*uDt,p.w);oV=vec4(w.xyz,l);}`;
 const DRAW_V = (n, TONE) => `${HEAD}#define uShape ${n}
 ${NOISE}
-uniform sampler2D uPos,uVel,uDepth;uniform int uN;uniform vec3 uRo;uniform mat3 uCam;uniform float uF,uSize,uT,uP,uGain,uLoop,uStir,uFirm;uniform vec4 uK,uJ;uniform vec2 uRes;out vec4 vC;
+uniform sampler2D uPos,uVel,uDepth;uniform int uN;uniform vec3 uRo;uniform mat3 uCam;uniform float uF,uSize,uT,uP,uGain,uLoop,uStir,uFirm,uPre,uLeave;uniform vec4 uK,uJ;uniform vec2 uRes;out vec4 vC;
 void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos,id,0),V=texelFetch(uVel,id,0);vec2 v=(vec2(id)+.5)/float(uN);
   vec4 h=vec4(h33(vec3(v*713.,1.)),h2(v*917.+3.));vec3 e=(P.xyz-uRo)*uCam;float z=length(P.xyz-uRo);
   vec2 s=e.xy*uF/max(e.z,.01);float jz=1.;if(dot(uJ,uJ)>0.){vec2 q=s-uJ.zw,j=vec2(1.+uJ.x,uJ.y);float d=dot(j,j);s=vec2(q.x*j.x+q.y*j.y,q.y*j.x-q.x*j.y)/d;jz=1./sqrt(d);}s*=2.*min(uRes.x,uRes.y)/uRes;gl_Position=vec4(s,0.,1.);
   float sc=texture(uDepth,s*.5+.5).a;if(e.z<.15||sc<z-.05||any(greaterThan(abs(s),vec2(1.05)))){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=1.;vC=vec4(0);return;}
+  if(V.w<-1e-6)h=vec4(.4,.4,.4,.3); // on skin every grain is of one size and one colour, or it looks like a rash
   bool firm=uFirm>.5;float big=pow(fract(h.w*7.77),12.),px=min(uRes.x,uRes.y)*uF*uSize*(firm?.0062:.0042)*(1.+big*(firm?1.:1.6))/z*jz;float fade=min(px*px,1.);gl_PointSize=clamp(px,1.,firm?5.:9.);
-  float tone=floor(V.w*.1);float lm=V.w-tone*10.;vec3 c=vec3(1);float sp=min(length(V.xyz)*.12,1.),ink=0.,thin=1.; // ink: a grain that hides what is behind it, for worlds with daylight in them
+  float skin=step(V.w,-1e-6);if(uLeave<.02||uPre>.5&&skin<.5){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=1.;vC=vec4(0);return;}
+  gl_Position.z=1.-.3/max(e.z*(uPre>.5?1.:.9955),.151);float tone=floor(abs(V.w)*.1);float lm=abs(V.w)-tone*10.;vec3 c=vec3(1);float sp=min(length(V.xyz)*.12,1.),ink=0.,thin=1.; // ink: a grain that hides what is behind it, for worlds with daylight in them
 ${TONE}
-  float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;
-  float nearf=smoothstep(.15,1.1,z);if(lm<1e-4)ink=0.;if(ink>.5)gl_PointSize=clamp(px*ink,min(uRes.x,uRes.y)*.0021*ink,14.);vC=ink>.5?vec4(c*lm,1.)*nearf*thin:vec4(c*lm*fade*uGain*tw*nearf*(firm?1.:.62),0.);}`;
-const DRAW_F = `${HEAD}in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=vC*smoothstep(.5,.12,length(d));}`;
+  if(skin>.5){ink=1.;lm*=.42*(.62+.76*fract(float(gl_VertexID)*.61803399));px=max(px*1.3,1.5);}
+  float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;if(skin>.5)tw=1.;
+  float nearf=smoothstep(.15,1.1,z);if(lm<1e-4)ink=0.;if(ink>.5)gl_PointSize=clamp(px*ink,min(uRes.x,uRes.y)*.0021*ink,14.);vC=ink>.5?vec4(c*lm,1.)*nearf*thin*uLeave:vec4(c*lm*fade*uGain*tw*nearf*(firm?1.:.62),0.);}`;
+const DRAW_F = `${HEAD}uniform float uPre;in vec4 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;if(uPre>.5&&dot(d,d)>.16)discard;o=vC*smoothstep(.5,.12,length(d));}`;
 
 /* Two pictures, one set of grains. Every grain sits at a height where both have light, at an x drawn from the
    first picture's row and a z drawn from the second's. Seen along z it can only show one, along x only the other. */
@@ -103,8 +110,11 @@ export function createDust(gl, make, { PLACE, TONE }) {
       gl.disable(gl.SCISSOR_TEST);
       k = 1 - k; keep = 1;
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, res[0], res[1]);
-      show.use({ ...u, uPos: set[k].p, uVel: set[k].v, uN: N, uRes: res });
-      gl.bindVertexArray(empty); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, N * rows); gl.disable(gl.BLEND);
+      const w = { ...u, uPos: set[k].p, uVel: set[k].v, uN: N, uRes: res, uPre: 0 }; gl.bindVertexArray(empty);
+      // where there are people, their skin first says how near it is, so that no far leg shines through a near one
+      const skin = folk && folk.uFolk0; if (skin) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.colorMask(false, false, false, false); show.use({ ...w, uPre: 1 }); gl.drawArrays(gl.POINTS, 0, N * rows); gl.colorMask(true, true, true, true); gl.depthMask(false); }
+      show.use(w); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, N * rows); gl.disable(gl.BLEND);
+      if (skin) { gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); }
     },
   };
 }

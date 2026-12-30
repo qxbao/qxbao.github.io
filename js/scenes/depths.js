@@ -175,7 +175,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?
   c+=mix(gold,moon,.5+.5*sin(uv.y*9.+uT*.4))*(thr(ed,.010)*.60+exp(-abs(ed)*18.)*.16)*(1.-e1)*(1.-e2)*exp(-abs(uv.y-A.y)*1.2);
   if(e3>0.){float w=length(uv-mix(A,B,.5));c*=1.-.35*e3;for(int j=0;j<4;j++){float f=fract(uT*.10+float(j)*.25);c+=mix(gold,moon,f)*thr(w-f*.75,.0035)*(1.-f)*(1.-f)*e3;}}
   if(e1>0.)c+=gold*(rays(a/ra,6.,uT*.05)*exp(-ra*1.5)*.9+.010/(ra*ra+.04)*.5)*e1;
-  return vec4(c,60.);}`, { relics: ['heart'], folk: ['run'], dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 },
+  return vec4(c,60.);}`, { relics: ['heart'], folk: ['sprint'], dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 },
   // on one side something has begun to beat. On the other there is nothing that could stop
   cast(p, s) { const g = s.game?.unborn, k = g?.k || [.5, .5, 0], n = g?.who[0] || 0, m = n === 1 ? k[2] / 2 : 0, A = s.tall ? [-.13 + .29 * m, .30 - .10 * m] : [.09 + .46 * m, .10 - .06 * m], h = SS(.1, .6, k[0]) * (n === 2 ? 1 - k[2] : 1); return h < .01 ? [] : [put(s, 'heart', A[0], A[1] + (s.tall ? .01 : .02), (s.tall ? .30 : .40) * (1 + .5 * (n === 1 ? k[2] : 0)), { here: h, beat: beat('unborn', s.t, 140 - 60 * (n === 1 ? k[2] : 0), h * .5), turn: [.25 * Math.sin(s.t * .3) + s.mx * .3, 0, 0], gain: .42 + .4 * (n === 1 ? k[2] : 0), through: .02, seed: 7 })]; } });
 

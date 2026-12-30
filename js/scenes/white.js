@@ -1,12 +1,12 @@
 // Weimar, 1900. A face beside a window. Everything he ever thought is still going round out there; the window comes back once for
-// each of eleven years, and each time a little more of him goes out through it. Then a child with a hoop crosses the dark
+// each of eleven years, and each time a little more of him goes out through it. Then somebody with a hoop crosses the dark, as a child would,
 // and does it for no reason, and every wheel this walk has shown turns up behind them.
 import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // a narrower window draws the face and the light closer together
 const room = (s) => s.tall ? 1 : Math.min(1, Math.max(.62, (s.vw || 16) / (s.vh || 9) / 1.7778));
 export default {
-  id: 'white', relics: ['skull'], folk: ['run'],
+  id: 'white', relics: ['skull'], folk: ['sprint'],
   cam(p, s) {
     const m = S(.42, .6, p);
     return { ro: [s.mx * .3, s.my * .2 + .1 * m, 0], ta: [s.mx * .1 - (s.tall ? 0 : 1.1 * m), s.tall ? 1.2 * m : .1 * m, 8], f: s.tall ? .72 : .92, roll: S(.92, 1, p) * .5 };

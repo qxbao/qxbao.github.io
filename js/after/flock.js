@@ -25,7 +25,7 @@ vec2 lightOf(vec3 p,vec3 n,vec3 sun){vec3 v=normalize(uRo-p);float nv=abs(dot(n,
 // people, as the visitor pictures them: a shape walking, with nothing known of its face
 uniform sampler2D uFolk0,uTri0;uniform vec2 uKeys;vec3 gN=vec3(0.,0.,1.);
 vec3 cor(ivec3 v,vec3 b,int y){return texelFetch(uFolk0,ivec2(v.x,y),0).xyz*b.x+texelFetch(uFolk0,ivec2(v.y,y),0).xyz*b.y+texelFetch(uFolk0,ivec2(v.z,y),0).xyz*b.z;}
-vec3 who(vec4 h,float ph){int i=int(fract(h.w*571.3)*16384.);ivec3 v=ivec3(texelFetch(uTri0,ivec2(i&127,i>>7),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float k=uKeys.x,f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);gN=normalize(mix(cor(v,b,f0+n),cor(v,b,f1+n),f)+1e-7);return mix(cor(v,b,f0),cor(v,b,f1),f);}
+vec3 who(vec4 h,float ph){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(uTri0,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float k=uKeys.x,f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);gN=normalize(mix(cor(v,b,f0+n),cor(v,b,f1+n),f)+1e-7);return mix(cor(v,b,f0),cor(v,b,f1),f);}
 vec3 field(vec4 h,vec2 gid,out float lum){
   vec4 A=uPart[7],R=uPart[8];vec3 sun=normalize(vec3(.30,uPart[9].x,1.));float night=uPart[9].y,ph=A.y;vec4 g=vec4(h33(vec3(gid*1733.,5.)),h2(gid*1291.+7.));ivec2 sz=textureSize(uPts,0);float full=max(R.x,max(R.y,R.z));
   // the near ones are drawn as they are (js/gl/solid.js); out here, where one cannot tell them apart any more, they are grains

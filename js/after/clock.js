@@ -21,7 +21,7 @@ export const WORKS = `
 vec4 pick(int s,vec2 u,out vec3 n){ivec2 z=textureSize(uPts,0);int H=z.y/4;ivec2 i=ivec2(u*vec2(z.x,H)*.9999)+ivec2(0,s*H);vec4 a=texelFetch(uPts,i,0);n=normalize(texelFetch(uNor,i,0).xyz+1e-5);a.w-=20.*float(s);return a;}
 vec3 cr(sampler2D F,ivec3 v,vec3 b,int y){return texelFetch(F,ivec2(v.x,y),0).xyz*b.x+texelFetch(F,ivec2(v.y,y),0).xyz*b.y+texelFetch(F,ivec2(v.z,y),0).xyz*b.z;}
 uniform sampler2D uFolk1,uTri1;
-vec3 one(sampler2D F,sampler2D T,float k,vec4 h,float ph,out vec3 nn){int i=int(fract(h.w*571.3)*16384.);ivec3 v=ivec3(texelFetch(T,ivec2(i&127,i>>7),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(cr(F,v,b,f0+n),cr(F,v,b,f1+n),f)+1e-7);return mix(cr(F,v,b,f0),cr(F,v,b,f1),f);}
+vec3 one(sampler2D F,sampler2D T,float k,vec4 h,float ph,out vec3 nn){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(T,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(cr(F,v,b,f0+n),cr(F,v,b,f1+n),f)+1e-7);return mix(cr(F,v,b,f0),cr(F,v,b,f1),f);}
 float throb(float t){t=fract(t);return exp(-pow((t-.10)/.07,2.))+.55*exp(-pow((t-.32)/.08,2.));}
 vec3 works(vec4 h,vec2 gid,out float lum){
   vec4 R=uPart[0],M=uPart[1];float in_=M.z,far=max(R.y,R.z);vec4 g=vec4(h33(vec3(gid*1733.,5.)),h2(gid*1291.+7.));vec3 n,p;float inside=smoothstep(.55,.95,in_),live=M.y*(1.-R.w);vec3 L=normalize(vec3(.1,.5,1.));

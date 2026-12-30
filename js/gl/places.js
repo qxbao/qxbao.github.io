@@ -4,14 +4,16 @@ uniform float uT,uP,uStir;uniform vec3 uRo,uFw,uLamp,uAim;uniform vec4 uK,uWho,u
 vec3 near(vec4 h,vec3 b,vec3 drift){vec3 c=uRo+uFw*b.z*.82;vec3 q=h.xyz*b*2.+drift;return c+mod(q-c,b*2.)-b;}
 // people: every grain lives on one spot of their skin and goes where that spot goes. gN is which way the skin faces there
 uniform sampler2D uFolk0,uTri0,uFolk1,uTri1;uniform vec2 uKeys;
-vec3 gN=vec3(0,0,1);float gTrail=0.;
+#define PEOPLE
+vec3 gN=vec3(0,0,1);float gTrail=0.,gBody=0.; // gBody: 1 skin that is seen, 2 skin that is turned away
 vec3 corner(sampler2D s,ivec3 v,vec3 b,int y){return texelFetch(s,ivec2(v.x,y),0).xyz*b.x+texelFetch(s,ivec2(v.y,y),0).xyz*b.y+texelFetch(s,ivec2(v.z,y),0).xyz*b.z;}
-vec3 who(sampler2D s,sampler2D tr,float k,vec4 h,float ph,float A){int i=int(fract(h.w*571.3)*16384.);ivec3 v=ivec3(texelFetch(tr,ivec2(i&127,i>>7),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);
+// h.w alone has only some four thousand values, so the place is drawn from all of them, or a third of the skin stays bare
+vec3 who(sampler2D s,sampler2D tr,float k,vec4 h,float ph,float A){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(tr,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);
   float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);vec3 p=mix(corner(s,v,b,f0),corner(s,v,b,f1),f);gN=normalize(mix(corner(s,v,b,f0+n),corner(s,v,b,f1+n),f)+1e-7);
   gTrail=0.;float e=fract(h.w*211.7);p-=gN*.006*h.z;                                    // some of whoever moves is left behind
   if(e<.30){float l=fract(e*31.+uT*(.18+.25*h.z));gTrail=l;p+=gN*l*.10+vec3(-l*l*(.30+1.5*A),l*l*.22+.07*l*sin(l*7.+h.x*20.+uT),.10*l*sin(l*6.+h.y*20.));}return p;}
-// light catches a body at its edge, seen along v, and a little on the side the light is
-float rim(vec3 v){float k=1.-abs(dot(gN,v));return (.05+1.9*k*k*k+.30*max(dot(gN,normalize(vec3(.5,.8,-.3))),0.))*(1.-gTrail);}
+// a lamp from high on one side, so that every muscle has a light side and a dark one, and a thin light round the edge. v: the way one looks
+float rim(vec3 v){float f=dot(gN,v);if(gTrail>0.)return (.05+1.2*pow(1.-abs(f),3.))*(1.-gTrail);gBody=f>-.04?1.:2.;f=max(f,0.);vec3 n=-gN;float side=-dot(n,normalize(cross(vec3(0.,1.,0.),v))),l=max(side*.66+n.y*.46+f*.50,0.),k=1.-f;return .03+1.55*l*l*l*l+.42*k*k*k*k*(.25+.75*max(-side,0.))+.10*l;}
 vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
   if(uShape==0)return near(h,vec3(5.,6.,9.),vec3(.1*sin(uT*.2+h.w*9.),-uT*.05,uT*.03)*(.5+h.w));
   if(uShape==1){float k=floor(h.y*7.);float r=2.6+k*.9;float w=.9/pow(r,1.5)*18.;float z=floor(h.z*16.)*3.+1.5;float th=a+uP*w*2.+z;float tr=exp(-fract(h.x*5.+uP*w)*3.);lum=.3+tr*1.8;
@@ -72,13 +74,13 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
 #elif uShape==12
   { // 1882: you, as three people see you. Red pushes thorns through the skin, gold hangs a wheel of light behind it, blue lets it run down
     vec2 C=UP?vec2(0.,-.06):vec2(.35,-.44);float sc=(UP?.42:.54)*8./1.8,sh=uWho.z,dr=uWho.w;vec3 W=uK.xyz;float A=W.x+W.y+W.z+1e-3,pick=h.z*A;float t=pick<W.x?1.:pick<W.x+W.y?2.:3.;
-    vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.10,0.);lum=(rim(vec3(0,0,1))*1.15+.05)*(UP?.5:1.);vec3 n0=gN;
+    vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.10,0.);lum=(rim(vec3(0,0,1))*2.5+.05)*(UP?.8:1.);vec3 n0=gN;
     float th=pow(n3(m*vec3(13.,11.,13.)+7.),3.)*2.6;m+=n0*th*W.x*(.22+.10*sin(uT*3.+m.y*9.))*(.3+h.y);lum+=th*W.x*.35*h.y;
-    if(h.y>.52){float l=fract(h.x*5.+uT*(.10+.12*g.z)),b=W.z*l;m.y-=b*l*1.5;m.x+=.05*sin(m.y*14.+uT)*b;if(m.y<0.){m.x*=1.-m.y*2.2;m.y*=.12;}lum*=1.-.75*b*l;}
-    if(h.x<.26*min(W.y*1.3,1.)){float r=.42+.10*floor(g.z*4.)+.012*g.x,a_=a*9.+uT*(.25-.12*floor(g.z*4.));m=vec3(cos(a_)*r,1.30+sin(a_)*r,.25);m.xy+=(m.xy-vec2(0.,1.30))*.10*sin(a_*2.+uT*.4+floor(g.z*4.)*2.);lum=(.35+1.6*pow(.5+.5*cos(a_*12.),4.))*pow(smoothstep(.44,.80,n2(vec2(a_*.75+floor(g.z*4.)*9.,uT*.12+3.*floor(g.z*4.)))),1.5)*2.2;t=2.;}
+    if(h.y>.52){float l=fract(h.x*5.+uT*(.10+.12*g.z)),b=W.z*l;m.y-=b*l*1.5;m.x+=.05*sin(m.y*14.+uT)*b;if(m.y<0.){m.x*=1.-m.y*2.2;m.y*=.12;}lum*=1.-.75*b*l;if(b*l>.012)gBody=gBody>1.5?2.:0.;}
+    if(h.x<.26*min(W.y*1.3,1.)){float r=.42+.10*floor(g.z*4.)+.012*g.x,a_=a*9.+uT*(.25-.12*floor(g.z*4.));m=vec3(cos(a_)*r,1.30+sin(a_)*r,.25);m.xy+=(m.xy-vec2(0.,1.30))*.10*sin(a_*2.+uT*.4+floor(g.z*4.)*2.);gBody=0.;lum=(.35+1.6*pow(.5+.5*cos(a_*12.),4.))*pow(smoothstep(.44,.80,n2(vec2(a_*.75+floor(g.z*4.)*9.,uT*.12+3.*floor(g.z*4.)))),1.5)*2.2;t=2.;}
     vec3 q=vec3(m.x*sc,m.y*sc,m.z*sc*.6);
     // with nobody looking there is no outline to keep
-    float R=.3+g.x*3.6,a2=a+uT*.7/(.4+R*.5)+R*1.1,s2=smoothstep(h.y*.5,h.y*.5+.5,sh);vec3 w=vec3(cos(a2)*R,sc*.95+sin(a2)*R*.62+.10*sin(R*6.-uT*2.),sin(a2)*R*.4);q=mix(q,w,s2);if(s2>.3){t=4.+floor(fract(h.z*7.+R*.3)*5.);lum=mix(lum,.75,s2);}
+    float R=.3+g.x*3.6,a2=a+uT*.7/(.4+R*.5)+R*1.1,s2=smoothstep(h.y*.5,h.y*.5+.5,sh);vec3 w=vec3(cos(a2)*R,sc*.95+sin(a2)*R*.62+.10*sin(R*6.-uT*2.),sin(a2)*R*.4);q=mix(q,w,s2);if(s2>.3){gBody=0.;t=4.+floor(fract(h.z*7.+R*.3)*5.);lum=mix(lum,.75,s2);}
     float s3=smoothstep(h.z*.6,h.z*.6+.4,dr);float l=fract(h.w*9.+uT*.22);vec3 o_=vec3((g.x-.5)*.55*(1.+l*2.),sc*.62+(g.y-.5)*1.5*(1.+l*1.5),-l*3.4);q=mix(q,o_,s3);if(s3>.4){t=2.;lum=(1.-l)*l*4.;}
     lum=min(lum,9.)+10.*t;return AT(C)+q;}
 #elif uShape==13
@@ -111,7 +113,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
       // when it is let go he is out of its way, and walks down behind it
       else{float up=mix(-.30,.30,smoothstep(.0,1.,fall)),X=min(H+(e>0.&&fall<.5?mix(-.36,-.50,e2)-(H+.02)*e2:up)*(UP?.9:1.),1.),dir=fall>.5||e2>.5?-1.:1.;m=who(uFolk1,uTri1,uKeys.y,g,fall>.5?-uK.w*.62:uT*(e3>0.?.52:.14),.2);lum=rim(vec3(0,0,1))*2.6+.10;m.x*=dir;vec2 F=WAY(X);float ln=.10*dir;m.xy=mat2(cos(ln),-sin(ln),sin(ln),cos(ln))*m.xy;q=F+m.xy*S*(1.-.25*e1)+vec2(0.,.004);
         if(e3>0.){float an=-uT*.5+1.1;vec2 u=vec2(cos(an),sin(an));vec2 z=O+.24*u+vec2(u.y,-u.x)*m.x*S-u*(m.y*S-.05);q=mix(q,z,e3);}}
-      lum*=1.-e2*.35;lum=min(lum,9.)+(g.w<.22*uK.y?10.:30.);return vec3(q*8.,8.+m.z*S*8.);}
+      lum*=1.-e2*.35;lum=min(lum,9.)+(gBody<.5&&g.w<.22*uK.y?10.:30.);return vec3(q*8.,8.+m.z*S*8.);}
     if(h.w<.88){float l=fract(h.w*61.+uT*(.5+.5*g.x));vec2 F=P0-nr*R*.96;vec2 q=F+(-tn*l*(.25+.3*g.y)+nr*(l*.22*g.z-l*l*.20))*(.4+.6*uK.y)+(-tn*.1+vec2(0,-.05))*l*uWho.z;lum=10.+(1.-l)*(1.-l)*(uK.y*2.6+uWho.z*1.6)*(1.-e);return AT(q);}
     vec3 q=near(h,vec3(9.,6.,8.),vec3(uT*.35,.2*sin(uT*.3+h.w*9.),0.));q.y+=.5*sin(q.x*.5+uT*.4);lum=.22+20.*step(.5,g.x);return q;}
 #elif uShape==15
@@ -160,7 +162,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
   { // somebody wades across, and somebody a while before them; the water keeps the lower half for itself
     vec2 C=UP?vec2(0.,.46):vec2(.34,.07);float W=UP?.62:1.,k=step(.60,h.w),go=clamp((uP-.32)/.42,0.,1.),f=fract(uT*.020+go*.62+.5*k),X=mix(-.40,.40,f)*W,on=smoothstep(0.,.10,f)*smoothstep(1.,.90,f)*(k>.5?.34*(1.-uK.y):1.);
     vec3 m=who(uFolk0,uTri0,uKeys.x,vec4(g.xyz,fract(h.w*37.3+h.x)),uT*.36+k*.4,.35);lum=(rim(vec3(0,0,1))*2.+.10)*on;float s=(UP?.27:.37)/1.78,wl=.50,y=m.y-wl;y+=.02*sin(uT*1.9+k);vec2 q=vec2(X+m.x*s,(UP?-.115:-.135)+y*s);
-    if(y<0.||g.w>.70){float yy=abs(y);q.y=(UP?-.115:-.135)-yy*s*.92;q.x+=(.010+.030*yy)*sin(yy*17.-uT*2.4+k)+(h.x-.5)*.05*yy;lum*=.34*smoothstep(1.35,.1,yy)*(y<0.?0.:1.);}
+    if(y<0.||g.w>.70){float yy=abs(y);q.y=(UP?-.115:-.135)-yy*s*.92;q.x+=(.010+.030*yy)*sin(yy*17.-uT*2.4+k)+(h.x-.5)*.05*yy;lum*=.34*smoothstep(1.35,.1,yy)*(y<0.?0.:1.);gBody=gBody>1.5?2.:0.;}
     if(uK.y>0.&&k<.5){float l=clamp(uK.y*1.5-h.y,0.,1.)*fract(h.z*7.+uT*.25);q.x-=l*.55;q.y+=.06*l*sin(l*9.+h.x*20.);lum*=1.-.8*l;}
     lum=min(lum,9.)+10.*k;return AT(C)+vec3(q*8.,m.z*s*4.);}
 #elif uShape==20
@@ -168,7 +170,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04),M=mix(A,B,.5);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5);
     vec3 o=normalize(h33(h.xyz*41.7)-.5+1e-4);float r=sqrt(g.x)*(UP?.165:.205)*(1.+e2*2.4),w=a+uT*.015;vec3 still=vec3(cos(w)*r,sin(w)*r*.94,o.z*.1);float sl=.18+.9*pow(g.y,6.);
     if(h.w>.70){lum=min(sl*(1.-e1),9.)+30.;return AT(mix(B,M,e2))+still*8.;}
-    float s=(UP?.185:.235)/1.35*(1.+.55*e1);vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.55,.5);vec3 q=vec3(m.xy*s-vec2(0.,(UP?.095:.125)*(1.+.55*e1)),m.z*s*.5);lum=(rim(vec3(0,0,1))*1.7+.10)*(.45+.55*uK.x+.5*e1);float tone=0.;
+    float s=(UP?.185:.235)/1.72*(1.+.55*e1);vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.55,.5);vec3 q=vec3(m.xy*s-vec2(0.,(UP?.095:.125)*(1.+.55*e1)),m.z*s*.5);lum=(rim(vec3(0,0,1))*1.7+.10)*(.45+.55*uK.x+.5*e1);float tone=0.;
     if(h.y<.42*uWho.z){float l=fract(g.z*3.+uT*(.18+.2*g.x)),j=step(uWho.y,1.5);float w2=g.y*6.28;q=mix(q,mix(vec3((g.y-.5)*.40*sqrt(max(1.-pow(l*2.-1.,2.),0.)),.17-l*.34,0.),vec3(cos(w2),sin(w2),0.)*(.05+l*.21)+vec3(0.,.03+.05*l,0.),j),.92);lum=sin(l*3.1416)*1.5;tone=j>.5?1.:2.;}
     float ga=smoothstep(h.z*.5,h.z*.5+.5,e2);if(ga>0.){q=mix(q,still+vec3(M-A,0.),ga);lum=mix(lum,sl,ga);if(ga>.5)tone=3.;}
     lum=min(lum,9.)+10.*tone;return AT(mix(A,M,e1))+q*8.;}
@@ -181,7 +183,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
       lum=sin(l*3.14)*(.35+1.5*pow(g.w,5.))*step(g.w*.75+.1,.30+.8*yr)+(h.y<.30?20.:10.*step(.62,h.y));return vec3(q*D,8.);}
     vec3 q=vec3(h.x*2.-1.,h.y*1.3-.55,0.);q.xy+=.03*vec2(sin(uT*.3+h.w*40.),cos(uT*.23+h.z*30.));float r=length(q.xy-W);lum=(.05+.8*exp(-r*5.))*(.4+.6*sin(uT*.5+h.w*90.)*sin(uT*.31+h.x*50.));lum=max(lum,.0);return vec3(q.xy*D,8.+h.z*3.);}
   float ph=uT*8.4;vec3 b=vec3(1.7+.25*sin(uT*.5),-1.55,8.);
-  if(h.w<.44){vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*1.35,.9);m.y+=.09*abs(sin(uT*8.48));m*=1.75;lum=rim(vec3(0,0,1))*2.4+.12*(1.-gTrail);return b+vec3(m.x-1.25,m.y,m.z);}
+  if(h.w<.44){vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*1.35,.9);m.y+=.09*abs(sin(uT*8.48));m*=1.40;lum=rim(vec3(0,0,1))*2.4+.12*(1.-gTrail);return b+vec3(m.x-1.25,m.y,m.z);}
   if(h.w<.62){float t=g.x*6.2832,r=.60+.012*(g.y-.5);float hop=.05*abs(sin(uT*3.1));lum=10.9+2.6*pow(.5+.5*cos(t+uT*7.),12.);return b+vec3(.55+cos(t)*r,r+hop+sin(t)*r,(g.z-.5)*.05);}
   if(h.w<.80){float l=g.x;lum=(1.-l)*(1.-l)*1.1+10.;return b+vec3(-.5-l*7.,.05+l*(g.y*1.1)*(.4+.3*sin(l*9.-uT*3.+g.z*6.)),(g.z-.5)*(.3+l*1.6));}
   vec3 q=near(h,vec3(9.,4.,10.),vec3(-uT*.7,.3*sin(uT*.4+h.w*9.),0));lum=.35;return q;

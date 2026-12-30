@@ -118,7 +118,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     if (iw === W && ih === H) return;
     W = iw; H = ih; if (T) for (const k in T) (Array.isArray(T[k]) ? T[k] : [T[k]]).forEach((x) => x.free());
     const half = (n) => [Math.max(2, W >> n), Math.max(2, H >> n)];
-    T = { a: target(W, H, gl.RGBA16F, false, true), b: target(W, H, gl.RGBA16F, false, true), m: target(W, H), aux: target(W, H), dust: target(W, H), h: [target(W, H, gl.RGBA8), target(W, H, gl.RGBA8)], d: [1, 2, 3, 4, 5, 6].map((n) => target(...half(n))) };
+    T = { a: target(W, H, gl.RGBA16F, false, true), b: target(W, H, gl.RGBA16F, false, true), m: target(W, H), aux: target(W, H), dust: target(W, H, undefined, false, true), h: [target(W, H, gl.RGBA8), target(W, H, gl.RGBA8)], d: [1, 2, 3, 4, 5, 6].map((n) => target(...half(n))) };
     const fh = 112, fw = Math.round(fh * Math.min(2.4, W / H)); if (!F || F.w !== fw) { if (F) [...F.v, ...F.p, ...F.s, F.d].forEach((x) => x.free()); F = { w: fw, h: fh, v: [target(fw, fh), target(fw, fh)], p: [target(fw, fh), target(fw, fh)], s: [target(fw, fh), target(fw, fh)], d: target(fw, fh) }; }
     mem ||= target(1024, 768, gl.RGBA8);
   }
@@ -181,11 +181,13 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     if (!main) { if (query) { gl.endQuery(clock.TIME_ELAPSED_EXT); gl.deleteQuery(query); query = null; } return false; }
     if (!A) { src = T.b; }
     const S = main.S, L = main.L, m = Math.min(W, H), aim = norm([0, 1, 2].map((i) => L.m[i] * s.px * .5 * W / m + L.m[3 + i] * s.py * .5 * H / m + L.m[6 + i] * L.f));
-    on(T.dust); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    on(T.dust); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (S.words) dust.words(...S.words(s.tall));
     if (dust.ready(S.dust.a) && (!S.load || live[id].own)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
-      dust.draw(quad, T.dust.b, { ...live[id].own, ...(S.quiet ? extra(S, main.s) : {}), uJ: main.J, uSheet: main.uSheet, uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
+      // while one place gives way to the next, its grains go first: they lie on top of everything and would be seen through the way itself
+      const leave = mixed ? Math.min(1, Math.max(0, Math.abs(x - .5) * 3.2 - .6)) : 1;
+      dust.draw(quad, T.dust.b, { ...live[id].own, ...(S.quiet ? extra(S, main.s) : {}), uJ: main.J, uSheet: main.uSheet, uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uLeave: leave, uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * leave * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }
     const kin = S.cast ? S.cast(p, s).map((c) => along(c, main.J)) : []; for (const c of kin) { if (c.relic) relics.load(c.relic); if (c.id) faces.load(c.id); }
     VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
