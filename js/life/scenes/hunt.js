@@ -34,7 +34,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   {vec2 q=w*.36+.5*vec2(n2(w*.22),n2(w*.22+8.));float f=0.;for(int j=0;j<3;j++){vec2 y=rot(float(j)*1.05+.3)*q;float x=y.y*1.1+1.3*n2(y*vec2(.35,.8)+float(j)*9.);f+=thr(abs(fract(x)-.5),.016)*(.4+.6*n2(y*1.7));}col+=vec3(.16,.30,.85)*f*.16;}
   // the smell: strongest where it is made, and going out from there in rings
   {float c=texture(uSheet,w/${ROOM}.*.5+.5).r,k=1.-exp(-c*1.5),l=log(c+.004);float g=thr(abs(fract(l*1.35+uT*.22)-.5),.055+.05*(1.-k))*ss(.010,.10,c);col+=mix(vec3(.55,.16,.02),vec3(1.,.66,.16),k)*(k*k*.42+k*.10*n2(w*1.1-uT*.2)+g*(.12+.42*k)*(.45+.9*n2(w*.8+uT*.1)));}
-    for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.20*h*h*h;float wob=1.+.022*sin(atan(q.y,q.x)*3.+uT*.7+h*30.),l=length(q/vec2(1.92,1.92*r.z))/wob,in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
+    for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.20*h*h*h;float wob=1.+.022*sin(atan(q.y,q.x)*3.+uT*.7+h*30.),l=length(q/vec2(1.92,1.92*r.z))/(wob*(.86+.20*h1(float(i)*9.1))),in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
     // as thick as a red cell really is: a dimple in the middle, and what is behind it shows through there
     float th=sqrt(max(1.-u*u,0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(1.,exp(-th*1.5),in_);
     float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86));vec3 e=vec3(.80,.030,.026)*th*gr*.52+vec3(1.,.20,.10)*th*th*gr*.24;e+=vec3(1.,.34,.20)*thr(l-.985,.016+bl*.5)*(.07+.50*side*side);
@@ -45,11 +45,11 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     col+=g*(in_*(.10+.22*n2(q*16.+float(i)*7.)+.42*se)+thr(d-r*.93,.026)*.95+exp(-max(d-r,0.)*3.)*.13)*(1.-.5*b.w)+vec3(1.,.86,.55)*thr(d-r*.93,.010)*.35;}
   // the hunter
   {vec2 q=w-uBody.xy;float l=length(q),a=atan(q.y,q.x);if(l<6.5){float R=reach(a),dR=(reach(a+.05)-reach(a-.05))*10.,d=(l-R)/sqrt(1.+dR*dR/(R*R+.1)*.8),in_=ss(px,-px,d),fr=.5+.5*dot(q/(l+1e-3),uBody.zw),u=l/max(R,.1);
-    vec3 c=vec3(0);float gr=n2(q*4.2+vec2(uT*.5,-uT*.3)-uBody.zw*uT*.8)*.6+n2(q*10.-uBody.zw*uT*1.6)*.4,fold=n2(vec2(a*5.,d*2.4+uT*.9)),front=ss(.45,.95,fr);
+    vec3 c=vec3(0);float gr=n2(q*4.2+vec2(uT*.5,-uT*.3)-uBody.zw*uT*.8)*.6+n2(q*10.-uBody.zw*uT*1.6)*.4,fold=n3(vec3(q/(l+1e-3)*2.6,d*2.4+uT*.9)),front=ss(.45,.95,fr);
     col=mix(col,col*.20+vec3(.0,.020,.034),in_);
     c+=vec3(.03,.50,.52)*(.10+.26*gr*gr)*(1.-.35*front);
     // at the front it throws itself forward in thin sheets
-    for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(n2(vec2(a*4.+f*7.,uT*.7+f))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.12,1.15,front)*(f<.5?1.:front);}
+    for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(.65*n3(vec3(q/(l+1e-3)*1.7+f*7.,uT*.7+f))+.35*n3(vec3(q/(l+1e-3)*4.+f*3.,uT*1.1))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.12,1.15,front)*(f<.5?1.:front);}
     c+=vec3(.34,.95,1.)*(exp(d*3.4)*(.13+.40*front)*(.55+.9*fold))+vec3(.70,1.,.96)*thr(d+.02,.034)*(.50+.75*front);
     // a nucleus in lobes, so that it can be pulled through anything
     float m=0.;vec2 g=vec2(0);for(int j=0;j<4;j++){vec2 y=q-uLobe[j].xy;float e=exp(-dot(y,y)*uLobe[j].z);m+=e;g-=2.*uLobe[j].z*y*e;}for(int j=0;j<3;j++){vec2 A=uLobe[j].xy,B=uLobe[j+1].xy-A,y=q-A;y-=B*sat(dot(y,B)/(dot(B,B)+.01));m+=.40*exp(-dot(y,y)*22.);}

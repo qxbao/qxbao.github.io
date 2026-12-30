@@ -34,7 +34,7 @@ uniform sampler2D uSheet;
 // between its points the sheet is a curve, not a straight line, or the ridges would show facets up close
 vec4 skin(vec2 p){vec2 u=(p/SPAN*.5+.5)*1024.+.5,i=floor(u),f=fract(u);f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(uSheet,(i+f-.5)/1024.,0.);}
 float dome(vec2 p){float r=dot(p,p);return -.105*r-.010*r*r;}
-float high(vec2 p,vec4 s){return dome(p)+.052*s.a*(1.-.6*s.b)+.020*s.b-.27*s.r*s.r-.03*s.r+.026*ss(.0,.09,s.r)*ss(.34,.10,s.r);}
+float high(vec2 p,vec4 s){return dome(p)+.052*s.a*(1.-.6*s.b)+.020*s.b-.27*s.r*s.r-.03*s.r+.009*ss(.0,.09,s.r)*ss(.30,.10,s.r);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   vec3 col=vec3(0);float t=max((.12-ro.y)/min(rd.y,-.02),0.),was=0.,hit=0.;if(ro.y<.12)t=.01;vec4 s=vec4(0);vec3 p=ro;
   for(int i=0;i<88;i++){p=ro+rd*t;if(p.y<-1.7||t>9.)break;s=skin(p.xz);float d=p.y-high(p.xz,s);if(d<.0009*t+.0002){hit=1.;break;}was=t;t+=max(d*.42,.0010);}
@@ -56,8 +56,10 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     float on=ss(.72,.95,cr),br=.55+.45*sin(uT*(.5+h2(c+3.))+h2(c)*40.);col=mix(col,deep*.6,ss(.013,.006,m)*on*.85);col+=vec3(1.,.74,.42)*(thr(m,.0045)*1.1+ss(.020,.012,m)*ss(.008,.014,m)*.35)*on*br;}
   // the wound: every layer it went through is a line in its wall
   float dp=s.r,op=ss(.02,.14,dp);if(op>0.){float ly=abs(fract(dp*7.+.35*n2(p.xz*14.))-.5);vec3 w=mix(vec3(1.,.56,.26),vec3(1.,.075,.045),ss(.05,.45,dp));w=mix(w,vec3(.42,.006,.030),ss(.40,.75,dp));
-    vec3 k=w*(.05+.40*thr(ly,.07)*(1.-.6*dp)*(.5+gr)+.22*rim)+vec3(1.,.26,.07)*pow(dp,5.)*(1.5+.5*sin(uT*2.2-dp*6.+p.z*5.))*1.7;col=mix(col,k,op);}
-  col+=vec3(1.,.42,.16)*exp(-pow(s.r-.05,2.)*900.)*ss(.0,.04,s.r)*(.35+1.2*s.g);col+=vec3(1.,.72,.42)*s.g*s.g*s.g*.9;
+    // the walls lose the light on the way down; only the very bottom has some of its own
+    float sh=exp(-dp*4.2);vec3 k=w*(.012+(.30*thr(ly,.10)*(.3+1.4*gr)+.16*gr+.10*rim)*sh)+vec3(1.,.24,.06)*pow(dp,9.)*(1.5+.5*sin(uT*2.2-dp*6.+p.z*5.))*1.9;col=mix(col,k,op);}
+  // its lips are thin wet skin with the light behind them, not an outline
+  col+=vec3(1.,.16,.06)*exp(-pow(s.r-.07,2.)*260.)*ss(.0,.06,s.r)*(.16+.30*s.g+.35*s.a)*(.5+gr);col+=vec3(1.,.30,.12)*s.g*s.g*s.g*.30;
   // blood is a surface of its own
   float bl=ss(.05,.30,s.b)*(1.-.5*op);if(bl>0.){vec3 R=reflect(rd,normalize(n+vec3(0,.8,0)));float sp=pow(max(dot(R,L),0.),40.),sk=pow(1.-nv,2.);col=mix(col,vec3(.30,.004,.010)*(.45+.5*back)+vec3(.9,.03,.02)*(.10+.35*sk)+vec3(1.,.66,.46)*sp*1.5,bl*.92);}
   float out_=ss(1.55,2.45,length(p.xz*vec2(1.,.92)));col=mix(col,sky*.6,out_);col+=vec3(1.,.13,.06)*ss(.55,1.,1.-nv)*ss(1.1,2.1,length(p.xz))*(1.-out_)*.35;

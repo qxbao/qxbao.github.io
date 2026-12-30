@@ -25,7 +25,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     vec2 q=P.xy;float cx=.34*sin(z*.19),cy=.26*cos(z*.15),an=z*.05+.35*sin(k*2.1)*.5;vec2 s=rot(-an)*(q-vec2(cx,cy));s.x+=.12*(n2(vec2(s.y*2.2,k))-.5)*2.;
     float w=(.40+.22*h+.12*sin(k*.9))*(1.-.35*flesh),e=abs(s.x)-w*sqrt(max(1.-s.y*s.y/(5.+2.*h),0.));float body=ss(-.01,.05,e);if(body<=0.)continue;
     float lip=exp(-max(e,0.)*4.2);vec3 c=vec3(0);float al=0.;q=rot(h*6.28)*q+h*31.;
-    if(flesh<1.){vec2 id,m;float sc=mix(.72,1.55,life),b=cells(q*sc+.10*life*sin(q.yx*4.+uT*.3),id,m)/sc,r=h2(id+k*3.1),px=.004+.0022*t;
+    if(flesh<1.){vec2 id,m;float sc=mix(.72,1.55,life),b=cells(q*sc+.10*life*sin(q.yx*4.+uT*.3),id,m)/sc,r=h2(id+k*3.1),px=.0055+.0030*t;
       // dead: a flat plate, curling at its rim, coloured only by how thin it is
       float cu=ss(.22,.0,b),film=r*.7+length(m)*.55+.16*sin(m.x*7.+r*20.)+n2(q*3.)*.35+D*1.2;vec3 mica=.5+.5*cos(6.28318*(film+vec3(.02,.20,.42)));mica=mix(mica*vec3(1.,.72,.62),vec3(1.,.74,.48),.35);
       float gl=pow(max(0.,sin(film*9.+uM.x*1.5+uT*.10)),6.);
@@ -33,7 +33,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
       // living: a wall with rivets in it, a glow, and a nucleus
       float nu=length(m*vec2(1.,1.18))-.17-.05*r,rv=.55+.45*sin(atan(m.y,m.x)*26.),bu=step(.90,r)*ss(.62,.76,D);vec3 wall=mix(vec3(.04,.95,.62),vec3(.02,.62,1.),r),nuc=mix(vec3(.16,.24,1.),vec3(.42,.20,1.),r);
       float ch=.65*n2(m*19.+r*50.)+.35*n2(m*47.+r*90.);if(bu>.5){vec2 g=rot(r*40.)*m;float sp=.10+.05*sin(uT*.6+r*30.);nu=min(length((g-vec2(sp,0.))*vec2(2.6,1.)),length((g+vec2(sp,0.))*vec2(2.6,1.)))-.13;nuc=vec3(1.,.16,.62);}
-      vec3 l=wall*(thr(b-.010,px*.95)*(.16+.50*rv)+.006+.022*ss(.16,.0,b))+nuc*(ss(.02,-.03,nu)*(.14+1.10*ch*ch)+thr(nu,px*1.5)*.50+exp(-max(nu,0.)*15.)*.05);float la=.24+.44*ss(.02,-.03,nu);
+      vec3 l=wall*(thr(b-.010,px*.95)*(.16+.50*mix(.5,rv,exp(-t*.35)))+.006+.022*ss(.16,.0,b))+nuc*(ss(.02,-.03,nu)*(.14+1.10*ch*ch)+thr(nu,px*1.5)*.50+exp(-max(nu,0.)*15.)*.05);float la=.24+.44*ss(.02,-.03,nu);
       c=mix(d,l,life);al=mix(da,la,life);}
     if(flesh>0.){ // under the last cells: rope, and vessels
       vec2 u=q*.9+.5*vec2(n2(q*.5+k),n2(q*.5+k+9.));float fb=0.;for(int j=0;j<3;j++){float f=float(j);vec2 y=rot(1.05*f+h*3.)*u;float x=y.y*(2.1+f)+1.1*n2(y*vec2(.5,.9)+f*7.)+.25*sin(y.x*3.+f);fb+=thr(abs(fract(x)-.5),.022+.008*t)*(.65+.35*sin(x*40.+y.x*9.))*(.7-.15*f);}
@@ -44,7 +44,9 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     c*=1.+1.1*exp(-dot(uv-hand,uv-hand)*13.);
     c*=fog*in_;al*=in_;col+=c*tr*body;tr*=1.-al*body;if(near>39.&&al*body>.12)near=t;}
   // the light at the bottom of the shaft
-  float D=uK.x;vec3 end=mix(mix(vec3(.55,.24,.14),vec3(.03,.20,.42),ss(.25,.5,D)),vec3(.75,.05,.05),ss(.70,.95,D));col+=end*tr*(.10+.38*exp(-dot(uv,uv)*5.));
+  float D=uK.x;vec3 end=mix(mix(vec3(.55,.24,.14),vec3(.03,.20,.42),ss(.25,.5,D)),vec3(.75,.05,.05),ss(.70,.95,D));{ // no floor in sight: mist lit from below, floor behind floor, each smaller and slower
+    vec2 c=uv-.04*uM;float r=length(c),a=atan(c.y,c.x),m=0.;for(int j=0;j<4;j++){float f=float(j),z=fract(uT*.035-ro.z*.16+f*.25),s=mix(9.,1.6,z);vec2 q=rot(f*1.7+ro.z*.05)*c*s;m+=pow(n2(q*1.6+f*13.)*.6+n2(q*4.1+f*7.)*.4,3.)*sin(z*PI)*1.5;}
+    col+=tr*(end*(m*(.10+.75*exp(-r*r*16.))+.42*exp(-r*r*70.))+mix(end,vec3(1.),.45)*.55*exp(-r*r*600.));}
   return vec4(col,60.);}
 `,
 };

@@ -1,6 +1,6 @@
 // The second page: one way down. The scroll says how small we are, the ruler at the edge says it back, and whoever lives at that size gets a word in.
 import { glide } from '../glide.js';
-import { button, pane, panes } from '../glass.js';
+import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
 import hunt from './scenes/hunt.js';
 import scratch, { SPAN } from './scenes/scratch.js';
@@ -59,7 +59,7 @@ const sizeOf = (s, q) => { const k = s.size; let i = 1; while (i < k.length - 1 
 
 /* ---------- whoever lives here ---------- */
 const says = $$('.say').map((el) => {
-  pane(el, 20); const name = $('.name', el), said_ = $('.said', el), all = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span'); all.className = 'hear'; b.className = 'unsaid'; a.ariaHidden = b.ariaHidden = 'true'; said_.append(all, a, b); el.querySelector('.said').setAttribute('role', 'status');
+  const name = $('.name', el), said_ = $('.said', el), all = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span'); all.className = 'hear'; b.className = 'unsaid'; a.ariaHidden = b.ariaHidden = 'true'; said_.append(all, a, b); el.querySelector('.said').setAttribute('role', 'status');
   let line = null, n = 0, wait = 0; const paint = () => { const s = t(line[0]); a.textContent = s.slice(0, Math.floor(n)); b.textContent = s.slice(Math.floor(n)); };
   const v = { el, id: el.dataset.at, say(key, who) { if (line?.[0] === key) return; line = key ? [key, who] : null; el.classList.toggle('on', !!key); if (!key) return; name.textContent = t(`who.${who}`); all.textContent = t(key); n = isStill() ? 999 : 0; wait = .35; paint(); wake(); },
     step(dt) { if (!line) return; const s = t(line[0]); if (n >= s.length || !dt) return; wait -= dt; if (wait > 0) return; n = Math.min(s.length, n + dt * 44); if (/[.?!,]/.test(s[Math.floor(n) - 1] || '')) wait = .16; paint(); },
@@ -96,10 +96,9 @@ const lead = () => { stageB.dataset.state = 'play'; chase.start(); letGo(); soun
 $$('#hunt .btn').forEach((b) => { b.onclick = lead; });
 const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || current !== 2) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
 
-/* ---------- the passage between two sizes: the words are flown through, and the size is counted down ---------- */
-const card = document.createElement('div'); card.className = 'years'; card.ariaHidden = 'true'; card.append(document.createElement('b')); document.body.append(card);
+/* ---------- the passage between two sizes: the words are flown through, and the ruler counts down ---------- */
 function hold(e, move, k, at, o) { const s = e.style; if (!held.includes(e)) { held.push(e); s.willChange = 'transform,opacity'; } s.transformOrigin = `50% ${at.toFixed(1)}px`; s.transform = `translate3d(0,${move.toFixed(1)}px,0) scale(${k.toFixed(4)})`; s.opacity = o.toFixed(3); s.visibility = o < .01 ? 'hidden' : ''; }
-function pass(n, y, x, on, still) {
+function pass(n, y, still) {
   const now = new Set(), in_ = scenes[n];
   if (!still) for (const [s, coming] of [[in_, true], [scenes[n - 1], false], [scenes[n + 1], true], [in_, false]]) {
     if (!s) continue; const e = s.last;
@@ -107,7 +106,6 @@ function pass(n, y, x, on, still) {
     else { const h = s.el.offsetHeight, d = (y - (s.top + h - vh)) / vh; if (s === scenes.at(-1) || d <= 0 || d > 1.8) continue; now.add(e); const q = clamp(d / .6); hold(e, Math.min(d, .75) * vh, 1 + .5 * q * q, e.offsetHeight - vh * .5, 1 - ease(clamp(q * 1.15))); }
   }
   held = held.filter((e) => { if (now.has(e)) return true; e.style.cssText = ''; return false; });
-  const o = on && !still ? ease(clamp((x - .16) / .2)) * ease(clamp((.88 - x) / .2)) : 0; card.style.opacity = o.toFixed(3); card.style.visibility = o > .01 ? 'visible' : 'hidden'; if (o > .01) card.style.transform = `translate(-50%,-50%) scale(${(1.18 - .34 * x).toFixed(4)})`; return o;
 }
 
 /* ---------- one clock ---------- */
@@ -122,15 +120,15 @@ function tick(now) {
   let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1; const half = vh * HALF; let a = scenes[i], b = null, x = 0;
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   joined = !!b; const X = b ? ease(clamp(x)) : 0, me = scenes[i], pa = within(a, sy), pb = b ? within(b, sy) : 0, p = b === me ? pb : pa;
-  const carded = pass(b ? scenes.indexOf(b) : i, y, X, !!b, still);
-  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; if (carded > .01) card.firstChild.textContent = text; const ny = along(size); needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`; reading.style.opacity = (1 - carded).toFixed(2);
+  pass(b ? scenes.indexOf(b) : i, y, still);
+  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`;
   if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
   if (i < 2) bleed(dt, i ? 1 : p);
   if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && i === 2; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
     chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && i !== 2) { chase.rest(); stageB.dataset.state = 'wait'; } }
-  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && carded > .2)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
+  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
