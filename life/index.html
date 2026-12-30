@@ -109,7 +109,7 @@
   <div class="say" data-at="gate" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
 
-<section class="scene" data-scene="copy" data-size="0:1.6e-8,.2:1e-8,.8:1e-8,1:6e-9" aria-labelledby="h-copy">
+<section class="scene" data-scene="copy" data-size="0:1.6e-8,.2:1e-8,.8:1e-8,1:8.6e-9" aria-labelledby="h-copy">
   <div class="run act-run"><div class="act-stage game talks" id="copy" data-state="wait">
     <div class="act-text" data-calm=".8"><h2 id="h-copy" data-t="copy.h">Three billion letters, copied by hand.</h2>
       <p data-t="copy.p">Every time a cell divides, the whole book is copied out again. A goes with T, G goes with C. Try twelve letters. If you are slow, the enzyme takes whatever is nearest.</p>
@@ -120,10 +120,21 @@
   <div class="say low" data-at="copy" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
 
-<section class="scene" data-scene="fold" data-size="0:9e-9,.75:3e-9,1:1.6e-9" aria-labelledby="h-fold">
+<section class="scene" data-scene="build" data-size="0:8.2e-9,.25:7e-9,.8:7e-9,1:5e-9" aria-labelledby="h-build">
+  <div class="run act-run"><div class="act-stage game talks" id="build" data-state="wait">
+    <div class="act-text" data-calm=".8"><h2 id="h-build" data-t="build.h">Three letters buy one link.</h2>
+      <p data-t="build.p">The piece you have just copied is carried here, to a workshop that makes protein. For every three letters a carrier brings one link. Choose the one whose letters pair: G with C, A with U. In this workshop T is written U.</p>
+      <p class="opts"><button class="btn" type="button" data-t="build.b">Build it</button></p></div>
+    <div class="pick" data-calm=".8"><p class="now"><b></b><b></b><b></b></p><div class="four"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
+    <div class="table"><h2 id="built" data-calm=".7"></h2><p class="said" id="built2" data-calm=".8"></p><p class="opts"><button class="btn" type="button" data-t="build.again">Build it again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="build" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="fold" data-size="0:4.6e-9,.75:3e-9,1:1.6e-9" aria-labelledby="h-fold">
   <div class="run long"><div class="ask">
     <h2 id="h-fold" data-calm=".7" data-t="fold.h">Nobody taught it this.</h2>
-    <p data-calm=".85" data-t="fold.p">A thread, just made. It jerks about until it falls into one shape out of more than anyone could count, and from then on that shape is its work.</p>
+    <p data-calm=".85" data-t="fold.p">Out of the workshop, the thread jerks about until it falls into one shape out of more than anyone could count, and from then on that shape is its work.</p>
   </div></div>
   <div class="say" data-at="fold" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
@@ -148,6 +159,17 @@
     <p data-calm=".85" data-t="self.p">Each has one end that likes water and one that does not. Shake them and wait. No plan is needed for a skin to appear, and when it is torn it closes.</p>
     <p class="opts"><button class="btn" type="button" id="self-b" data-t="self.b">Shake it all up</button></p>
   </div></div>
+</section>
+
+<section class="scene" data-scene="virus" data-size="0:3e-8,.25:1e-7,.8:1.2e-7,1:3.4e-7" aria-labelledby="h-virus">
+  <div class="run act-run"><div class="act-stage game talks" id="virus" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-virus" data-t="virus.h">Is it alive?</h2>
+      <p data-t="virus.p">A virus, of the kind that only bothers bacteria. Below it is the back of a bacterium that lives in your gut. Adrift on its own it is a speck of dust: it doesn’t eat, breathe or grow. Let it touch the wall.</p>
+      <p class="opts"><button class="btn" type="button" data-t="virus.b">Bring it down</button></p></div>
+    <div class="table"><h2 data-t="virus.end" data-calm=".7">Half an hour, and more than a hundred of them.</h2><p class="said" data-calm=".8" data-t="virus.end2">The virus did none of this. The bacterium read what was written, copied it out a hundred times and burst. Where would you put it: with the living, or not?</p><p class="opts"><button class="btn" type="button" data-t="virus.again">Once more</button></p></div>
+  </div></div>
+  <div class="say low" data-at="virus" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
 
 <section class="scene" data-scene="herd" data-size="0:4e-7,.25:1e-6,.8:1.4e-6,1:3e-6" aria-labelledby="h-herd">

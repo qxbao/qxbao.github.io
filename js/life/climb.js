@@ -1,15 +1,17 @@
 // The way back up: five sizes where something can be done, one place each. What the visitor does to a scene is worked out here; what it looks like is in js/life/scenes/.
 import { LIPIDS } from './scenes/self.js';
 import selfS from './scenes/self.js';
+import virusS from './scenes/virus.js';
 import herdS from './scenes/herd.js';
 import breedS from './scenes/breed.js';
 import rulesS, { FORMS } from './scenes/rules.js';
 import mendS from './scenes/mend.js';
+import { createLanding } from './landing.js';
 import { createHerd } from './herd.js';
 import { createBreed } from './breed.js';
 import { BOX } from './film.js';
 export function createClimb({ S, sound, say, ray, wake, still, letGo }) {
-  const $ = (s) => document.querySelector(s), stage = { herd: $('#herd'), breed: $('#breed'), mend: $('#mend') }, scene = { self: selfS, herd: herdS, breed: breedS, rules: rulesS, mend: mendS }, set = (id, v) => { stage[id].dataset.state = v; }, state = (id) => stage[id]?.dataset.state;
+  const $ = (s) => document.querySelector(s), stage = { virus: $('#virus'), herd: $('#herd'), breed: $('#breed'), mend: $('#mend') }, scene = { self: selfS, virus: virusS, herd: herdS, breed: breedS, rules: rulesS, mend: mendS }, set = (id, v) => { stage[id].dataset.state = v; }, state = (id) => stage[id]?.dataset.state;
   let me = '', p = 0, busy = 0, hand = null, held = false; const ready = new Set();
   // where on the ground of the scene the hand is
   const on = (x, y) => { const [{ ro: o }, d] = ray(scene[me], x, y, p), t = -o[2] / d[2]; return [o[0] + d[0] * t, o[1] + d[1] * t]; };
@@ -20,6 +22,10 @@ export function createClimb({ S, sound, say, ray, wake, still, letGo }) {
   let film = null; const F = S.film = { stir: 0 };
   function run(yes) { if (!film && yes) { try { film = new Worker(new URL('./film-run.js', import.meta.url), { type: 'module' }); film.onmessage = ({ data }) => LIPIDS.put(data); } catch (e) { console.warn(e); film = { postMessage() {} }; } } film?.postMessage({ on: yes }); }
   click('#self-b', () => { film?.postMessage({ scatter: true }); F.stir = 1; busy = 20; sound('scatter'); });
+
+  /* dust, or not */
+  const landing = createLanding({ S, sound, on: { land: () => say('virus', 'virus.0', 'virus'), pour: () => say('virus', 'virus.1', 'virus'), burst: () => say('virus', 'virus.2', 'virus'), done: () => { if (state('virus') !== 'wait') set('virus', 'told'); } } });
+  click('#virus .btn', () => { set('virus', 'play'); hand = null; landing.start(); sound('choose'); say('virus', null); if (still()) landing.help(); });
 
   /* neighbours */
   const herd = createHerd({ S, sound, on: { more: (n) => say('herd', `herd.${n}`, 'herd'), done: () => told('herd', 'herd.3', 'herd') } });
@@ -44,11 +50,12 @@ export function createClimb({ S, sound, say, ray, wake, still, letGo }) {
     if (play && !halfway && sum < .5) { halfway = true; say('mend', 'mend.1', 'mend'); } if (play && sum < .20 && !M.done) { M.done = .01; sewn = 0; sound('close'); told('mend', 'mend.2', 'mend'); } if (M.done) { for (let i = 0; i < 64; i++) g[i] = Math.max(0, g[i] - dt * .3); M.done = Math.min(1, M.done + dt * 1.6); } }
 
   return {
-    has: (id) => id in scene, get busy() { return busy > 0 || herd.playing || breed.playing || state('mend') === 'play' || (M.done > 0 && M.done < 1); }, herd, breed, M, form,
-    step(dt, ids, now, q, quiet) { if (me !== now) { for (const id in stage) if (id !== now && state(id) === 'play') { set(id, 'wait'); if (id === 'herd') herd.rest(); if (id === 'breed') breed.rest(); } if (now === 'rules' || now === 'self' || now === 'bottom') busy = Math.max(busy, 9); hand = null; } me = now; p = q; busy = Math.max(0, busy - dt); const go = !quiet || busy > 0;
+    has: (id) => id in scene, get busy() { return busy > 0 || herd.playing || landing.busy || breed.playing || state('mend') === 'play' || (M.done > 0 && M.done < 1); }, herd, landing, breed, M, form,
+    step(dt, ids, now, q, quiet) { if (me !== now) { for (const id in stage) if (id !== now && state(id) === 'play') { set(id, 'wait'); if (id === 'herd') herd.rest(); if (id === 'virus') landing.rest(); if (id === 'breed') breed.rest(); } if (now === 'rules' || now === 'self' || now === 'bottom') busy = Math.max(busy, 9); hand = null; } me = now; p = q; busy = Math.max(0, busy - dt); const go = !quiet || busy > 0;
       run((ids.includes('self') || now === 'bottom') && go && !document.hidden); F.stir = Math.max(0, F.stir - dt * .5);
       // with motion switched off there is still something to see
       if (quiet) { if (ids.includes('herd') && !ready.has('herd')) { ready.add('herd'); for (let i = 0; i < 40; i++) herd.step(.03); } if (ids.includes('breed') && !ready.has('breed')) { ready.add('breed'); for (let i = 0; i < 70; i++) breed.step(.05); } }
+      if (ids.includes('virus')) landing.step(quiet && !landing.busy ? 0 : dt, me === 'virus' ? hand : null);
       if (ids.includes('herd')) herd.step(quiet && !herd.playing ? 0 : dt); if (ids.includes('breed')) breed.step(quiet && !breed.playing ? 0 : dt); if (ids.includes('mend')) mend(dt);
       if (ids.includes('rules')) { const f = U.feed; f[4] += (U.want[0] - f[4]) * (f[4] ? 1 : 1); f[5] = U.want[1]; f[6] = fresh > 0 ? 1 : 0; f[7] = (U.form.length * 7.3) % 50; if (fresh > 0) fresh--; U.hue += ((U.form === 'spots' ? 1 : U.form === 'maze' ? .45 : 0) - U.hue) * Math.min(1, dt * 1.5); U.now = quiet && busy > 0; if (!(hand && held)) f[3] = 0; } },
     point(x, y, down, first) { held = down; if (!(me in scene)) return; hand = on(x, y); const [a, b] = hand;
