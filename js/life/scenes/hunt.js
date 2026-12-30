@@ -1,0 +1,66 @@
+// A drop of plasma under the lens. One white cell, the red ones it has to shoulder through, and something golden that smells.
+// Who is where is decided in js/life/chase.js; the sheet here is only the smell: it seeps out, thins and is carried off.
+const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const RED = 26, BUG = 18, ROOM = 24, NODES = 48;
+const none = new Float32Array(112);
+export default {
+  id: 'hunt', quiet: 1,
+  cam(p, s) {
+    const g = s.hunt, c = g ? g.eye : [0, 0], d = (s.tall ? 21 : 17) + 13 * (1 - S(0, .24, p)) - (s.tall ? 17.6 : 14) * S(.84, 1, p);
+    return { ro: [c[0], c[1], -d], ta: [c[0] + .001, c[1], 0], f: 1, roll: .06 * Math.sin(s.t * .07) };
+  },
+  look: (p) => ({ bloom: 1.0, echo: .14 + .2 * S(.86, 1, p), expo: 1.08, warm: 0, vig: .52 }),
+  knobs: (p, s) => [s.hunt?.gulp || 0, s.hunt?.still || 0, 0, 0],
+  more: (s) => { const g = s.hunt; return g ? { 'uCell[0]': g.cell, uBody: g.body, 'uRed[0]': g.red, 'uBug[0]': g.bug, 'uLobe[0]': g.lobe } : { 'uCell[0]': none.subarray(0, 48), uBody: [0, 0, 1, 0], 'uRed[0]': none.subarray(0, 104), 'uBug[0]': none.subarray(0, 72), 'uLobe[0]': none.subarray(0, 16) }; },
+  dust: { a: 42, n: .5, size: 1.5, gain: .75 },
+  sheet: {
+    w: 384, h: 384, steps: 2, feed: (p, s) => ({ feed: s.hunt?.smell || new Float32Array(32) }),
+    frag: `void main(){if(uNew>.5){o=vec4(0);return;}vec2 p=(v*2.-1.)*${ROOM}.;vec2 w=vec2(n2(p*.16+uT*.03)-.5,n2(p*.16+40.-uT*.03)-.5)*.0036;vec2 q=v-w*uDt*60.;
+  float c=texture(uSheet,q).r,a=(texture(uSheet,q+vec2(uPx.x,0)).r+texture(uSheet,q-vec2(uPx.x,0)).r+texture(uSheet,q+vec2(0,uPx.y)).r+texture(uSheet,q-vec2(0,uPx.y)).r)*.25;
+  c+=(a-c)*.82;c*=exp(-uDt*.17);for(int i=0;i<3;i++){vec4 f=uFeed[i];vec2 d=p-f.xy;c+=f.z*uDt*exp(-dot(d,d)*1.6);}o=vec4(min(c,3.),0.,0.,1.);}`,
+  },
+  frag: `
+uniform sampler2D uSheet;uniform vec4 uCell[12],uRed[${RED}],uBug[${BUG}],uLobe[4],uBody;
+float node(int i){i=(i+96)%48;return uCell[i>>2][i&3];}
+// how far its skin is from its middle, in this direction
+float reach(float a){float x=a*7.6394373+96.,f=fract(x);int i=int(floor(x));float p0=node(i-1),p1=node(i),p2=node(i+1),p3=node(i+2);return p1+.5*f*(p2-p0+f*(2.*p0-5.*p1+4.*p2-p3+f*(3.*(p1-p2)+p3-p0)));}
+vec4 scene(vec3 ro,vec3 rd,vec2 uv){
+  rd/=rd.z;vec2 w=(ro+rd*-ro.z).xy;float D=-ro.z,px=1.3/min(uRes.x,uRes.y)*D;vec3 col=mix(vec3(.010,.012,.050),vec3(.030,.008,.045),n2(w*.07+4.));
+  // others, too far down to be in focus
+  for(int L=0;L<2;L++){float h=L==0?26.:11.;vec2 q=(ro+rd*(D+h)).xy*(L==0?.115:.165)+float(L)*7.7+vec2(uT*.012,0.);vec2 i=floor(q);float bl=L==0?.34:.17;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=i+vec2(x,y);float h_=h2(n+3.);if(h_<.36)continue;vec2 c=n+.5+.36*vec2(sin(h_*40.+uT*.11),cos(h_*70.-uT*.09)),e=rot(h_*6.+uT*.05)*(q-c);e.y/=.45+.55*fract(h_*17.);float l=length(e)/.40;
+      col+=vec3(1.,.07,.09)*ss(1.+bl,1.-bl,l)*(.35+.65*ss(.0,.9,l))*(L==0?.028:.060);}}
+  // threads of fibrin, where the clot has begun
+  {vec2 q=w*.36+.5*vec2(n2(w*.22),n2(w*.22+8.));float f=0.;for(int j=0;j<3;j++){vec2 y=rot(float(j)*1.05+.3)*q;float x=y.y*1.1+1.3*n2(y*vec2(.35,.8)+float(j)*9.);f+=thr(abs(fract(x)-.5),.016)*(.4+.6*n2(y*1.7));}col+=vec3(.16,.30,.85)*f*.16;}
+  // the smell: strongest where it is made, and going out from there in rings
+  {float c=texture(uSheet,w/${ROOM}.*.5+.5).r,k=1.-exp(-c*1.5),l=log(c+.004);float g=thr(abs(fract(l*1.35+uT*.22)-.5),.055+.05*(1.-k))*ss(.010,.10,c);col+=mix(vec3(.55,.16,.02),vec3(1.,.66,.16),k)*(k*k*.42+k*.10*n2(w*1.1-uT*.2)+g*(.12+.42*k)*(.45+.9*n2(w*.8+uT*.1)));}
+    for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.20*h*h*h;float wob=1.+.022*sin(atan(q.y,q.x)*3.+uT*.7+h*30.),l=length(q/vec2(1.92,1.92*r.z))/wob,in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
+    // as thick as a red cell really is: a dimple in the middle, and what is behind it shows through there
+    float th=sqrt(max(1.-u*u,0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(1.,exp(-th*1.5),in_);
+    float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86));vec3 e=vec3(.80,.030,.026)*th*gr*.52+vec3(1.,.20,.10)*th*th*gr*.24;e+=vec3(1.,.34,.20)*thr(l-.985,.016+bl*.5)*(.07+.50*side*side);
+    col+=e*in_*(1.-.55*h*h*h)+vec3(1.,.10,.06)*exp(-max(l-1.,0.)*7.)*.035*(1.-in_);}
+  // prey
+  for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.z<.01)continue;vec2 q=w-b.xy;float d=length(q);if(d>3.)continue;float r=.30*b.z,in_=ss(r+px,r-px,d);col*=1.-.55*in_;float se=thr(dot(q,vec2(cos(b.x*.9+float(i)),sin(b.x*.9+float(i)))),.022);vec3 g=mix(vec3(1.,.56,.12),vec3(.95,.30,.20),b.w);
+    // a wall, a dim inside, and the line where it is about to become two
+    col+=g*(in_*(.10+.22*n2(q*16.+float(i)*7.)+.42*se)+thr(d-r*.93,.026)*.95+exp(-max(d-r,0.)*3.)*.13)*(1.-.5*b.w)+vec3(1.,.86,.55)*thr(d-r*.93,.010)*.35;}
+  // the hunter
+  {vec2 q=w-uBody.xy;float l=length(q),a=atan(q.y,q.x);if(l<6.5){float R=reach(a),dR=(reach(a+.05)-reach(a-.05))*10.,d=(l-R)/sqrt(1.+dR*dR/(R*R+.1)*.8),in_=ss(px,-px,d),fr=.5+.5*dot(q/(l+1e-3),uBody.zw),u=l/max(R,.1);
+    vec3 c=vec3(0);float gr=n2(q*4.2+vec2(uT*.5,-uT*.3)-uBody.zw*uT*.8)*.6+n2(q*10.-uBody.zw*uT*1.6)*.4,fold=n2(vec2(a*5.,d*2.4+uT*.9)),front=ss(.45,.95,fr);
+    col=mix(col,col*.20+vec3(.0,.020,.034),in_);
+    c+=vec3(.03,.50,.52)*(.10+.26*gr*gr)*(1.-.35*front);
+    // at the front it throws itself forward in thin sheets
+    for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(n2(vec2(a*4.+f*7.,uT*.7+f))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.12,1.15,front)*(f<.5?1.:front);}
+    c+=vec3(.34,.95,1.)*(exp(d*3.4)*(.13+.40*front)*(.55+.9*fold))+vec3(.70,1.,.96)*thr(d+.02,.034)*(.50+.75*front);
+    // a nucleus in lobes, so that it can be pulled through anything
+    float m=0.;vec2 g=vec2(0);for(int j=0;j<4;j++){vec2 y=q-uLobe[j].xy;float e=exp(-dot(y,y)*uLobe[j].z);m+=e;g-=2.*uLobe[j].z*y*e;}for(int j=0;j<3;j++){vec2 A=uLobe[j].xy,B=uLobe[j+1].xy-A,y=q-A;y-=B*sat(dot(y,B)/(dot(B,B)+.01));m+=.40*exp(-dot(y,y)*22.);}
+    float nd=(m-.42)/(length(g)+.35),ni=ss(-px*1.4,px*1.4,nd),cr=n2(q*7.+3.)*.6+n2(q*17.)*.4;c=mix(c,vec3(.36,.10,.95)*(.16+.70*cr*cr)+vec3(1.,.20,.80)*(exp(-max(nd,0.)*7.)*.42+.24*ss(.52,.75,cr)),ni*.94);c+=vec3(.86,.42,1.)*thr(nd,.035)*.62;
+    col+=c*in_;col+=vec3(.10,.70,.80)*exp(-max(d,0.)*2.1)*(1.-in_)*(.07+.22*front);
+    // what it has swallowed glows through, for a while
+    for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.w<=0.||b.z<.01)continue;vec2 y=w-b.xy;float e=length(y),r=.30*b.z;col+=vec3(1.,.52,.14)*(ss(r+px,r-px,e)*.55+thr(e-r*1.75,.03)*.40+exp(-e*3.)*.10)*(1.-b.w)*in_;}
+    col+=vec3(1.,.72,.34)*thr(l-R*(1.+uK.x*.0)-3.*(1.-uK.x),.10)*uK.x*.5;}}
+  // the edge of the drop
+  col*=1.-.90*ss(${ROOM - 3}.,${ROOM + 3}.,length(w));
+  col*=mix(vec3(1.),vec3(.52,.60,.85),uK.y*.55);
+  return vec4(col,1e3);}
+`,
+};

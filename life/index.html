@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life: the world under the skin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Scratch a fingertip and fall in: through dead skin, past a white cell on the hunt, to where things are too small to have a colour.">
+<meta name="theme-color" content="#04050f">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://qxbao.github.io/life/">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/grenze-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/grenze-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/life.css">
+<script>
+  document.documentElement.classList.add('js', 'loading');
+  try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
+  setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js', 'loading'); }, 5000);
+</script>
+<script type="module" src="../js/life/main.js"></script>
+</head>
+<body class="life">
+<div class="load" aria-hidden="true"><i></i></div>
+<canvas id="world" aria-hidden="true"></canvas><i id="tall" aria-hidden="true"></i>
+
+<header class="bar">
+  <a class="mark" href="../#turn" data-t="ui.back">Back up</a>
+  <div class="tools">
+    <button id="lang" type="button" aria-label="Đổi sang tiếng Việt"><span lang="en">EN</span><span lang="vi">VI</span></button>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Sound" data-ta="ui.sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
+    <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion" data-ta="ui.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+<section class="scene" data-scene="scratch" data-size="0:1e-2,.5:8e-3,1:1.6e-3" aria-labelledby="h-life">
+  <div class="run act-run"><div class="act-stage game" id="scratch" data-state="wait">
+    <div class="act-text" data-calm=".7"><h1 id="h-life" data-t="life.h">Life</h1>
+      <p class="sub" data-t="life.sub">The world under the skin</p>
+      <p data-t="scratch.p">This is the tip of a finger. Let’s say it is yours. Draw a line across it.</p>
+      <p class="opts"><button class="btn" type="button" data-t="scratch.b">Scratch it for me</button></p></div>
+    <div class="table" data-calm=".7"><h2 data-t="scratch.h2">That will do.</h2><p class="said" data-t="scratch.p2">Less than a millimetre deep, and it will be gone in a week. It is also a way in. Scroll down.</p></div>
+  </div></div>
+</section>
+
+<section class="scene" data-scene="dead" data-size="0:1e-3,1:9e-5" aria-labelledby="h-dead">
+  <div class="run long"><div class="ask">
+    <h2 id="h-dead" data-t="dead.h">The part of you that touches the world is already dead.</h2>
+    <p data-t="dead.p">Every leaf here used to be a cell. Keep falling: when the leaves begin to glow from the inside, somebody is home.</p>
+  </div></div>
+  <div class="say" data-at="dead" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="hunt" data-size="0:4e-5,.2:1.2e-5,.8:1.2e-5,1:3e-6" aria-labelledby="h-hunt">
+  <div class="run act-run"><div class="act-stage game" id="hunt" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".78"><h2 id="h-hunt" data-t="hunt.h">Something followed you in.</h2>
+      <p data-t="hunt.p">Three chains of bacteria came through the scratch. This white blood cell has no eyes. All it knows is where the smell gets stronger. Lead it with your hand, along the gold.</p>
+      <p class="opts"><button class="btn" type="button" data-t="hunt.b">Lead it</button></p></div>
+    <div class="table"><h2 data-t="hunt.end" data-calm=".7">Clean.</h2><p class="opts"><button class="btn" type="button" data-t="hunt.again">Hunt again</button></p></div>
+  </div></div>
+  <div class="say" data-at="hunt" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="colour" data-size="0:1.4e-6,.32:7e-7,.44:5.3e-7,.56:4e-7,.7:2.4e-7,1:1.2e-7" aria-labelledby="h-colour">
+  <div class="run fall"><div class="ask">
+    <h2 id="h-colour" data-t="colour.h">Below this, nothing has a colour.</h2>
+    <p data-t="colour.p">Light is a wave. It cannot draw a thing smaller than itself. Red is the longest, so red gives up first.</p>
+  </div></div>
+  <div class="say" data-at="colour" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+  <div class="turn rest" data-calm=".7">
+    <p data-t="rest.p">It goes much further down than this. The next part is still being built.</p>
+    <p class="opts"><button class="btn" type="button" id="up" data-t="rest.up">Back to the skin</button> <a class="lt" href="../#turn"><span class="tx" data-t="rest.home">Back to the questions</span></a></p>
+  </div>
+</section>
+</main>
+<div class="scale" id="scale" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,173 @@
+// The second page: one way down. The scroll says how small we are, the ruler at the edge says it back, and whoever lives at that size gets a word in.
+import { glide } from '../glide.js';
+import { button, pane, panes } from '../glass.js';
+import { createChase } from './chase.js';
+import hunt from './scenes/hunt.js';
+import scratch, { SPAN } from './scenes/scratch.js';
+import { GONE, BEAM } from './scenes/colour.js';
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v) => v * v * (3 - 2 * v);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
+const isStill = () => root.classList.contains('still'), coarse = matchMedia('(pointer: coarse)').matches;
+const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, act: 0, strike: 0, tall: false, fresh: {} };
+let audio = null; const sound = (k) => audio?.hit(k);
+$$('.opts button').forEach(button);
+
+/* ---------- words: English lives in the page and here, Vietnamese in vi.js ---------- */
+const EN = {
+  'title': document.title, 'who.scale': 'A dead skin cell', 'dead.1': 'I died about two weeks ago. I am still covering you.', 'dead.2': 'One of these days I will fall off and be the dust on your desk.', 'who.base': 'A living skin cell', 'dead.3': 'I am alive. I divide in two, and push my child up there to do the dying for you.',
+  'who.white': 'White blood cell', 'hunt.0': 'I can’t see anything. Which way does it smell stronger?', 'hunt.near': 'Very close now.', 'hunt.1': 'One. I don’t hate it. I don’t know what hating is.', 'hunt.2': 'Two. I walk by pouring myself forward.', 'hunt.3': 'Three. I was born in the marrow of your bones. If I am lucky I get a few days.', 'hunt.4': 'I just saved you. I don’t know who you are.',
+  'who.light': 'Light', 'colour.0': 'I have been with you since the skin. Down here I am getting too big.', 'colour.r': 'This is where red stops.', 'colour.g': 'Now green.', 'colour.b': 'Violet is the last of me. You go on alone.', 'who.beam': 'Electron beam', 'colour.e': 'I will take it from here. I see everything sharply, but I don’t know what a colour is.',
+  'ui.pause': 'Pause motion', 'ui.sound': 'Sound', 'nogl': 'This machine can’t draw the pictures, so for now there are only words here.',
+};
+$$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
+let words = EN; const t = (k) => words[k] ?? EN[k] ?? k;
+function split(e) { e.replaceChildren(...e.textContent.split(' ').flatMap((w, i) => { const s = document.createElement('span'); s.className = 'wd'; s.textContent = w; s.style.cssText = `--i:${i};--dx:${((i * 37) % 60) - 30}px;--dr:${((i * 53) % 14) - 7}deg`; return i ? [' ', s] : [s]; })); }
+async function setLang(lang) {
+  words = lang === 'vi' ? { ...EN, ...(await import('./vi.js')).default } : EN; root.lang = lang; document.title = t('title');
+  $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $$('[data-ta]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.ta))); $$('.ask h2').forEach(split);
+  $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Đổi sang tiếng Việt'); says.forEach((v) => v.retext()); ruler(); measure();
+}
+$('#lang').onclick = () => { const l = root.lang === 'vi' ? 'en' : 'vi'; store.set('lang', l); setLang(l); };
+
+/* ---------- sizes, said the way a person would ---------- */
+const UNIT = [[1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
+function said(m) { const [u, n] = UNIT.find(([k]) => m >= k * .0999 * (k === 1e-2 ? 9.99 : k === 1e-9 ? .01 : 9.99)) || UNIT[3], v = m / u; const s = v >= 100 ? Math.round(v / 10) * 10 : v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, ''); return `${String(s).replace('.', root.lang === 'vi' ? ',' : '.')} ${n}`; }
+const TOP = -2, LOW = -10, scale = $('#scale'), needle = document.createElement('i'), reading = document.createElement('b'); let along = () => 0;
+function ruler() {
+  const h = innerHeight, a = 96, b = h - 40; along = (m) => a + (Math.log10(m) - TOP) / (LOW - TOP) * (b - a);
+  let s = ''; for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += `<line class="t T" x1="100%" x2="100%" y1="${y}" y2="${y}" transform="translate(-26 0)" style="--l:26px"/>`; }
+  const W = scale.clientWidth || 92, line = (y, l, c) => `<line class="t ${c}" x1="${W - l}" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`; s = '';
+  for (let d = TOP; d >= LOW; d--) { const y = along(10 ** d); s += line(y, 22, 'T') + `<text x="${W - 30}" y="${(y + 5).toFixed(1)}">${said(10 ** d)}</text>`; if (d > LOW) for (let k = 2; k < 10; k++) s += line(along(k * 10 ** (d - 1)), k === 5 ? 13 : 8, ''); }
+  scale.innerHTML = `<svg>${s}</svg>`; scale.append(needle, reading);
+}
+
+/* ---------- where every scene begins and ends ---------- */
+const scenes = $$('.scene').map((el) => ({ el, id: el.dataset.scene, size: el.dataset.size.split(',').map((k) => { const [q, m] = k.split(':'); return [+q, Math.log10(+m)]; }), a: 0, b: 1 }));
+const asks = $$('.ask').map((el) => ({ el, top: 0, h: 1 })), hushed = $$('[data-calm]').map((el) => ({ el, k: +el.dataset.calm || 1, on: 0 }));
+const bar = $('.bar'), lvh = $('#tall'), HALF = .65; let vw = 0, vh = 0, held = [];
+const top = (e) => e.getBoundingClientRect().top + scrollY;
+function measure() {
+  for (const e of held) e.style.cssText = ''; held = []; vw = root.clientWidth; vh = lvh.offsetHeight || innerHeight; S.tall = vh > vw * 1.05;
+  scenes.forEach((s, i) => { const y = top(s.el); s.top = y; s.a = i ? y - vh : 0; if (i) scenes[i - 1].b = s.a; s.last = $('.run', s.el); }); scenes.at(-1).b = Math.max(1, root.scrollHeight - vh);
+  asks.forEach((a) => { const p = a.el.parentElement; a.top = top(p); a.h = p.offsetHeight; }); ruler(); wake();
+}
+// the last scene is over when its words are; what follows it is only a floor to stand on
+const within = (s, y) => clamp((y - s.a) / Math.max(1, (s === scenes.at(-1) ? s.top + s.last.offsetHeight - vh * .6 : s.b) - s.a));
+const sizeOf = (s, q) => { const k = s.size; let i = 1; while (i < k.length - 1 && q > k[i][0]) i++; const [a, x] = k[i - 1], [b, y] = k[i]; return x + (y - x) * clamp((q - a) / (b - a)); };
+
+/* ---------- whoever lives here ---------- */
+const says = $$('.say').map((el) => {
+  pane(el, 20); const name = $('.name', el), said_ = $('.said', el), all = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span'); all.className = 'hear'; b.className = 'unsaid'; a.ariaHidden = b.ariaHidden = 'true'; said_.append(all, a, b); el.querySelector('.said').setAttribute('role', 'status');
+  let line = null, n = 0, wait = 0; const paint = () => { const s = t(line[0]); a.textContent = s.slice(0, Math.floor(n)); b.textContent = s.slice(Math.floor(n)); };
+  const v = { el, id: el.dataset.at, say(key, who) { if (line?.[0] === key) return; line = key ? [key, who] : null; el.classList.toggle('on', !!key); if (!key) return; name.textContent = t(`who.${who}`); all.textContent = t(key); n = isStill() ? 999 : 0; wait = .35; paint(); wake(); },
+    step(dt) { if (!line) return; const s = t(line[0]); if (n >= s.length || !dt) return; wait -= dt; if (wait > 0) return; n = Math.min(s.length, n + dt * 44); if (/[.?!,]/.test(s[Math.floor(n) - 1] || '')) wait = .16; paint(); },
+    retext() { if (!line) return; name.textContent = t(`who.${line[1]}`); all.textContent = t(line[0]); n = 999; paint(); } };
+  return v;
+}), voice = Object.fromEntries(says.map((v) => [v.id, v]));
+// what is said depends on how far down we are, except in the hunt, where it depends on the hunt
+const LINES = { dead: [[.20, null], [.34, 'dead.1', 'scale'], [.46, 'dead.2', 'scale'], [.52, null], [.76, 'dead.3', 'base'], [2, null]], colour: [[.13, null], [GONE.r[0] + .02, 'colour.0', 'light'], [GONE.g[0] + .02, 'colour.r', 'light'], [GONE.b[0] - .01, 'colour.g', 'light'], [BEAM[0], 'colour.b', 'light'], [.70, null], [.95, 'colour.e', 'beam'], [2, null]] };
+
+/* ---------- the scratch ---------- */
+const cut = S.cut = { at: [.1, 0], k: 0, len: 0, feed: new Float32Array(32), auto: 0 }, stageA = $('#scratch'); let last_ = null, tore = 0;
+const sub = (a, b) => a.map((x, i) => x - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+function touch(x, y, p) { // from the screen to the skin
+  const c = scratch.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m, d = R.map((v, i) => v * a + U[i] * b + f[i] * c.f);
+  let k = 0; if (d[1] > -.02) return null; for (let i = 0; i < 6; i++) { const q = c.ro.map((v, j) => v + d[j] * k), g = q[0] ** 2 + q[2] ** 2; k += (-.105 * g - .01 * g * g + .03 - q[1]) / d[1]; } const q = [c.ro[0] + d[0] * k, c.ro[2] + d[2] * k]; return Math.hypot(...q) < SPAN * .8 ? q : null;
+}
+let queue = [];
+function drag(q, hard = .95, wide = 1) { // it starts as a hair and opens as the hand goes on
+  if (last_ && q) { const l = Math.hypot(q[0] - last_[0], q[1] - last_[1]); if (l < .006) return; { const w = .25 + .75 * Math.min(1, cut.len / .26); queue.push([...last_, ...q, hard * (.4 + .6 * w), .072 * w * wide]); } cut.len += l; cut.path = [...(cut.path || []), q]; if (now_ - tore > 90) { tore = now_; sound('tear'); } }
+  last_ = q; if (cut.len > .55 && stageA.dataset.state === 'wait') { stageA.dataset.state = 'told'; const m = cut.path[cut.path.length >> 1]; cut.at = [m[0], m[1]]; }
+}
+const LINE = (k) => [-.20 + .74 * k, -.62 + .98 * k + .05 * Math.sin(k * 7)];
+function autoCut() { if (cut.auto || cut.len > .55) return; cut.auto = .001; last_ = null; if (isStill()) { for (let i = 0; i <= 24; i++) drag(LINE(i / 24)); cut.auto = 2; } wake(); }
+$('#scratch .btn').onclick = () => { sound('choose'); autoCut(); };
+function bleed(dt, p) {
+  if (cut.auto > 0 && cut.auto < 1) { cut.auto = Math.min(1, cut.auto + dt / 1.5); { const e = ease(cut.auto), w = clamp((1 - e) / .28); drag(LINE(e), .45 + .5 * w, .2 + .8 * w); } if (cut.auto >= 1) last_ = null; }
+  if (p > .47 && cut.len < .55) autoCut();                                                       // whoever just scrolls gets a scratch all the same
+  cut.k += ((cut.len > .55 ? 1 : 0) - cut.k) * (1 - Math.exp(-dt * 2)); const f = cut.feed; const q = queue.shift(); while (queue.length > 40) queue.shift(); f[4] = 0; f[6] = 1; f[7] = isStill() ? 1 : 0; if (q) { f.set(q.slice(0, 4), 0); f[4] = q[4]; f[5] = q[5]; }
+}
+
+/* ---------- the hunt ---------- */
+const stageB = $('#hunt'); let said4 = 0; const chase = createChase({ S, sound, on: { close: () => voice.hunt.say('hunt.near', 'white'), caught: (n) => voice.hunt.say(`hunt.${n}`, 'white'), done: () => { stageB.dataset.state = 'told'; voice.hunt.say('hunt.4', 'white'); } } });
+const lead = () => { stageB.dataset.state = 'play'; chase.start(); letGo(); sound('choose'); voice.hunt.say('hunt.0', 'white'); wake(); };
+$$('#hunt .btn').forEach((b) => { b.onclick = lead; });
+const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || current !== 2) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
+
+/* ---------- the passage between two sizes: the words are flown through, and the size is counted down ---------- */
+const card = document.createElement('div'); card.className = 'years'; card.ariaHidden = 'true'; card.append(document.createElement('b')); document.body.append(card);
+function hold(e, move, k, at, o) { const s = e.style; if (!held.includes(e)) { held.push(e); s.willChange = 'transform,opacity'; } s.transformOrigin = `50% ${at.toFixed(1)}px`; s.transform = `translate3d(0,${move.toFixed(1)}px,0) scale(${k.toFixed(4)})`; s.opacity = o.toFixed(3); s.visibility = o < .01 ? 'hidden' : ''; }
+function pass(n, y, x, on, still) {
+  const now = new Set(), in_ = scenes[n];
+  if (!still) for (const [s, coming] of [[in_, true], [scenes[n - 1], false], [scenes[n + 1], true], [in_, false]]) {
+    if (!s) continue; const e = s.last;
+    if (coming) { const d = (s.top - y) / vh; if (s === scenes[0] || d <= 0 || d > 1) continue; now.add(e); hold(e, -d * vh, 1 - .16 * ease(clamp(d * 1.8)), vh * .5, 1 - ease(clamp(d * 2))); }
+    else { const h = s.el.offsetHeight, d = (y - (s.top + h - vh)) / vh; if (s === scenes.at(-1) || d <= 0 || d > 1.8) continue; now.add(e); const q = clamp(d / .6); hold(e, Math.min(d, .75) * vh, 1 + .5 * q * q, e.offsetHeight - vh * .5, 1 - ease(clamp(q * 1.15))); }
+  }
+  held = held.filter((e) => { if (now.has(e)) return true; e.style.cssText = ''; return false; });
+  const o = on && !still ? ease(clamp((x - .16) / .2)) * ease(clamp((.88 - x) / .2)) : 0; card.style.opacity = o.toFixed(3); card.style.visibility = o > .01 ? 'visible' : 'hidden'; if (o > .01) card.style.transform = `translate(-50%,-50%) scale(${(1.18 - .34 * x).toFixed(4)})`; return o;
+}
+
+/* ---------- one clock ---------- */
+const canvas = $('#world'), calm = new Float32Array(16), hush = new Float32Array(4), ptr = { x: 0, y: 0, lx: null, ly: null, down: false };
+let engine = null, tint, beat = 0, glideStep = null, last = 0, now_ = 0, sy = scrollY, vel = 0, current = null, joined = false, dead = false;
+const wake = () => { if (!beat) beat = requestAnimationFrame(tick); }, ask = (f) => { glideStep = f; wake(); };
+function tick(now) {
+  beat = 0; const gap = now - last, dt = clamp(gap / 1000, .001, .05); last = now_ = now; const g = glideStep; glideStep = null; g?.(now);
+  const y = scrollY, still = isStill(), jump = Math.abs(y - sy) > vh * 2.5 || still, before = sy; sy = jump ? y : sy + (y - sy) * (1 - Math.exp(-dt * (joined ? 5.5 : 13))); if (Math.abs(sy - y) < .3) sy = y;
+  vel += ((jump ? 0 : clamp(Math.abs(sy - before) / dt / (vh * 5))) - vel) * (1 - Math.exp(-dt * 9));
+  for (const a of asks) { if (y < a.top - vh || y > a.top + a.h) continue; const q = (y - a.top) / Math.max(1, a.h - vh); a.el.classList.toggle('in', q > .04 && q < .97); a.el.style.setProperty('--o', clamp((1 - q) * 6).toFixed(3)); }
+  let i = scenes.findIndex((s) => sy < s.b); if (i < 0) i = scenes.length - 1; const half = vh * HALF; let a = scenes[i], b = null, x = 0;
+  if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
+  joined = !!b; const X = b ? ease(clamp(x)) : 0, me = scenes[i], pa = within(a, sy), pb = b ? within(b, sy) : 0, p = b === me ? pb : pa;
+  const carded = pass(b ? scenes.indexOf(b) : i, y, X, !!b, still);
+  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; if (carded > .01) card.firstChild.textContent = text; const ny = along(size); needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`; reading.style.opacity = (1 - carded).toFixed(2);
+  if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
+  S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
+  if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
+  if (i < 2) bleed(dt, i ? 1 : p);
+  if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && i === 2; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
+    chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && i !== 2) { chase.rest(); stageB.dataset.state = 'wait'; } }
+  for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && carded > .2)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1], l[2]); } v.step(still ? 0 : dt); }
+  if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
+  const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
+  let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
+  let drawn = true; if (engine) { drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } }
+  if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
+async function ahead(i) { if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
+
+/* ---------- hands ---------- */
+const letGo = glide(isStill, ask), at = (e) => [clamp(e.clientX / vw), clamp(1 - e.clientY / vh)];
+addEventListener('pointermove', (e) => {
+  ptr.seen = true; const [x, y] = at(e); ptr.x = x * 2 - 1; ptr.y = y * 2 - 1;
+  if (ptr.lx != null && e.pointerType !== 'touch' && !isStill()) { const dx = clamp((e.clientX - ptr.lx) / vw, -.08, .08), dy = clamp((ptr.ly - e.clientY) / vh, -.08, .08); S.act = Math.min(1, S.act + (Math.abs(dx) + Math.abs(dy)) * 9); if (engine && current !== 0 && Math.abs(dx) + Math.abs(dy) > .0008) engine.stroke(x, y, dx * 3, dy * 3); }
+  ptr.lx = e.clientX; ptr.ly = e.clientY; if (ptr.cut) { drag(touch(x, y, within(scenes[0], sy))); e.preventDefault(); } wake();
+});
+addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('a,button')) return; const [x, y] = at(e); ptr.seen = ptr.down = true; ptr.x = x * 2 - 1; ptr.y = y * 2 - 1; getSelection()?.removeAllRanges(); if (current === 0 && within(scenes[0], sy) < .5) { ptr.cut = true; last_ = touch(x, y, within(scenes[0], sy)); } wake(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.down = ptr.cut = false; last_ = cut.auto > 0 && cut.auto < 1 ? last_ : null; });
+addEventListener('dragstart', (e) => e.preventDefault());
+let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
+$('#up').onclick = () => { letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
+$('#sound').onclick = async (e) => { const b = e.currentTarget; if (!audio) { const [{ createAudio }, own] = await Promise.all([import('../audio.js'), import('./sounds.js')]); audio = createAudio(own); } if (audio.on) audio.stop(); else audio.start(); b.setAttribute('aria-pressed', String(audio.on)); wake(); };
+const motion = $('#motion'), setStill = (on, keep) => { root.classList.toggle('still', on); motion.setAttribute('aria-pressed', String(on)); if (keep) store.set('still', on ? '1' : '0'); letGo(); measure(); };
+motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setStill(e.matches));
+
+/* ---------- start ---------- */
+motion.setAttribute('aria-pressed', String(isStill()));
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn').forEach((b) => { b.hidden = true; }); wake(); }
+async function world() {
+  const { createEngine } = await import('./world.js'); engine = createEngine(canvas, { wake }); if (!engine) return plain();
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
+  await engine.warm(scenes[Math.max(0, scenes.findIndex((s) => scrollY < s.b))].id);
+}
+const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
+$$('.ask h2').forEach(split); measure();
+const pieces = [document.fonts.load('400 80px Grenze', 'Life').catch(() => {}), world().catch((e) => { console.error(e); engine = null; plain(); }), chosen === 'vi' ? setLang('vi') : null];
+let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load')?.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
+Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1400); });
+window.__up = true; new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure);
+if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, S, chase, scenes, within, cut };

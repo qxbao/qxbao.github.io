@@ -1,0 +1,16 @@
+export default {
+  'title': 'Sự sống: thế giới bên dưới làn da', 'ui.back': 'Lên lại', 'ui.sound': 'Âm thanh', 'ui.pause': 'Dừng chuyển động',
+  'life.h': 'Sự sống', 'life.sub': 'Thế giới bên dưới làn da',
+  'scratch.p': 'Đây là đầu một ngón tay, cứ coi như của bạn. Hãy kéo một đường ngang qua nó.', 'scratch.b': 'Xước giúp tôi',
+  'scratch.h2': 'Thế là đủ.', 'scratch.p2': 'Vết này sâu chưa tới một milimet, chừng một tuần là lành. Nó cũng là một lối vào. Bạn cuộn xuống đi.',
+  'dead.h': 'Phần của bạn chạm vào thế giới thì đã chết rồi.', 'dead.p': 'Mỗi phiến mỏng ở đây từng là một tế bào. Cứ rơi tiếp. Khi các phiến bắt đầu sáng lên từ bên trong, tức là đã có ai đó đang sống.',
+  'who.scale': 'Tế bào sừng', 'dead.1': 'Tôi chết chừng hai tuần trước. Tôi vẫn đang che cho bạn.', 'dead.2': 'Mai mốt tôi rơi xuống, thành bụi trên bàn.', 'who.base': 'Tế bào đáy', 'dead.3': 'Tôi thì còn sống. Tôi chia đôi, rồi đẩy đứa con lên phía trên để nó chết thay bạn.',
+  'hunt.h': 'Có kẻ đã theo bạn vào đây.', 'hunt.p': 'Ba chuỗi vi khuẩn lọt qua vết xước. Bạch cầu này không có mắt, nó chỉ biết chỗ nào đậm mùi hơn. Hãy đưa tay dẫn nó đi theo vệt vàng.', 'hunt.b': 'Dẫn nó đi',
+  'hunt.end': 'Sạch rồi.', 'hunt.again': 'Săn lại',
+  'who.white': 'Bạch cầu', 'hunt.0': 'Tôi không thấy gì cả. Phía nào đậm mùi hơn?', 'hunt.near': 'Gần lắm rồi.', 'hunt.1': 'Một. Tôi không ghét nó. Tôi không biết ghét là gì.', 'hunt.2': 'Hai. Tôi đi bằng cách đổ cả người về phía trước.', 'hunt.3': 'Ba. Tôi sinh ra trong tuỷ xương của bạn, sống lâu lắm thì cũng vài ngày.', 'hunt.4': 'Tôi vừa cứu bạn. Tôi không biết bạn là ai.',
+  'colour.h': 'Từ đây trở xuống, không thứ gì có màu.', 'colour.p': 'Ánh sáng là sóng. Vật gì nhỏ hơn một bước sóng thì ánh sáng không vẽ ra được. Sóng đỏ dài nhất, nên màu đỏ bỏ cuộc trước.',
+  'who.light': 'Ánh sáng', 'colour.0': 'Tôi đi cùng bạn từ mặt da tới giờ. Ở đây tôi bắt đầu to quá khổ.', 'colour.r': 'Màu đỏ dừng ở đây.', 'colour.g': 'Tới lượt màu lục.', 'colour.b': 'Tím là màu cuối cùng. Bạn đi tiếp một mình nhé.',
+  'who.beam': 'Chùm electron', 'colour.e': 'Để tôi dẫn tiếp. Tôi thấy rất rõ, nhưng tôi không biết màu là gì.',
+  'rest.p': 'Đường xuống còn xa lắm. Phần tiếp theo vẫn đang được dựng.', 'rest.up': 'Lên lại mặt da', 'rest.home': 'Về với những câu hỏi',
+  'nogl': 'Máy này không dựng được hình ba chiều, nên ở đây tạm thời chỉ có chữ.',
+};
