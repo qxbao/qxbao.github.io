@@ -1,9 +1,10 @@
-Fonts in this folder: Playfair (the head-* files), Alegreya (the text-* files), Zen Kaku Gothic New (only the characters used), JetBrains Mono. Each is under the SIL Open Font License 1.1 below.
+Fonts in this folder: Playfair (the head-* files), Alegreya (the text-* files), Zen Kaku Gothic New (only the characters used), JetBrains Mono, Playwrite VN (hand.woff2, only the characters used). Each is under the SIL Open Font License 1.1 below.
 
 Copyright 2005 The Playfair Project Authors (https://github.com/googlefonts/Playfair)
 Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
 Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2023 The Playwrite Project Authors (https://github.com/TypeTogether/Playwrite)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

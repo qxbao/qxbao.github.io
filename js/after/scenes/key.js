@@ -60,7 +60,9 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 R=uPart[0];float K=uK.x,O=uK.y,D=R.w;ve
   if(past)return left_(ro,rd,b,D);vec2 q=ro.xy+rd.xy*g;float t=70.;vec3 c=vec3(0);
   float wx=DW*(1.-O*.97);bool hole=abs(q.x)<DW&&q.y<DH&&q.y>0.,on=abs(q.x)>DW*O*1.02;
   // the wall, and the door in it, leaning towards us as it opens
-  c=vec3(.040,.034,.040)*(.45+.8*n2(q*vec2(.9,1.4)))*(.7+.5*n2(q*13.))*(.6+.4*step(.03,abs(fract(q.y*.8+.0)-.0)));float fr=max(abs(q.x)-DW,q.y-DH);if(fr<.42&&fr>0.)c=vec3(.085,.060,.046)*(.6+.6*n2(q*vec2(3.,8.)))*(1.-.6*smoothstep(.03,.0,abs(fr-.21)))+warm*.5*O*exp(-fr*9.);t=g;
+  c=vec3(.040,.034,.040)*(.45+.8*n2(q*vec2(.9,1.4)))*(.7+.5*n2(q*13.))*(.6+.4*step(.03,abs(fract(q.y*.8+.0)-.0)));{ // not the only one: doors to every side, each with a light behind it
+    vec2 w=vec2(q.x/5.4+.5,(q.y+.0)/8.0),i=floor(w);vec2 e=vec2((fract(w.x)-.5)*5.4,q.y-i.y*8.0);if(i!=vec2(0.)&&i.y>=0.){float r=h2(i+3.),D_=box2(e-vec2(0.,3.0),vec2(1.55,3.0));vec3 lf=leaf(vec2(e.x*1.29,e.y*1.05),r*9.)*(.50+.35*r);c=mix(c,lf,step(D_,0.));c+=vec3(.12,.085,.06)*smoothstep(.10,.06,abs(D_-.12))*.35;vec2 k=e-vec2(0.,2.45);float kh=min(length(k)-.12,max(abs(k.x)-.055,abs(k.y+.17)-.18));float li=step(.30,r)*(.65+.35*sin(uT*(.5+r)+r*40.));c+=vec3(1.,.72,.36)*(smoothstep(.02,-.01,kh)*1.9+exp(-max(kh,0.)*4.)*.15+exp(-abs(e.y)*9.)*step(abs(e.x),1.5)*.22)*li;}}
+  float fr=max(abs(q.x)-DW,q.y-DH);if(fr<.42&&fr>0.)c=vec3(.085,.060,.046)*(.6+.6*n2(q*vec2(3.,8.)))*(1.-.6*smoothstep(.03,.0,abs(fr-.21)))+warm*.5*O*exp(-fr*9.);t=g;
   if(hole){if(on){float s=sign(q.x),u=(abs(q.x)-DW*O)/max(DW*(1.-O),.02);c=leaf(vec2(s*(DW-u*DW)+0.,q.y),s)*(1.6-.9*O);vec2 k=q-vec2(0.,2.45);float kh=min(length(k*vec2(1.,1.))-.16,max(abs(k.x)-.075+.05*(k.y+.3)*0.,abs(k.y+.22)-.24));if(O<.02){float pl=box2(k+vec2(0.,.05),vec2(.30,.55));c=mix(c,vec3(.20,.13,.06)*(.6+.6*n2(q*9.)),smoothstep(.01,-.01,pl)*.8);c=mix(c,warm*(2.6+1.4*K),smoothstep(.012,-.012,kh));c+=warm*exp(-max(kh,0.)*5.)*.20;}
       c+=warm*exp(-(abs(q.x)-DW*O)*(3.+40.*(1.-O)))*(.02+.75*O+.55*smoothstep(.6,1.,K)*(1.-O));t=g;}
     else{float glow=1.-max(R.x,max(R.y,R.z));c=b.rgb+warm*.16*glow*exp(-abs(q.x)*.4)*(1.-D);t=b.a;}}

@@ -22,7 +22,7 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 M=uPart[1],R=uPart[0],g=more4(gid,
   frag: `${AIR}uniform sampler2D uPrint;
 const vec4 HS[${HANDS.length}]=vec4[${HANDS.length}](${HANDS.map((a) => `vec4(${a.map((v) => v.toFixed(3)).join()})`).join()});
 // how far from the edge of a hand, in the wall's own measure; nought inside
-float hnd(vec2 q,vec4 a,bool left){vec2 e=rot(a.z)*(q-a.xy)/a.w;if(left)e.x=-e.x;vec2 u=vec2(e.x/1.60+.5,.5-e.y/1.82);if(u.x<.002||u.x>.998||u.y<.002||u.y>.998)return 9.;return (texture(uPrint,u).r*255.-128.)/2.4*.005*a.w;}
+float hnd(vec2 q,vec4 a,bool left){vec2 e=rot(a.z)*(q-a.xy)/a.w;if(left)e.x=-e.x;vec2 u=vec2(e.x/1.60+.5,.5-e.y/1.82);if(u.x<.002||u.x>.998||u.y<.002||u.y>.998)return 9.;vec2 b=min(u,1.-u);return (texture(uPrint,u).r*255.-128.)/2.4*.005*a.w+.30*smoothstep(.13,.0,min(b.x,b.y))*step(.5,u.y*0.+1.)*smoothstep(1.02,.85,u.y);}
 float rock(vec2 q){return .42*fbm2(q*.55+3.)+.16*fbm2(q*1.7)+.045*n2(q*6.)+.018*n2(q*17.);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,on=uK.y;float t=0.;vec3 P=ro;t=-ro.z/rd.z;for(int i=0;i<3;i++){P=ro+rd*t;t+=((.55-rock(P.xy)*1.1+.045*dot(P.xy-vec2(0.,.8),P.xy-vec2(0.,.8))*-1.)-P.z)/rd.z*.8;}P=ro+rd*t;vec2 q=P.xy;float e=.025;float h=rock(q);vec3 N=normalize(vec3((rock(q+vec2(e,0.))-h)/e*-1.1,(rock(q+vec2(0.,e))-h)/e*-1.1,-1.));
   // the stone itself, wet in places, with a skin of white

@@ -14,21 +14,23 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,
   float pe=R.z*.16+R.x*.20;if(h.w>1.-pe){if(R.z>R.x){ // under the surface: a child, going up
       vec3 q=body(uFolk1,uTri1,uKeys.y,g,uT*.35,6.,n);q=q*1.5-vec3(0.,1.2,0.);float a=1.05+.12*sin(uT*.6);q.xy=trn(q.xy,a);n.xy=trn(n.xy,a);p=q+vec3(-.9,-2.7+.18*sin(uT*.5),.2);vec2 l=lit2(p,n,vec3(.1,1.,.1));lum=g.z*.7<l.y?20.+.5+1.3*l.y:30.+.10+.55*sat_(n.y);if(g.w>R.z*(1.-R.w)*1.3)lum=0.;return p;}
     // on the shallows before the great one: some of them, small and close together
-    float j=fract(h.w*197.7),N=26.,i=floor(j*N);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.10+i*.3,i,n);float yw=1.5708+(h1(i*3.)-.5)*.5;bow(q,n,.35*step(.4,h1(i*7.)));q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.78+vec3((h1(i*5.)*2.-1.)*5.5,-.05,2.+7.*h1(i*9.));vec2 l=lit2(p,n,vec3(0.,.4,1.));lum=g.z*.8<l.y?40.+.4+l.y:50.+.12;if(g.w>R.x*(1.-R.w)*1.3)lum=0.;return p;}
+    float j=fract(h.w*197.7),N=26.,i=floor(j*N);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.10+i*.3,i,n);float yw=1.5708+(h1(i*3.)-.5)*.5;bow(q,n,.35*step(.4,h1(i*7.)));q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.78+vec3((h1(i*5.)*2.-1.)*5.5,-.05,2.+7.*h1(i*9.));vec2 l=lit2(p,n,vec3(0.,.4,1.));lum=g.z*.8<l.y?40.+.4+l.y:50.+.10+.35*sat_(n.y+.3)+.30*smoothstep(.9,0.,q.y);if(g.w>R.x*(1.-R.w)*1.3)lum=0.;return p;}
   if(h.w<.84){float w=h.w/.84,N=44.,i=w<.30?0.:1.+floor((w-.30)/.70*N);vec4 a=pick(0,1,g.xy,n);p=a.xyz;float s=1.25,yw=.5+.15*sin(uT*.3);vec3 c=vec3(0.,0.,1.6);float gone=0.;
-    if(i>.5){float r=fract(i*.61803+.1),q=(i-.5)/N,z=1.+pow(q,1.5)*40.;c=vec3((r*2.-1.)*(3.6+z*.95),0.,1.5+z);if(abs(c.x)<1.9&&c.z<7.)c.x+=sign(c.x+.01)*2.2;yw=h1(i*7.)*6.28+.1*uT*(h1(i*9.)-.5);s=.62+.25*h1(i*5.);gone=step(.10+.95*k,h1(i*11.));
+    if(i>.5){float r=fract(i*.61803+.1),q=(i-.5)/N,z=1.+pow(q,1.5)*40.;c=vec3((r*2.-1.)*(3.6+z*.95),0.,1.5+z);if(abs(c.x)<1.9&&c.z<7.)c.x+=sign(c.x+.01)*2.2;yw=h1(i*7.)*6.28+.1*uT*(h1(i*9.)-.5);s=.62+.25*h1(i*5.);gone=step(.10+.95*k,h1(i*11.));if(R.x>.25&&abs(c.x)<8.5&&c.z>5.)gone=1.;
       // or in one line, every one of them looking the same way
       float m=R.y,u=mod(i*1.55+uT*.35,68.);vec3 e=vec3(2.6*sin(u*.17)*(1.-u/90.)-.3,0.,-2.+u);c=mix(c,e,m);yw=mix(yw,-1.35+.35*cos(u*.17),m);s=mix(s,.55,m);gone*=1.-m;}
     else{c.y+=R.x*1.2;s=mix(s,8.6,R.x);c.z+=17.*R.x;yw=mix(yw,2.55+.05*sin(uT*.2),R.x);c=mix(c,vec3(-.2,0.,2.6),R.y);}
     float hop=(i<.5?1.:.6)*v0*.35*sin(uT*9.+i);p.y+=.46;vec2 ti=vec2(.10*sin(uT*.9+i*2.)+hop*.6,.08*sin(uT*1.1+i*3.));p.xy=trn(p.xy,ti.x);n.xy=trn(n.xy,ti.x);p.yz=trn(p.yz,ti.y);n.yz=trn(n.yz,ti.y);p.xz=trn(p.xz,yw);n.xz=trn(n.xz,yw);p=p*s+c;p.y+=swell(c.xz)*(1.-R.x*step(i,.5))+hop*.25;
     if(gone>.5){lum=0.;return vec3(0.,-60.,0.);}vec3 v=normalize(uRo-p),sun=normalize(vec3(-.55,.62,.35));float nv=abs(dot(n,v)),ri=pow(1.-nv,2.),d=dot(n,sun),be=smoothstep(.62,.80,a.x)*step(a.y,.55);
-    float day=.20+.75*sat_(d)+.28*sat_(n.y)+.10*sat_(-n.y);lum=(be>.5?10.:0.)+min(day,1.4)+.35*ri*sat_(d+.4);
+    // three thousand years of sun and salt: chalk on whatever looks up, scuffs, a net of fine cracks, weed along the waterline
+    float b1=sin(a.x*11.+3.*sin(a.y*7.+a.z*5.))*sin(a.z*13.+2.*sin(a.x*9.)),cr=abs(sin(a.x*17.+4.*sin(a.y*6.)+3.*sin(a.z*11.))+.6*sin(a.y*23.+3.*sin(a.x*13.))),ch=smoothstep(.1,.9,b1*.6+n.y*.75),wl=smoothstep(.10,-.12,a.y+.46+.05*b1-.10);
+    float day=.12+.72*sat_(d)+.22*sat_(n.y)+.08*sat_(-n.y)+.55*ch*g.z*(.4+.6*sat_(d+.2));day*=(.55+.45*smoothstep(.03,.16,cr))*(1.-.6*wl);lum=(be>.5?10.:0.)+min(day,1.4)+.35*ri*sat_(d+.4);
     // at night they carry their own light; from below they are shadows with a bright rim
     if(R.y>.02)lum=(g.z<R.y)?60.+.25+1.5*ri+.35*g.w:lum;if(R.z>.02&&g.z<R.z)lum=g.w<ri*1.2?70.+.6+ri:80.+.10+.25*sat_(n.y);if(R.w>.01)lum=floor(lum*.1)*10.+fract(lum*.1)*10.*(1.-.75*R.w*step(max(R.y,R.z),.5));return p;}
   // spray, or bubbles
   float z=-3.+24.*h.x*h.x;p=vec3((h.y*2.-1.)*(4.+z*.6),h.z*2.2,z);if(R.z>.4){p=vec3((h.y*2.-1.)*5.,-6.+mod(h.z*6.+uT*(.3+.5*g.x),6.),h.x*8.-2.);p.x+=.1*sin(uT*3.+g.y*40.);lum=90.+.4+.8*step(.9,g.z);return p;}
   p.y=.10+swell(p.xz);float gl=pow(sat_(sin(uT*(1.+2.*g.x)+g.y*70.)),14.);lum=90.+(.15+1.9*gl)*(g.z>.4?1.:0.);return p;}`,
-    tone: `ink=tone>8.5||tone>5.5&&tone<6.5?0.:tone>1.5&&tone<5.5?1.6:1.9;thin=1.;c=tone<.5?mix(vec3(1.15,.60,.02),vec3(1.45,1.05,.12),h.y):tone<1.5?mix(vec3(1.05,.20,.03),vec3(1.2,.34,.06),h.y):tone<2.5?vec3(.75,1.1,1.15):tone<3.5?vec3(.05,.17,.24):tone<4.5?vec3(1.35,1.05,.62):tone<5.5?vec3(.10,.12,.20):tone<6.5?mix(vec3(1.,.52,.12),vec3(1.,.82,.36),h.y):tone<7.5?vec3(.85,1.15,1.1):tone<8.5?vec3(.20,.24,.16):vec3(.95,1.,.98);`,
+    tone: `ink=tone>8.5||tone>5.5&&tone<6.5?0.:tone>1.5&&tone<5.5?1.6:1.9;thin=1.;c=tone<.5?mix(vec3(1.15,.60,.02),vec3(1.45,1.05,.12),h.y):tone<1.5?mix(vec3(1.05,.20,.03),vec3(1.2,.34,.06),h.y):tone<2.5?vec3(.75,1.1,1.15):tone<3.5?vec3(.05,.17,.24):tone<4.5?vec3(1.35,1.05,.62):tone<5.5?mix(vec3(.34,.19,.13),vec3(.56,.32,.18),h.y):tone<6.5?mix(vec3(1.,.52,.12),vec3(1.,.82,.36),h.y):tone<7.5?vec3(.85,1.15,1.1):tone<8.5?vec3(.20,.24,.16):vec3(.95,1.,.98);`,
   },
   frag: `${AIR}
 float swell(vec2 q){return .16*sin(q.x*.55+uT*.7)+.11*sin(q.y*.8-uT*.9+q.x*.3)+.05*sin(q.x*1.9+q.y*1.3+uT*1.6);}

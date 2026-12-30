@@ -14,10 +14,10 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,
     float cov=sat_(1.15-k*1.5+.5*(h2(floor(a.xy*9.))-.5)-.25*on)*step(.0,1.),flat_=smoothstep(.55,.85,up);float sn=max(cov*step(h.x,cov*1.2+.05),flat_*step(h.x,.8)*.0+flat_);
     float sh=.05+.62*sat_(d)+.16*up+.16*pow(1.-nv,2.);if(sn>.5){lum=10.+.72+.22*sat_(d+.3)+.1*g.z;p+=n*.10*cov*(1.+g.w);}else{float vein=smoothstep(.0,.06,abs(sin(a.x*9.+a.y*5.+3.*sin(a.y*7.+a.z*4.))));lum=sh*(.72+.28*vein);}if(p.y<.1||dot(n,normalize(uRo-p))<-.12)lum=0.;return p;}
   if(h.w<.70){ // some of us, to see how big it is
-    float j=fract(h.w*197.7),i=floor(j*4.);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.4+i*.3,i*2.+1.,n);float yw=1.2;nod(q,n,-.5);q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.95+vec3(-5.6+i*1.5,.66,-6.2-1.1*mod(i,2.));lum=30.+.10+.25*sat_(n.y);if(g.w>on)lum=0.;return p;}
+    float j=fract(h.w*197.7),i=floor(j*4.);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.4+i*.3,i*2.+1.,n);float yw=1.2;nod(q,n,-.5);q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.95+vec3(uTall>.5?-5.6+i*1.5:-1.3+i*.95,.66,-6.2-1.1*mod(i,2.));lum=30.+.30+.45*sat_(n.y)+.5*smoothstep(1.1,.0,q.y);if(g.w>on)lum=0.;return p;}
   // snow falling; more of it at the end
   float z=-16.+30.*h.z,w=1.+R.w;p=vec3((h.x*2.-1.)*(9.+(z+16.)*.7),mod(h.y*18.-uT*(.7+.7*g.x),18.),z);p.x+=.8*sin(uT*.35+g.y*30.)+M.y*4.*(g.w-.5);lum=20.+.75+.3*g.z;if(g.z>.5*w)lum=0.;return p;}`,
-    tone: `ink=1.8;thin=tone>1.5&&tone<2.5?.75:1.;c=tone<.5?mix(vec3(.62,.60,.62),vec3(1.05,.99,.92),h.y):tone<1.5?vec3(.92,.96,1.02):tone<2.5?vec3(.98,1.,1.04):vec3(.16,.17,.22);`,
+    tone: `ink=1.8;thin=tone>1.5&&tone<2.5?.75:1.;c=tone<.5?mix(vec3(.62,.60,.62),vec3(1.05,.99,.92),h.y):tone<1.5?vec3(.92,.96,1.02):tone<2.5?vec3(.98,1.,1.04):mix(vec3(.24,.28,.35),vec3(.42,.46,.53),h.y);`,
   },
   frag: `${AIR}
 vec3 fog(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(.70,.74,.78),vec3(.40,.47,.56),smoothstep(0.,.8,y));vec3 s=normalize(vec3(-.75,.45,.55));c+=vec3(.34,.26,.17)*pow(max(dot(rd,s),0.),5.);c+=.05*(fbm2(rd.xy*3.+uT*.02)-.5);return c;}

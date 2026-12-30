@@ -18,7 +18,7 @@ html.dull:has(.after){background:linear-gradient(#0a0c18,#04131a 24%,#04140c 44%
 .after .picks{gap:4px}.after .last{padding-top:20vh}
 @media (max-width:820px),(max-aspect-ratio:1/1){.after .talks.find[data-state=told] .table{padding-bottom:max(24px,3.4svh)}.after .find .now{font-size:19px!important}.after .find .but{font-size:18px}}
 /* what the visitor says about a find is said above it, never over the answers */
-@media(orientation:landscape){.after .scene:has(.find) .say.low{bottom:auto;top:14vh}}
+@media(orientation:landscape){.after .scene:is(:has(.find),[data-scene=scan],[data-scene=gems],[data-scene=server],[data-scene=graves],[data-scene=voyager],[data-scene=verdict]) .say{right:auto;left:var(--gut);bottom:auto;top:14vh}}
 @media(orientation:portrait){.after .scene:has(.find) .say.low{bottom:auto;top:76px}}
 @media(orientation:landscape){.after [data-scene=scan] .ask h2{max-width:8.4em}}
 /* the bone field: long enough for all of them to get up, and to lie down again */
@@ -31,3 +31,4 @@ html.dull:has(.after){background:linear-gradient(#0a0c18,#04131a 24%,#04140c 44%
 @media (max-width:820px),(max-aspect-ratio:1/1){.after :is(#letter,#music,#statue,#cave)[data-state=told] .table{padding-bottom:max(30px,4svh)}}
 /* the end: the last frame keeps the upper half, the words stand under it */
 @media (min-aspect-ratio:1/1){.after .last{align-content:end;padding-bottom:12vh;max-width:min(620px,42vw)}}.after .last .btn{color:var(--lit);font-size:clamp(23px,1.9vw,32px)}
+@media(orientation:landscape){.after [data-scene=reel] .say{bottom:5vh}}

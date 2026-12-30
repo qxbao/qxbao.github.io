@@ -10,7 +10,7 @@ export default {
   grain: {
     seat: `
 vec3 mine(vec4 h,vec2 gid,out float lum){vec4 g=more4(gid,5.);vec3 n,p;
-  if(h.w<.55){vec4 a=pick(0,1,g.xy,n);float k=floor(a.w+.5);p=a.xyz*1.15;float an=-uT*.10-uK.x*5.;p.xy=trn(p.xy,an);n.xy=trn(n.xy,an);float yw=.62;p.xz=trn(p.xz,yw);n.xz=trn(n.xz,yw);p+=vec3(1.9,1.55,.7);vec3 l=normalize(vec3(-.6,.7,-.3));float ri=pow(1.-abs(dot(n,normalize(uRo-p))),2.),d=sat_(dot(n,l));lum=(k>.5&&k<1.5?10.:0.)+.06+.65*d+.8*ri;return p;}
+  if(h.w<.55){vec4 a=pick(0,1,g.xy,n);float k=floor(a.w+.5);p=a.xyz*.86;float an=-uT*.10-uK.x*5.;p.xy=trn(p.xy,an);n.xy=trn(n.xy,an);float yw=.62;p.xz=trn(p.xz,yw);n.xz=trn(n.xz,yw);p+=vec3(uTall>.5?1.35:1.75,2.18,.62);vec3 l=normalize(vec3(-.6,.7,-.3));float ri=pow(1.-abs(dot(n,normalize(uRo-p))),2.),d=sat_(dot(n,l));lum=(k>.5&&k<1.5?10.:0.)+.06+.65*d+.8*ri;return p;}
   // breath, frost, and the light that falls through the film
   float z=-8.+16.*h.z;p=vec3((h.x*2.-1.)*7.,mod(h.y*6.-uT*(.05+.07*g.x),6.),z);p.x+=.3*sin(uT*.2+g.y*30.);lum=20.+.2+.9*step(.90,g.z)*(.5+.5*sin(uT*(1.+2.*g.x)+g.y*50.));return p;}`,
     tone: `ink=tone<1.5?1.7:0.;thin=1.;c=tone<.5?mix(vec3(.26,.32,.40),vec3(.80,.90,1.),h.y):tone<1.5?mix(vec3(.14,.075,.045),vec3(.62,.34,.18),h.y):vec3(.72,.92,1.);`,

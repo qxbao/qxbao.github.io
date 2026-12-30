@@ -10,7 +10,7 @@ export default {
   get grain() { return { seat: `${SPAN}
 vec3 mine(vec4 h,vec2 gid,out float lum){vec4 g=more4(gid,5.);vec3 p;float A=uK.x;
   if(h.w<.42){ // birds over the river, one flock that turns together
-    float i=floor(h.x*260.),r=h1(i*1.7),q=h1(i*3.1+2.),t=uT*.10+r*.5;vec3 c=vec3(16.*sin(t*1.3+.6*q)+7.*(r-.5),9.+3.2*sin(t*1.9+q*2.)+3.*(q-.5),24.+11.*cos(t*1.3+.6*q)+7.*(h1(i*7.)-.5));float a=t*1.3+.6*q;vec2 d=vec2(cos(a),-sin(a));float fl=sin(uT*(7.+3.*r)+i),w=g.x*2.-1.;vec3 o=vec3(0.);if(g.y<.7){o=vec3(d.x*(-.10*abs(w))-d.y*w*.55,abs(w)*(.32*fl+.10),d.y*(-.10*abs(w))+d.x*w*.55);o+=vec3(d.x,0.,d.y)*(g.z-.5)*.16*(1.-abs(w)*.7);}else o=vec3(d.x,0.,d.y)*(g.z-.5)*.45;lum=10.+.10;return c+o;}
+    float i=floor(h.x*260.),r=h1(i*1.7),q=h1(i*3.1+2.),t=uT*.10+r*1.9;vec3 c=vec3(7.+15.*sin(t*1.3+.6*q)+7.*(r-.5),9.5+3.0*sin(t*1.9+q*2.)+6.*(q-.5),24.+11.*cos(t*1.3+.6*q)+7.*(h1(i*7.)-.5));float a=t*1.3+.6*q;vec2 d=vec2(cos(a),-sin(a));float fl=sin(uT*(7.+3.*r)+i),w=g.x*2.-1.;vec3 o=vec3(0.);if(g.y<.7){o=vec3(d.x*(-.10*abs(w))-d.y*w*.55,abs(w)*(.32*fl+.10),d.y*(-.10*abs(w))+d.x*w*.55);o+=vec3(d.x,0.,d.y)*(g.z-.5)*.16*(1.-abs(w)*.7);}else o=vec3(d.x,0.,d.y)*(g.z-.5)*.45;lum=10.+.10;return c+o*(.75+.5*q);}
   if(h.w<.72){ // where a span goes in, the river stands up
     float i=floor(h.x*float(NS)),x0,l;spanAt(int(i),x0,l);float at=dies(i),u=(A-at)*22.,k=floor(g.w*3.);if(u<.25||u>2.4){lum=0.;return vec3(0.,-9.,0.);}u-=.25;vec2 b=ball(vec3(g.x,g.y,0.)).xy;float hi=5.+6.*g.z,v=u*(1.6-.5*u);p=vec3(x0+l*(.15+.7*g.y)+b.x*(1.+2.*u),max(hi*v*(.4+.6*g.x)*(1.-g.w*.5),.02),ZB+b.y*(1.+1.6*u));lum=(20.+.8+.8*g.z)*step(.03,p.y);return p;}
   // mist and sparks on the water

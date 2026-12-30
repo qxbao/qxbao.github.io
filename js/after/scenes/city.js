@@ -23,7 +23,7 @@ const vec3 SUN=vec3(.36,.10,.93);
 vec3 sky(vec3 d){float y=max(d.y,0.),k=DUSK,w=DAWN;vec3 c=vec3(.005,.010,.030)+vec3(.010,.014,.030)*exp(-y*5.);
   vec2 q=d.xz/(y+.16);float cl=fbm2(q*vec2(.55,1.5)+vec2(uT*.006,0.)),st=smoothstep(.46,.80,cl)*smoothstep(.02,.16,y);
   if(k>.001){vec3 s=mix(vec3(.95,.34,.10),vec3(.40,.13,.20),smoothstep(0.,.13,y));s=mix(s,vec3(.075,.060,.18),smoothstep(.07,.38,y));s=mix(s,vec3(.55,.17,.12)*exp(-y*2.2)+.02,st*.62);s+=vec3(1.,.48,.16)*exp(-length((d-normalize(vec3(-.34,.0,.94)))*vec3(1.,2.4,1.))*2.6)*.55;c+=s*k*.62;}
-  if(k<.98){vec3 ax=normalize(vec3(.62,.60,-.32));float b=dot(d,ax),n=fbm2(vec2(b*3.,atan(d.x,d.z)*2.4)*1.7+3.),m=exp(-b*b*24.),dk=smoothstep(.45,.72,fbm2(vec2(b*7.,atan(d.x,d.z)*3.2)+9.))*exp(-b*b*90.);c+=(vec3(.20,.20,.34)*m*(.25+1.1*n)+vec3(.42,.26,.20)*exp(-b*b*70.)*n)*(1.-.75*dk)*(1.-k)*smoothstep(-.02,.20,y)*.85*(1.-smoothstep(.0,.3,uK.z));}
+  if(k<.98&&uK.z<.3){vec3 ax=normalize(vec3(.62,.60,-.32));float b=dot(d,ax),n=fbm2(vec2(b*3.,atan(d.x,d.z)*2.4)*1.7+3.),m=exp(-b*b*24.),dk=smoothstep(.45,.72,fbm2(vec2(b*7.,atan(d.x,d.z)*3.2)+9.))*exp(-b*b*90.);c+=(vec3(.20,.20,.34)*m*(.25+1.1*n)+vec3(.42,.26,.20)*exp(-b*b*70.)*n)*(1.-.75*dk)*(1.-k)*smoothstep(-.02,.20,y)*.85*(1.-smoothstep(.0,.3,uK.z));}
   if(w>.001){vec3 s=mix(vec3(1.05,.62,.29),vec3(.44,.42,.46),smoothstep(0.,.20,y));s=mix(s,vec3(.13,.24,.38),smoothstep(.12,.60,y));s=mix(s,vec3(1.,.66,.42)*.9,st*.45);s+=vec3(1.4,.85,.40)*exp(-length(d-normalize(SUN))*5.)+vec3(2.2,1.7,1.)*smoothstep(.052,.046,length(d-normalize(SUN)));c=mix(c,s*.95,w);}
   return c;}
 // crowns, each a dome with its own height; a second row of them fills the gaps of the first
