@@ -53,7 +53,7 @@ export function createActs({ t, mine, keep, isStill, sound, S, watch, wake, clas
 
   function idol(dt, W, H, me) {
     const r = A.run.getBoundingClientRect(), q = clamp(-r.top / Math.max(1, r.height - H)), on = r.top < H * .75 && r.bottom > H * .3, still = isStill(); if (!on && me !== 'god') { f.here *= .9; return; }
-    const tall = S.tall; f.x = tall ? .5 : .68; f.y = tall ? .70 : .52; f.h = tall ? .62 : 1.24; const k = (v) => 1 - Math.exp(-dt * v);
+    const tall = S.tall; f.x = tall ? .5 : .68; f.y = tall ? .80 : .52; f.h = tall ? .44 : 1.24; const k = (v) => 1 - Math.exp(-dt * v);
     f.here += ((on ? 1 : 0) - f.here) * (still ? 1 : k(1.6)); f.turn = [S.mx * .30, -S.my * .12 + .02 * Math.sin(S.t * .7)];
     wink -= dt; if (wink < -.18) wink = 2 + Math.random() * 4; f.blink = wink < 0 ? Math.sin(-wink / .18 * Math.PI) : 0;
     // where the hand has been, a little while back

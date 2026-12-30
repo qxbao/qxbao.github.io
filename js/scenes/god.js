@@ -6,7 +6,7 @@ const TRAIL = new Float32Array(24);
 /* the whole act on a line from 0 to 1, for the film of it (js/film.js) */
 export const pose = (q, t, tall) => {
   const hand = [(tall ? 0 : .12) + .20 * Math.sin(t * .9), .06 + .12 * Math.sin(t * 1.3)]; for (let i = 0; i < 12; i++) { const u = t - i * .07; TRAIL[i * 2] = (tall ? 0 : .12) + .20 * Math.sin(u * .9); TRAIL[i * 2 + 1] = .06 + .12 * Math.sin(u * 1.3); }
-  return { x: tall ? .5 : .67, y: tall ? .70 : .52, h: tall ? .62 : 1.24, here: 1, say: 0, blink: 0, blow: S(.02, .28, q), dead: q < .3 ? 0 : (q - .3) * 13, gather: 0, lit: 0, trail: TRAIL, hand, turn: [.06 * Math.sin(t * .5), .02], hit: [.45, .42], flare: 9 };
+  return { x: tall ? .5 : .67, y: tall ? .80 : .52, h: tall ? .44 : 1.24, here: 1, say: 0, blink: 0, blow: S(.02, .28, q), dead: q < .3 ? 0 : (q - .3) * 13, gather: 0, lit: 0, trail: TRAIL, hand, turn: [.06 * Math.sin(t * .5), .02], hit: [.45, .42], flare: 9 };
 };
 export default {
   id: 'god', relics: ['skull'], idol: true, pose,

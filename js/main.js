@@ -451,7 +451,7 @@ addEventListener('pointerdown', (e) => { const n = over_(e); if (n?.closest(HAND
 motion.setAttribute('aria-pressed', String(isStill()));
 const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
 $$('.ask h2').forEach(split); acronyms(); paintChoices(); readBack(); acts.known(); measure(); 
-const fonts = Promise.all([document.fonts.load('800 80px Grenze', 'Bao'), document.fonts.load('800 80px Grenze', 'ươảâ')]).catch(() => {});
+const fonts = Promise.all([document.fonts.load('800 80px Head', 'Bao'), document.fonts.load('800 80px Head', 'ươảâ')]).catch(() => {});
 /* no graphics card, or one that cannot keep up: the same worlds as films, wound by the scroll */
 async function plain() {
   root.classList.add('dull'); root.classList.remove('lit', 'optic'); paper.fine = .62; if (film) return;

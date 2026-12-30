@@ -9,7 +9,7 @@ export default {
   'hunt.h': 'Có kẻ đã theo bạn vào đây.', 'hunt.p': 'Ba chuỗi vi khuẩn lọt qua vết xước. Bạch cầu này không có mắt, nó chỉ biết chỗ nào đậm mùi hơn. Hãy rê tay dẫn nó đi theo vệt vàng.', 'hunt.b': 'Dẫn nó đi',
   'hunt.end': 'Sạch rồi.', 'hunt.again': 'Săn lại',
   'who.white': 'Bạch cầu', 'hunt.0': 'Tôi không thấy gì cả. Phía nào đậm mùi hơn?', 'hunt.near': 'Gần lắm rồi.', 'hunt.1': 'Một. Tôi không ghét nó. Tôi không biết ghét là gì.', 'hunt.2': 'Hai. Tôi đi bằng cách đổ cả người về phía trước.', 'hunt.3': 'Ba. Tôi sinh ra trong tuỷ xương của bạn, sống lâu lắm thì cũng vài ngày.', 'hunt.4': 'Tôi vừa cứu bạn. Tôi không biết bạn là ai.',
-  'colour.h': 'Từ đây trở xuống, không thứ gì có màu.', 'colour.p': 'Ánh sáng là sóng. Vật gì nhỏ hơn một bước sóng thì ánh sáng không vẽ ra được. Sóng đỏ dài nhất, nên màu đỏ bỏ cuộc trước.',
+  'colour.h': 'Từ đây trở\u00a0xuống, không thứ\u00a0gì có\u00a0màu.', 'colour.p': 'Ánh sáng là sóng. Vật gì nhỏ hơn một bước sóng thì ánh sáng không vẽ ra được. Sóng đỏ dài nhất, nên màu đỏ bỏ cuộc trước.',
   'who.light': 'Ánh sáng', 'colour.0': 'Tôi đi cùng bạn từ mặt da tới giờ. Ở đây tôi bắt đầu to quá khổ.', 'colour.r': 'Màu đỏ dừng ở đây.', 'colour.g': 'Tới lượt màu lục.', 'colour.b': 'Tím là màu cuối cùng. Bạn đi tiếp một mình nhé.',
   'who.beam': 'Chùm electron', 'colour.e': 'Để tôi dẫn tiếp. Tôi thấy rất rõ, nhưng tôi không biết màu là gì.',
   'rest.p': 'Đường xuống còn xa lắm. Phần tiếp theo vẫn đang được dựng.', 'rest.up': 'Lên lại mặt da', 'rest.home': 'Về với những câu hỏi',

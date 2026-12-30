@@ -62,8 +62,8 @@ async function weave(gl, imgA, imgB) {
 /* The same trick for words: a million places inside the letters, denser along the edge so they read as cut light. */
 async function spell(gl, lines, wide) {
   const N = 1024, w = 1100, h = Math.round(w * (lines.length > 1 ? .95 : .26)), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
-  let px = h / lines.length * .86; g.font = `800 ${px}px Grenze`; const most = Math.max(...lines.map((x) => g.measureText(x).width)); px *= Math.min(1, w * .97 / most);
-  g.font = `800 ${px}px Grenze`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; lines.forEach((x, i) => g.fillText(x, w / 2, h * (i + .55) / lines.length));
+  let px = h / lines.length * .86; g.font = `800 ${px}px Head`; const most = Math.max(...lines.map((x) => g.measureText(x).width)); px *= Math.min(1, w * .97 / most);
+  g.font = `800 ${px}px Head`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; lines.forEach((x, i) => g.fillText(x, w / 2, h * (i + .55) / lines.length));
   const d = g.getImageData(0, 0, w, h).data, at = (x, y) => d[(y * w + x) * 4 + 3], pts = [];
   for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) if (at(x, y) > 120) { const edge = Math.min(at(x - 3, y), at(x + 3, y), at(x, y - 3), at(x, y + 3)) < 120; pts.push(x, y, edge ? 1 : .55); if (edge) pts.push(x, y, 1, x, y, 1); }
   const out = new Float32Array(N * N * 4), n = pts.length / 3; let t0 = performance.now();
