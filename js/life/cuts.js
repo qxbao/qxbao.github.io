@@ -17,6 +17,6 @@ const BODY = {
       return mix(c,b,m)*(1.+.25*be);}`,
   // straight in
   dive: `${FALL}vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float z=exp(-x*2.6);vec3 c=rush(uA,p,z,.45*be);float o=x*x*(3.-2.*x),n=n2(vec2(cos(a),sin(a))*2.2+uT*.2)-.5,R=-.12+o*(M+.55)*1.12+n*.22*be,e=r-R;m=ss(.05*be+.004,-.05*be-.004,e);
-    vec3 b=rush(uB,p,exp((1.-x)*.9),.35*be);float g=exp(-abs(e)*13.);c=mix(c,b,m);c+=vec3(.20,.85,1.)*g*be*.40;return c;}`,
+    vec3 b=rush(uB,p,exp((1.-x)*.9),.35*be);float g=exp(-abs(e)*13.),k=ss(.02,.42,o);b+=vec3(.10,.42,.60)*exp(-r*r*14.)*be*.75;m*=k;c=mix(c,b,m);c+=vec3(.20,.85,1.)*g*be*.40*k;return c;}`,
 };
 export const cut = (k) => wrap(BODY[k]);

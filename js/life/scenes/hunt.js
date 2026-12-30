@@ -36,7 +36,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   // threads of fibrin, where the clot has begun: thick in places, frayed in others, and no two alike
   {vec2 k=vec2(n2(w*.13+3.),n2(w*.13+11.))-.5;float f=0.;for(int j=0;j<4;j++){float g=float(j);vec2 y=rot(g*.83+.4)*w+k*(3.+g*1.7);float a=n2(y*vec2(.055,.34+.13*g)+g*17.),t=n2(y*vec2(.21,.5)+g*5.);f+=thr(a-.5,.0035+.008*t*t)*ss(.34,.78,t)*(.55+.45*n2(y*3.7))+thr(a-.5,.05)*.09*t;}col+=mix(vec3(.12,.26,.90),vec3(.42,.20,.85),n2(w*.2))*f*.34;}
   // the smell: strongest where it is made, and going out from there in rings
-  {float c=texture(uSheet,w/${ROOM}.*.5+.5).r,k=1.-exp(-c*1.5),l=log(c+.004);float g=thr(abs(fract(l*1.35+uT*.22)-.5),.055+.05*(1.-k))*ss(.010,.10,c);col+=mix(vec3(.55,.16,.02),vec3(1.,.66,.16),k)*(k*k*.42+k*.10*n2(w*1.1-uT*.2)+g*(.12+.42*k)*(.45+.9*n2(w*.8+uT*.1)));}
+  {float c=texture(uSheet,w/${ROOM}.*.5+.5).r,k=1.-exp(-c*1.5),l=log(c+.004);float g=thr(abs(fract(l*1.35+uT*.22)-.5),.055+.05*(1.-k))*ss(.010,.10,c);col+=mix(vec3(.55,.16,.02),vec3(1.,.66,.16),k)*(k*k*.42+k*.10*n2(w*1.1-uT*.2)+g*(.05+.26*k)*(.45+.9*n2(w*.8+uT*.1)));}
   // the red ones are people's own: thirty-two cells from a finger prick, measured in three dimensions (img/b/red.webp), each leaning the way it leans here.
   // Red: how much of it one looks through. Green: how far it is to its outline. Blue: its skin alone, seen through and through
   for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>6.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),g1=h1(float(i)*5.3+2.),g2=h1(float(i)*8.9+4.),far=h*h*h,an=atan(q.y,q.x);
@@ -55,14 +55,14 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
       // hairs
       float ha=n2(w*vec2(7.,7.)+uT*.2);col+=vec3(1.,.55,.14)*exp(-max(ds,0.)*4.)*(1.-in_)*(.07+.30*ss(.52,.75,ha)*exp(-max(ds,0.)*3.));}}
   // the hunter
-  {vec2 q=w-uBody.xy;float l=length(q),a=atan(q.y,q.x);if(l<6.5){float R=reach(a),dR=(reach(a+.05)-reach(a-.05))*10.,d=(l-R)/sqrt(1.+dR*dR/(R*R+.1)*.8),in_=ss(px,-px,d),fr=.5+.5*dot(q/(l+1e-3),uBody.zw),u=l/max(R,.1);
+  {vec2 q=w-uBody.xy;float l=length(q),a=atan(q.y,q.x);if(l<6.5){vec2 u_=q/(l+1e-3);float R=reach(a)+.26*(n3(vec3(u_*1.9,uT*.22))-.5)+.11*(n3(vec3(u_*6.,uT*.4+5.))-.5)+.045*(n3(vec3(u_*17.,uT*.6))-.5),dR=(reach(a+.05)-reach(a-.05))*10.,d=(l-R)/sqrt(1.+dR*dR/(R*R+.1)*.8),in_=ss(px,-px,d),fr=.5+.5*dot(q/(l+1e-3),uBody.zw),u=l/max(R,.1);
     vec3 c=vec3(0);float gr=n2(q*4.2+vec2(uT*.5,-uT*.3)-uBody.zw*uT*.8)*.6+n2(q*10.-uBody.zw*uT*1.6)*.4,fold=n3(vec3(q/(l+1e-3)*2.6,d*2.4+uT*.9)),front=ss(.45,.95,fr);
     col=mix(col,col*.20+vec3(.0,.020,.034),in_);
     c+=vec3(.03,.50,.52)*(.08+.22*gr*gr)*(1.-.35*front);
     // it is full of small grains, each a dose of poison, and they stream
     {vec2 y=(q-uBody.zw*.12*sin(uT*.7+l*2.))*7.5,i=floor(y);float g=0.;for(int b=-1;b<=1;b++)for(int a_=-1;a_<=1;a_++){vec2 k=i+vec2(a_,b),o_=k+.5+.36*vec2(sin(h2(k)*40.+uT*(.5+h2(k+3.))),cos(h2(k+7.)*40.+uT*.6))-y;g+=ss(.62,.35,h2(k+11.))*exp(-dot(o_,o_)*(16.+30.*h2(k+5.)));}c+=mix(vec3(.16,.95,.80),vec3(.55,.75,1.),n2(q*3.))*g*.30*ss(-.05,-.35,d)*(1.-.75*front);}
     // at the front it throws itself forward in thin sheets
-    for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(.65*n3(vec3(q/(l+1e-3)*1.7+f*7.,uT*.7+f))+.35*n3(vec3(q/(l+1e-3)*4.+f*3.,uT*1.1))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.12,1.15,front)*(f<.5?1.:front);}
+    for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(.65*n3(vec3(q/(l+1e-3)*1.7+f*7.,uT*.7+f))+.35*n3(vec3(q/(l+1e-3)*4.+f*3.,uT*1.1))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.02,1.15,front)*(f<.5?1.:front);}
     c+=vec3(.34,.95,1.)*(exp(d*3.4)*(.13+.40*front)*(.55+.9*fold))+vec3(.70,1.,.96)*thr(d+.02,.034)*(.50+.75*front);
     // what it has swallowed lies in a bubble under the nucleus, and comes apart into grains
     if(eaten<2.){float k=1.-old,gn=n2(w*11.+4.)*.6+n2(w*23.)*.4,bit=ss(old*.62,old*.62+.22,gn);c*=1.-.35*ss(.20,.0,eaten);c+=k*(vec3(1.,.46,.10)*ss(.05,-.16,eaten)*bit*(.10+.55*gn)+vec3(.50,1.,.80)*thr(eaten-.15-.05*n2(w*3.+uT*.3),.022)*.34+vec3(1.,.50,.16)*exp(-max(eaten,0.)*5.)*.07);}

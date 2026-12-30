@@ -25,7 +25,8 @@ export default {
     w: 1536, h: 1536, steps: 2, feed: (p, s) => ({ feed: s.cut?.feed || new Float32Array(32), now: s.cut?.feed[4] > 0 }),
     frag: `${PRINT}
 void main(){vec2 p=(v*2.-1.)*${SPAN.toFixed(1)};vec4 s=texture(uSheet,v);
-  if(uNew>.5){float f=ridges(p),r=.5+.5*cos(6.28318*f);s=vec4(0.,0.,0.,smoothstep(.10,.80,r));}
+  if(uNew>.5){float f=ridges(p)+.16*(n3(vec3(p*4.3,3.))-.5)+.07*(n3(vec3(p*13.,5.))-.5),r=.5+.5*cos(6.28318*f)+.55*(n3(vec3(p*3.1,9.))-.5)+.34*(n3(vec3(p*11.,2.))-.5);   // no two stretches of a ridge are as wide, or as high
+    s=vec4(0.,0.,0.,smoothstep(.08,.82,r)*(.80+.34*n3(vec3(p*6.,7.))));s.a=min(s.a,1.);}
   vec4 g=uFeed[0],k=uFeed[1];                                                 // from here to there, how hard, how wide
   if(k.x>0.){vec2 a=g.xy,b=g.zw-g.xy,q=p-a;float h=clamp(dot(q,b)/(dot(b,b)+1e-7),0.,1.),n=n3(vec3(p*7.+3.,1.))-.5,m=n3(vec3(p*26.,2.))-.5;float d=length(q-b*h+vec2(n*.006,m*.002)),w=k.y*(1.+.45*n+.12*m);
     float in_=pow(clamp(1.-d/w,0.,1.),.75)*k.x;{float z=clamp(1.-d/(w*6.5),0.,1.);s.g=max(s.g,.45*z*z*(.75+.5*(n+.5))*k.x);}s.r=max(s.r,in_);}
@@ -72,7 +73,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   if(!on||max(abs(q.x),abs(q.y))>SPAN-.6){vec2 y=q;bool end_=dot(p,p)<60.&&q.y>-4.6;float sm=dot(p,p)<60.?q.y+4.6:-9.;for(int i=0;i<4;i++){vec3 w=p-EC[i];float a=dot(w,EA[i]),c=dot(w,EN[i]),b=dot(w,cross(EN[i],EA[i]));if(a>-9.&&b*b+c*c<16.&&a<5.)sm=a+5.5;if(a>-5.5&&b*b+c*c<16.&&a<5.){end_=true;y=vec2(2.3*atan(b,c)*(i>1?-1.:1.),a+.4*float(i&1));if((i&1)==0){y.x+=(i==0?.42:-.5)*min(y.y+.3,0.);y.y=(y.y-.25)*mix(.16,1.05,ss(-.7,.6,y.y))+.1;}}}   // the middle and little fingers have loops, the others whorls
 
     float f=end_?ridges(y):6.2*(m.z*.9+.35*sin(m.x*.35+1.)*m.x*.3)+3.4*n2(m.xz*vec2(.42,.30))+1.1*n2(m.xz*1.1),far_=px*t*6.4,a=ss(.10,.80,.5+.5*cos(6.28318*f))*ss(.32,.13,far_)+.88*ss(.13,.32,far_);sm+=.5*n2(m.xz*1.3)-.25;a=mix(mix(.34,.62,ss(12.,34.,t)),a,ss(.05,1.6,abs(sm))*mix(.10,1.,ss(-.2,.2,sm)));s.a=mix(a,s.a,on?ss(SPAN-.05,SPAN-.5,max(abs(q.x),abs(q.y))):0.);if(side_>.5)s.a=mix(s.a,.6,ss(19.,12.,t));}
-  if(on)s.a=mix(s.a,.88,ss(.13,.32,px*t*6.4));
+  if(on)s.a=mix(mix(s.a,.62,.42*ss(11.,24.,t)),.88,ss(.13,.32,px*t*6.4));
   vec3 v=-rd;float nv=max(dot(n,v),0.),rim=pow(1.-nv,3.);vec3 L=normalize(vec3(.35,.34,1.));float back=max(dot(n,L),0.);q=on?q:m.xz;
   float cr=s.a,edge=cr*(1.-cr)*4.,gr=.38+.24*n3(vec3(q*46.,1.))+.38*pow(n3(vec3(q*230.,4.)),2.),key=max(dot(n*TURN,normalize(vec3(-.55,.62,.42))),0.);gr=mix(gr,.40+.45*n2(m.xz*2.3)*n2(m.xz*7.)+.35*n2(m.xz*21.),far);
   // stained skin: the furrows are nearly black, the flanks catch the stain, the crests are thin and let the lamp through
