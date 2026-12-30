@@ -14,12 +14,11 @@ html.dull:has(.life){background:linear-gradient(#0a1230,#2a0a12 34%,#071a28 60%,
 .life #hunt[data-state=play] .table{opacity:0;visibility:hidden}
 /* a heading stops where whoever is speaking begins */
 .life .ask{--room:calc(100vw - var(--gut) - max(112px,9vw) - min(25rem,34vw) - 20px)}.life .ask h2{max-width:min(11.5em,var(--room))}.life .ask>p{max-width:min(30em,var(--room))}
-/* whoever lives here speaks from inside a membrane: two thin walls with a gap, as every cell has, and never quite still */
+/* whoever lives here speaks from inside a membrane: two rows of round heads, as every cell has (js/life/membrane.js) */
 .say{position:fixed;z-index:4;right:max(112px,9vw);bottom:clamp(70px,15vh,170px);width:fit-content;max-width:min(25em,34vw);padding:30px 40px 34px;display:grid;gap:8px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(0,14px,0);transition:opacity .7s,visibility .7s,transform 1s var(--out);}
-.say::before,.say::after{content:"";position:absolute;z-index:-1;border-radius:46px 58px 50px 62px/54px 46px 60px 48px;animation:breathe 9s ease-in-out infinite alternate}
-.say::before{inset:0;background:radial-gradient(120% 140% at 22% 0,color-mix(in srgb,var(--lit) 13%,transparent),transparent 58%),rgba(4,5,16,.62);-webkit-backdrop-filter:blur(13px) saturate(1.25);backdrop-filter:blur(13px) saturate(1.25);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lit) 48%,transparent),inset 0 0 26px color-mix(in srgb,var(--lit) 16%,transparent),0 0 44px rgba(3,4,12,.55)}
-.say::after{inset:5px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lit) 24%,transparent)}
-@keyframes breathe{to{border-radius:60px 46px 62px 50px/46px 60px 48px 56px}}.still .say::before,.still .say::after{animation:none}
+.say .inside,.say .wall{position:absolute;inset:0;z-index:-1}.say .wall{width:100%;height:100%;overflow:visible;fill:none;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--lit) 55%,transparent))}
+.say .inside{background:radial-gradient(120% 140% at 22% 0,color-mix(in srgb,var(--lit) 15%,transparent),transparent 60%),rgba(4,5,16,.60);-webkit-backdrop-filter:blur(13px) saturate(1.25);backdrop-filter:blur(13px) saturate(1.25)}
+.say .heads{stroke:var(--lit);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:0 6.3;stroke-opacity:.92}.say .in{stroke-width:2.8;stroke-opacity:.60}.say .tails{stroke:var(--lit);stroke-width:5.5;stroke-dasharray:.8 2.35;stroke-opacity:.26}
 .say.on{opacity:1;visibility:visible;transform:none}
 .say .name{font:600 clamp(18px,1.3vw,22px)/1.2 var(--read);color:var(--lit)}.say .said{font-size:clamp(20px,1.6vw,27px);line-height:1.36;text-wrap:pretty}
 .say[data-at=hunt]{right:auto;left:var(--gut);bottom:clamp(40px,9vh,100px)}#hunt[data-state=told] .table{padding-bottom:calc(clamp(40px,9vh,100px) + 230px)}

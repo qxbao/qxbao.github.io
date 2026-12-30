@@ -39,13 +39,18 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     for(int i=0;i<${RED};i++){vec4 r=uRed[i];vec2 q=w-r.xy;if(dot(q,q)>5.2)continue;float c=cos(r.w),s=sin(r.w);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float h=h1(float(i)*3.7),bl=.018+.34*h*h*h;float g1=h1(float(i)*5.3+2.),g2=h1(float(i)*8.9+4.),an=atan(q.y,q.x);q+=vec2(0.,.16*(g1-.5))*q.x*q.x;float wob=1.+.045*g2*sin(an*2.+uT*.5+h*30.)+.040*g1*sin(an*3.-uT*.7+h*50.)+(g2>.82?.030*sin(an*13.+h*9.):0.),l=length(q/vec2(1.92,1.92*r.z))/(wob*(.86+.20*h1(float(i)*9.1))),in_=ss(1.+bl,1.-bl,l),u=min(l,1.);
     // as thick as a red cell really is: a dimple in the middle, and what is behind it shows through there
     // the dimple is seldom in the middle: most are bent into cups
-    {vec2 y=q/vec2(1.92,1.92*r.z)-vec2(g1-.5,g2-.5)*.62*(1.-u*u);u=min(length(y),1.);}float th=sqrt(max(1.-min(l,1.)*min(l,1.),0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(1.,exp(-th*1.5),in_);
-    float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86));vec3 e=mix(vec3(.88,.055,.020),vec3(.62,.012,.075),g2)*th*gr*mix(.30,.62,g1)+vec3(1.,.20,.10)*th*th*gr*.24;e+=vec3(1.,.34,.20)*thr(l-.985,.016+bl*.5)*(.07+.50*side*side);
-    col+=e*in_*(1.-.55*h*h*h)+vec3(1.,.10,.06)*exp(-max(l-1.,0.)*7.)*.035*(1.-in_);}
+    {vec2 y=q/vec2(1.92,1.92*r.z)-vec2(g1-.5,g2-.5)*.62*(1.-u*u);u=min(length(y),1.);}float th=sqrt(max(1.-min(l,1.)*min(l,1.),0.))*(.22+2.*u*u-1.1*u*u*u*u)*(1.+.5*(1.-r.z)),gr=.78+.30*n2(q*5.+h*40.)+.25*(n2(q*19.)-.5);col*=mix(vec3(1.),exp(-th*vec3(.25,1.1,.9)),in_);
+    // a bag of skin with something red in it: nearly nothing in the middle, brighter where you look along the skin
+    float side=.5+.5*dot(q/(length(q)+.01),vec2(c*-.5+s*.86,s*.5+c*.86)),far=h*h*h,sand=n2(q*31.+h*70.);sand=.35+1.3*sand*sand;vec3 e=mix(vec3(1.,.060,.040),vec3(.80,.020,.150),g2)*(th*th*.34+th*.05)*gr*sand*mix(.6,1.15,g1);
+    e+=vec3(1.,.22,.13)*exp((l-1.)*mix(15.,5.,far))*(.10+.42*side*side)*(.6+.6*sand);e+=vec3(1.,.55,.42)*thr(l-.975,.010+bl*.4)*(.10+.75*side*side)*(1.-.8*far);e+=vec3(1.,.30,.22)*thr(l-.90-.03*sin(an*2.+h*9.),.012+bl*.4)*.20*(1.-side)*(1.-far);
+    col+=e*in_*(1.-.45*far)+vec3(1.,.10,.08)*exp(-max(l-1.,0.)*6.)*.045*(1.-in_);}
   // prey
-  for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.z<.01)continue;vec2 q=w-b.xy;float d=length(q);if(d>3.)continue;float r=.30*b.z,in_=ss(r+px,r-px,d);col*=1.-.55*in_;float se=thr(dot(q,vec2(cos(b.x*.9+float(i)),sin(b.x*.9+float(i)))),.022);vec3 g=mix(vec3(1.,.56,.12),vec3(.95,.30,.20),b.w);
-    // a wall, a dim inside, and the line where it is about to become two
-    col+=g*(in_*(.10+.22*n2(q*16.+float(i)*7.)+.42*se)+thr(d-r*.93,.026)*.95+exp(-max(d-r,0.)*3.)*.13)*(1.-.5*b.w)+vec3(1.,.86,.55)*thr(d-r*.93,.010)*.35;}
+  // one soft skin over the whole chain, pinched where each is about to become two, and a knot of thread in every one
+  float eaten=9.,old=0.,rot_=0.;{float ds=9.,kn=0.;for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.z<.01)continue;float h=h1(float(i)*3.1+1.);vec2 q=w-b.xy;if(dot(q,q)>9.)continue;q=rot(h*6.)*q;q.x*=.86+.24*h;float d=length(q)-.30*b.z*(.74+.46*h)*(1.+.05*sin(uT*1.3+h*40.));
+      if(b.w>0.){float k=max(.24-abs(eaten-d),0.)/.24;eaten=min(eaten,d)-k*k*.06;old=max(old,b.w);}else{float k=max(.13-abs(ds-d),0.)/.13;ds=min(ds,d)-k*k*.0325;kn+=exp(-dot(q,q)*46.);}}
+    if(ds<3.){float in_=ss(px*1.5,-px*1.5,ds),sand=n2(w*17.);sand=.3+1.4*sand*sand;col*=1.-.45*in_;col+=in_*(vec3(1.,.44,.07)*(.10+.42*exp(ds*13.))*sand+vec3(1.,.80,.40)*kn*(.30+.6*n2(w*13.+3.)))+vec3(1.,.80,.42)*thr(ds+.012,.017)*.75;
+      // hairs
+      float ha=n2(w*vec2(7.,7.)+uT*.2);col+=vec3(1.,.55,.14)*exp(-max(ds,0.)*4.)*(1.-in_)*(.07+.30*ss(.52,.75,ha)*exp(-max(ds,0.)*3.));}}
   // the hunter
   {vec2 q=w-uBody.xy;float l=length(q),a=atan(q.y,q.x);if(l<6.5){float R=reach(a),dR=(reach(a+.05)-reach(a-.05))*10.,d=(l-R)/sqrt(1.+dR*dR/(R*R+.1)*.8),in_=ss(px,-px,d),fr=.5+.5*dot(q/(l+1e-3),uBody.zw),u=l/max(R,.1);
     vec3 c=vec3(0);float gr=n2(q*4.2+vec2(uT*.5,-uT*.3)-uBody.zw*uT*.8)*.6+n2(q*10.-uBody.zw*uT*1.6)*.4,fold=n3(vec3(q/(l+1e-3)*2.6,d*2.4+uT*.9)),front=ss(.45,.95,fr);
@@ -54,12 +59,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     // at the front it throws itself forward in thin sheets
     for(int j=0;j<4;j++){float f=float(j);c+=vec3(.36,1.,.90)*thr(d+.20*f+.10*f*f+.24*(.65*n3(vec3(q/(l+1e-3)*1.7+f*7.,uT*.7+f))+.35*n3(vec3(q/(l+1e-3)*4.+f*3.,uT*1.1))-.5)*(1.+f),.028+.014*f)*(.75-.16*f)*mix(.12,1.15,front)*(f<.5?1.:front);}
     c+=vec3(.34,.95,1.)*(exp(d*3.4)*(.13+.40*front)*(.55+.9*fold))+vec3(.70,1.,.96)*thr(d+.02,.034)*(.50+.75*front);
+    // what it has swallowed lies in a bubble under the nucleus, and comes apart into grains
+    if(eaten<2.){float k=1.-old,gn=n2(w*11.+4.)*.6+n2(w*23.)*.4,bit=ss(old*.62,old*.62+.22,gn);c*=1.-.35*ss(.20,.0,eaten);c+=k*(vec3(1.,.46,.10)*ss(.05,-.16,eaten)*bit*(.10+.55*gn)+vec3(.50,1.,.80)*thr(eaten-.15-.05*n2(w*3.+uT*.3),.022)*.34+vec3(1.,.50,.16)*exp(-max(eaten,0.)*5.)*.07);}
     // a nucleus in lobes, so that it can be pulled through anything
     float m=0.;vec2 g=vec2(0);for(int j=0;j<4;j++){vec2 y=q-uLobe[j].xy;float e=exp(-dot(y,y)*uLobe[j].z);m+=e;g-=2.*uLobe[j].z*y*e;}for(int j=0;j<3;j++){vec2 A=uLobe[j].xy,B=uLobe[j+1].xy-A,y=q-A;y-=B*sat(dot(y,B)/(dot(B,B)+.01));m+=.40*exp(-dot(y,y)*22.);}
     float nd=(m-.42)/(length(g)+.35),ni=ss(-px*1.4,px*1.4,nd),cr=n2(q*7.+3.)*.6+n2(q*17.)*.4;c=mix(c,vec3(.36,.10,.95)*(.16+.70*cr*cr)+vec3(1.,.20,.80)*(exp(-max(nd,0.)*7.)*.42+.24*ss(.52,.75,cr)),ni*.94);c+=vec3(.86,.42,1.)*thr(nd,.035)*.62;
     col+=c*in_;col+=vec3(.10,.70,.80)*exp(-max(d,0.)*2.1)*(1.-in_)*(.07+.22*front);
-    // what it has swallowed glows through, for a while
-    for(int i=0;i<${BUG};i++){vec4 b=uBug[i];if(b.w<=0.||b.z<.01)continue;vec2 y=w-b.xy;float e=length(y),r=.30*b.z;col+=vec3(1.,.52,.14)*(ss(r+px,r-px,e)*.55+thr(e-r*1.75,.03)*.40+exp(-e*3.)*.10)*(1.-b.w)*in_;}
     col+=vec3(1.,.72,.34)*thr(l-R*(1.+uK.x*.0)-3.*(1.-uK.x),.10)*uK.x*.5;}}
   // the edge of the drop
   col*=1.-.90*ss(${ROOM - 3}.,${ROOM + 3}.,length(w));

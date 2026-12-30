@@ -44,6 +44,7 @@ At the end of the first page the visitor is asked whether they want to understan
 | `js/life/main.js`, `js/life/vi.js` | Scroll, the ruler at the edge, the scratch, whoever speaks; Vietnamese text |
 | `js/life/world.js`, `js/life/scenes/`, `js/life/grains.js`, `js/life/cuts.js` | Its worlds, its grains and its cuts, handed to the same renderer (`js/gl/engine.js`). A scene may keep a `sheet`, a small simulation on the graphics card: the skin that remembers a scratch, the smell that spreads through blood |
 | `js/life/chase.js` | The hunt: a soft body of 48 points that pours itself forward, dents, and closes round what it eats |
+| `js/life/membrane.js` | What holds the words of whoever speaks: a cell membrane in SVG |
 | `js/life/going.js`, `js/life/print.js` | The way there: the last light of the first page runs along the ridges of a fingertip |
 
 There are no films for this page yet: without a graphics card it has only its words. `?stats` puts `__life` in the console.

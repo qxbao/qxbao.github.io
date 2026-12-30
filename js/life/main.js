@@ -1,5 +1,6 @@
 // The second page: one way down. The scroll says how small we are, the ruler at the edge says it back, and whoever lives at that size gets a word in.
 import { glide } from '../glide.js';
+import { membrane } from './membrane.js';
 import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
 import hunt from './scenes/hunt.js';
@@ -58,11 +59,12 @@ const within = (s, y) => clamp((y - s.a) / Math.max(1, (s === scenes.at(-1) ? s.
 const sizeOf = (s, q) => { const k = s.size; let i = 1; while (i < k.length - 1 && q > k[i][0]) i++; const [a, x] = k[i - 1], [b, y] = k[i]; return x + (y - x) * clamp((q - a) / (b - a)); };
 
 /* ---------- whoever lives here ---------- */
-const says = $$('.say').map((el) => {
+const says = $$('.say').map((el, seed) => {
   const name = $('.name', el), said_ = $('.said', el), all = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span'); all.className = 'hear'; b.className = 'unsaid'; a.ariaHidden = b.ariaHidden = 'true'; said_.append(all, a, b); el.querySelector('.said').setAttribute('role', 'status');
+  const breathe = membrane(el, seed * 2.1); let age = 0;
   let line = null, n = 0, wait = 0; const paint = () => { const s = t(line[0]); a.textContent = s.slice(0, Math.floor(n)); b.textContent = s.slice(Math.floor(n)); };
   const v = { el, id: el.dataset.at, say(key, who) { if (line?.[0] === key) return; line = key ? [key, who] : null; el.classList.toggle('on', !!key); if (!key) return; name.textContent = t(`who.${who}`); all.textContent = t(key); n = isStill() ? 999 : 0; wait = .35; paint(); wake(); },
-    step(dt) { if (!line) return; const s = t(line[0]); if (n >= s.length || !dt) return; wait -= dt; if (wait > 0) return; n = Math.min(s.length, n + dt * 44); if (/[.?!,]/.test(s[Math.floor(n) - 1] || '')) wait = .16; paint(); },
+    step(dt) { if (!line) return; if (dt) breathe(age += dt); const s = t(line[0]); if (n >= s.length || !dt) return; wait -= dt; if (wait > 0) return; n = Math.min(s.length, n + dt * 44); if (/[.?!,]/.test(s[Math.floor(n) - 1] || '')) wait = .16; paint(); },
     retext() { if (!line) return; name.textContent = t(`who.${line[1]}`); all.textContent = t(line[0]); n = 999; paint(); } };
   return v;
 }), voice = Object.fromEntries(says.map((v) => [v.id, v]));
