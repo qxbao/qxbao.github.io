@@ -16,7 +16,8 @@ const BODY = {
   // the earth turns into pieces of coloured glass, one after another
   gems: `${CELLS}${SIG}{vec4 k=cells(p*4.6+7.);float h=h2(k.zw+5.),t=sat((x*1.7-h*.45-(p.y+S.y*.5)/S.y*.28)/.5),e=k.y-k.x;m=smoothstep(.45,.55,t);vec3 hu=hue(h*1.7)*vec3(1.2,1.,1.1);float on=sin(3.14159*t);vec2 q=p+(h-.5)*.10*on;vec3 c=mix(one(uA,q),one(uB,q),m);c=mix(c,hu*(.20+1.1*dot(c,vec3(.33))+.25*on),on*.85);return c*(1.-.7*on*smoothstep(.07,.02,e));}`,
   // down through the soil: it rises past us, in layers, stones and roots in it
-  dig: `${FALL}${SIG}{float j=h2(gl_FragCoord.xy+fract(uT)*31.),o=x*x*(3.-2.*x),y=p.y-o*4.4+2.2;vec3 A=rush(uA,p-vec2(0.,o*1.1),vec2(0.,-.35*be),j),B=rush(uB,p+vec2(0.,(1.-o)*1.1),vec2(0.,.35*be),j);
+  dig: `${FALL}${SIG}{float j=h2(gl_FragCoord.xy+fract(uT)*31.),o=x*x*(3.-2.*x),y=p.y-o*4.4+2.2;// each picture is pushed only as far as the soil has covered it: past its edge there is nothing to show but its own mirror
+    float ea=max(4.4*o-1.35+S.y*.5,0.)*.8,eb=max(3.05-4.4*o+S.y*.5,0.)*.8;vec3 A=rush(uA,p-vec2(0.,ea),vec2(0.,-.045*be*sat(ea*4.)),j),B=rush(uB,p+vec2(0.,eb),vec2(0.,.045*be*sat(eb*4.)),j);
     float w=.10*sin(p.x*2.3+1.)+.16*(n2(vec2(p.x*2.6,3.))-.5)+.05*(n2(vec2(p.x*13.,9.))-.5),up=y+w+1.05,lo=y+w-1.05,soil=smoothstep(-.02,.02,up)*smoothstep(.02,-.02,lo);vec3 c=lo<0.?(up<0.?B:vec3(0)):A;m=up<0.?1.:0.;
     vec2 q=vec2(p.x,y+w);float g=h2(floor(gl_FragCoord.xy*.6)),l=fract(q.y*3.1+.12*n2(vec2(p.x*5.,q.y*3.))),st=0.;{vec2 sg=vec2(q.x,q.y)*11.,si=floor(sg),sf=fract(sg)-.5;float sr=h2(si),ss_=h2(si+3.);sf-=.5*(vec2(ss_,h2(si+7.))-.5);sf=rot(sr*40.)*sf;float sd=length(sf*vec2(1.,1.5))*(1.+.5*n2(sg*2.3+sr*9.));st=step(.86,sr)*smoothstep(.20*ss_+.05,.10*ss_,sd)*(.25+.75*sat(.5+sf.y*3.));}
     vec3 s=mix(vec3(.050,.026,.012),vec3(.022,.018,.022),smoothstep(-.8,.9,-q.y))*(.35+1.1*n2(q*vec2(7.,19.)))*(.5+g)+vec3(.95,.52,.24)*exp(-min(l,1.-l)*30.)*.05+vec3(.42,.30,.20)*st*.42;

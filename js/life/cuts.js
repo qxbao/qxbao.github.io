@@ -20,7 +20,8 @@ const BODY = {
   // out, and then, after a while, something
   dark: `${FALL}vec3 cut(vec2 p,float r,float a,float x,float be,out float m){m=ss(.45,.55,x);return rush(uA,p,exp(-x*2.),.4*be)*ss(.48,.10,x)+rush(uB,p,1.,.1*be)*ss(.52,.95,x);}`,
   // up and out: what we were in shrinks into the middle of what is round it
-  lift: `${FALL}vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float z=exp(x*1.9);vec2 q=p*z;vec3 c=rush(uA,p,exp(x*.9),.30*be),b=rush(uB,p,exp((x-1.)*.75),.24*be);float w=.16*(n2(p*3.+x)-.5)+.06*(n2(p*11.)-.5),R=1.25*(1.-ss(0.,1.,x))-.08;m=ss(-.10,.16,r+w-R);vec3 o=mix(c,b,m);return o+mix(uL,vec3(.8,.9,1.),.5)*exp(-pow((r+w-R)*9.,2.))*.22*be*n2(p*24.+x*3.);}`,
+  lift: `${FALL}vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float z=exp(x*.8);vec2 bx=abs(p*z)/S;vec3 c=rush(uA,p,z,.30*be),b=rush(uB,p,exp((x-1.)*.75),.24*be);float w=.42*(fbm2(p*1.7+x*.6)-.47)+.16*(fbm2(rot(.6)*p*5.3-x)-.47),R=1.25*(1.-ss(0.,1.,x))-.08,e=max(r+w-R,(length(bx)-.44+w*.45*sat(x*8.))*1.3);m=max(ss(-.10,.16,r+w-R),ss(-.10,.07,e)*ss(.0,.16,x)); // where the old picture ends the new one has already begun, or its edge would be seen folded back
+    vec3 o=mix(c,b,m);return o+mix(uL,vec3(.8,.9,1.),.5)*exp(-pow(e*9.,2.))*.22*be*fbm2(rot(1.1)*p*9.+x*3.);}`,
   // straight in
   dive: `${FALL}vec3 cut(vec2 p,float r,float a,float x,float be,out float m){float z=exp(-x*2.6);vec3 c=rush(uA,p,z,.45*be);float o=x*x*(3.-2.*x),n=n2(vec2(cos(a),sin(a))*2.2+uT*.2)-.5,R=-.12+o*(M+.55)*1.12+n*.22*be,e=r-R;m=ss(.05*be+.004,-.05*be-.004,e);
     vec3 b=rush(uB,p,exp((1.-x)*.9),.35*be);float g=exp(-abs(e)*13.),k=ss(.02,.42,o);b+=vec3(.10,.42,.60)*exp(-r*r*14.)*be*.75;m*=k;c=mix(c,b,m);c+=vec3(.20,.85,1.)*g*be*.40*k;return c;}`,
