@@ -7,7 +7,7 @@ export default {
     const turn = S(.14, .34, p), orb = S(.34, .68, p), out = S(.86, 1, p), f = orb * 2.45 + s.mx * .1;
     const at = [Math.sin(f) * 4.5 + (1 - orb) * .9 * turn, .55 + orb * .55 + s.my * .2, Math.cos(f) * 5.2 - (1 - turn) * 4.1];
     const yaw = (1 - turn) * Math.PI, to = [0 - at[0], .55 - at[1], 0 - at[2]], c = Math.cos(yaw), n = Math.sin(yaw);
-    const mix = (a, b) => a + (b - a) * out, side = s.tall ? 0 : 1.15 * turn;
+    const mix = (a, b) => a + (b - a) * out, side = s.tall ? 0 : turn * (-1.0 + 2.15 * S(.54, .68, p));
     const ro = [mix(at[0], .3), mix(at[1], .7), mix(at[2], -16)];
     const ta = [mix(at[0] + to[0] * c + to[2] * n - side * Math.cos(f), .3), mix(.5, 1.2), mix(at[2] - to[0] * n + to[2] * c + side * Math.sin(f), -26)];
     return { ro, ta, f: s.tall ? .62 : .86, roll: 0 };

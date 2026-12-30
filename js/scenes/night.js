@@ -4,6 +4,8 @@ import { put, beat, ease as SS } from './relics.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, NONE = new Float32Array(32);
 // how grown the tree of the last question is, and how much of it has turned to stone, from a day to for ever (0 to 4)
 export const WHY_AGE = (v) => (v < 1 ? .16 + .36 * v : Math.min(1, .52 + .48 * (v - 1))), WHY_STONE = (v) => (v < 2 ? 0 : S(0, 1, (v - 2) / 2));
+// a picture that holds distances to the edge of a stroke
+export const sheet = (name, round) => async (gl) => { const i = new Image(); i.src = `img/b/${name}.webp`; await i.decode(); const t = gl.createTexture(), e = gl.CLAMP_TO_EDGE; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, i); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, round ? gl.REPEAT : e], [gl.TEXTURE_WRAP_T, e]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return { uZi: t }; };
 export const act = (id, rest, look, pose, frag, more = {}) => ({
   id, quiet: true, cam: () => ({ ro: [0, 0, 0], ta: [0, 0, 8], f: 1, roll: 0 }),
   knobs: (p, s) => (s.game?.[id] || rest).k, more: (s) => { const g = s.game?.[id] || rest; return { uWho: g.who, uHand: g.hand || [0, 0], 'uMore[0]': g.more || NONE }; },
@@ -18,6 +20,7 @@ ${frag}`, ...more,
 const shadow = act('shadow', { k: [.1, 0, 0, 0], who: [.12, .10, 0, 0], hand: [.40, -.06] }, (k, w) => ({ echo: .24 + (w[2] === 2 ? -.12 : .3) * k[2], trip: .25 + .4 * k[0] + (w[2] === 2 ? -.1 : .4) * k[2] }),
   (q, t, tall) => { const a = t * .35, L = tall ? [.05 * Math.sin(a), .16] : [.16 + .05 * Math.sin(a), .10], n = q < .2 ? 0 : 1 + Math.min(3, Math.floor((q - .2) / .2)), e = n ? S(0, .12, (q - .2) % .2) : 0;
     return { k: [n === 2 ? .2 + e * .8 : .12 + q * .3, n === 3 ? 1 : 0, e, 0], who: [...L, n, 0], hand: n === 1 ? L : [L[0] + .22 * Math.cos(a * .7), L[1] - .14 + .08 * Math.sin(a)] }; }, `
+float lb(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 q=p-a,d=b-a;float h=sat(dot(q,d)/dot(d,d));return length(q-d*h)-mix(ra,rb,h);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 L=uWho.xy,H=uHand;float e=uK.z,n=uWho.z,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);
   vec2 d=uv-L;float r=length(d)+1e-4;vec2 dn=d/r;float fall=exp(-r*(2.3-.7*uK.y));
   // the ground, cut into lines that only the lamp fills
@@ -25,17 +28,25 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 L=uWho.xy,H=uHand;float e=uK.z,n=uWho.z
   vec3 warm=vec3(1.,.70,.34);vec3 c=mix(hue(.66+h*.55+r*.12),warm,ss(.1,.75,fall))*(thr(li,.055+.05*fall)*(.05+1.15*fall)+thr(fi,.10)*fall*fall*.55);
   float ra=n2(dn*7.+uT*.10)*n2(dn*17.-uT*.07+5.);c+=warm*ra*ra*exp(-r*1.5)*(1.1+uK.y*1.6);
   // what it casts: thin at the feet, wide where it ends, and frayed there
-  vec2 u=normalize(H-L+vec2(1e-3,2e-3)),q=uv-H;float al=dot(q,u),ac=dot(q,vec2(-u.y,u.x)),len=.40+.75*uK.x,s=al/len;
-  ac+=.05*sin(s*5.-uT*1.1)*s+.030*(n2(vec2(s*6.-uT*.5,3.))-.5)*2.*s;
-  float w=(.018+.17*pow(max(s,0.),1.25)*(1.+1.3*uK.x))*ss(-.03,.10,s);float fr=n2(vec2(ac*26.,s*3.-uT*.45))*.75+n2(vec2(ac*60.,s*7.-uT*.8))*.35;
-  float sd=max(abs(ac)-w*(1.+.30*sin(s*13.-uT*1.3)*s),(s-1.05-fr*.75+.35)*len*.55);sd=max(sd,-al-.012);sd=min(sd,length(q)-.020);
-  float in_=ss(.006,-.006,sd)*(1.-e1)*(1.-e4);
+  vec2 u=normalize(H-L+vec2(1e-3,2e-3)),q=uv-H;float al=dot(q,u),ac=dot(q,vec2(-u.y,u.x)),len=.34+.40*uK.x,s=al/len;
+  ac+=.012*sin(s*5.-uT*1.1)*s*len;
+  // it has your shape: two legs that walk when you do, arms that swing against them, a head. The farther from the feet the wider the light has pulled it
+  float fr=n2(vec2(ac*26.,s*3.-uT*.45))*.75+n2(vec2(ac*60.,s*7.-uT*.8))*.35,wk=sin(uT*2.1),wb=.5+.5*sin(uT*4.2);vec2 z=vec2(ac/(len*(1.02+.42*max(s,0.))),s);
+  float sd=min(lb(z,vec2(.070+.060*wk,.0),vec2(.045,.46),.026,.052),lb(z,vec2(-.070+.060*wk,.0),vec2(-.045,.46),.026,.052));
+  sd=smin(sd,lb(z,vec2(0.,.48),vec2(0.,.72),.082,.092),.05);sd=smin(sd,lb(z,vec2(-.105,.755),vec2(.105,.755),.036,.036),.05);
+  sd=min(sd,min(lb(z,vec2(.128,.75),vec2(.185-.03*wk,.56),.032,.026),lb(z,vec2(.185-.03*wk,.56),vec2(.150-.09*wk,.385),.026,.022)));
+  sd=min(sd,min(lb(z,vec2(-.128,.75),vec2(-.185-.03*wk,.56),.032,.026),lb(z,vec2(-.185-.03*wk,.56),vec2(-.150-.09*wk,.385),.026,.022)));
+  sd=smin(sd,lb(z,vec2(0.,.78),vec2(0.,.84),.034,.032),.03);{vec2 h=(z-vec2(.006*wk,.915))/vec2(.066,.083);sd=smin(sd,(length(h)-1.)*.07,.014);}
+  sd=(sd+(fr-.5)*.022*ss(.2,1.,s))*len;
+  float pe=.004+.020*ss(.1,1.,s)*len,in_=ss(pe,-pe,sd)*(1.-e1)*(1.-e4);
   vec3 dk=hue(.95+s*.25+uT*.03)*thr(abs(fract(ac*34.+n2(vec2(s*9.-uT*.7,ac*8.))*2.5)-.5),.05)*.10*ss(1.2,.1,s);
-  c=mix(c,dk,in_);
+  // the lamp lights the floor, and the floor is what the dark is cut out of
+  c+=mix(warm,vec3(1.,.42,.20),ss(.1,.8,r))*(.10+.13*n2(g*9.)*ss(.2,.7,h))*exp(-r*1.5)*(1.+.8*uK.y)*(1.-e1)*(1.-e4)*(1.-.9*e2);
+  c=mix(c,dk*.6,in_);
   float out_=(1.-in_)*(1.-e1)*(1.-e4);vec3 rim=hue(.12+s*.2-uT*.04);
-  for(int i=0;i<4;i++){float k=float(i);c+=mix(rim,vec3(.75,.80,1.),.35)*thr(sd-.004-k*.020-.006*sin(s*20.+k*2.-uT),.0016+.0006*k)*(.75-.17*k)*ss(-.1,.15,s)*(1.-e1)*(1.-e4)*(.35+out_);}
+  for(int i=0;i<2;i++){float k=float(i);c+=mix(rim,vec3(1.,.80,.52),.6)*thr(sd-.004-k*.013,.0014+.0012*k)*(.26-.12*k)*ss(-.1,.15,s)*(1.-e1)*(1.-e4)*(.35+out_);}
   // it looks at you
-  {float bl=ss(.0,.03,abs(fract(uT*.11)-.5)),sp=.028+.05*uK.x;vec2 E=vec2(s-.72,abs(ac)-sp*1.0);E.x*=len;E.x-=E.y*.35;float ey=exp(-pow(E.y/(sp*.42),2.)-pow(E.x/(.0055+.004*uK.x),2.));c+=vec3(1.,.86,.62)*ey*1.9*in_*bl*(1.-e3);}
+  {float bl=ss(.0,.03,abs(fract(uT*.11)-.5)),sp=.020*len;vec2 E=vec2((s-.925)*len,abs(ac)-sp*1.35);E.x-=E.y*.35;float ey=exp(-pow(E.y/(sp*.42),2.)-pow(E.x/(.0036*len+.0006),2.));c+=vec3(1.,.86,.62)*ey*.75*in_*bl*(1.-e3);}
   // where it has walked
   for(int i=0;i<8;i++){vec2 f=uv-uMore[i].xy;float a=uMore[i].z,R=length(f*vec2(1.,1.7));if(a>0.)c+=vec3(.42,.40,1.)*thr(R-.012-.05*(1.-a),.0022)*a*.5*(1.-e);}
   // the lamp
@@ -59,7 +70,7 @@ const snake = act('snake', { k: [.2, .12, .15, 0], who: [0, 0, 0, 0] }, (k, w) =
 vec2 body(float s){float k=s*s;return vec2(.05*sin(s*7.+uT*.35)*(1.-s)*1.2+.34*sin(s*3.4+.25*sin(uT*.23))*k*.55,.035-.05*s-.62*k*s-.10*k);}
 float girth(float s){return .006+.165*pow(s,1.7)*(1.+.25*uK.z);}
 vec3 scales(vec2 q,float lit,float hu){q.x*=1.;vec2 a=q;float o=mod(floor(a.y),2.)*.5;vec2 f=vec2(fract(a.x+o)-.5,fract(a.y)-.5);vec2 id=vec2(floor(a.x+o),floor(a.y));float d=abs(length(vec2(f.x*1.15,f.y*.8+.22))-.52),h=h2(id);
-  return mix(hue(hu+h*.12),vec3(1.,.86,.62),lit*.55)*(thr(d,.055)*(.55+.6*h)+.10*thr(abs(fract(f.y*5.+f.x)-.5),.12))*(.18+lit);}
+  float in2=ss(.02,-.02,length(vec2(f.x*1.15,f.y*.8+.22))-.52),sh=sat(.55-f.y*.9)*(.7+.6*h);vec3 bo=mix(vec3(.02,.10,.12),mix(vec3(.08,.42,.40),vec3(.85,.72,.36),lit*.6),sh)*(.12+1.05*lit)*(.45+.55*in2);bo+=vec3(.85,1.,.95)*pow(sat(1.-length(f-vec2(-.12,-.02))*2.6),4.)*lit*.8;return bo+.62*mix(hue(hu+h*.12),vec3(1.,.86,.62),lit*.55)*(thr(d,.055)*(.55+.6*h)+.10*thr(abs(fract(f.y*5.+f.x)-.5),.12))*(.18+lit);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.34):vec2(.30,.05);float n=uWho.x,e=uWho.y,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);
   vec2 p=uv-C+uM*.012;float jaw=uK.y*(1.-e1)-.55*e1;vec2 R=UP?vec2(.47,.36):vec2(.60,.40);R.y*=1.-.86*max(jaw,0.)+.35*max(-jaw,0.);R*=1.+.012*sin(uT*1.1);
   float x=p.x/R.x,ed=R.y*sqrt(max(1.-x*x,0.)),t_=ed-abs(p.y),rr=length(p/R);vec3 c=vec3(0);
@@ -73,7 +84,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.34):vec2(.30,.05);float n
   float gm=ss(.012,-.004,t_);bool low=p.y<0.;
   // teeth: each one a cut stone with the light of the moon behind it
   float cw=UP?.080:.088,ix=floor(p.x/cw+.5),fx=p.x/cw-ix,cen=abs(ix);float tl=(.120+.085*h1(ix*3.7+(low?5.:1.))+.050*step(1.5,cen)*step(cen,2.5)-.006*cen)*(low?.80:1.)*ss(1.,.70,abs(ix*cw)/R.x);float bend=.10*(h1(ix*5.1)-.5);tl=max(tl,1e-3);fx-=bend*clamp(t_/tl,-1.,2.)*2.;float tx=t_/tl;float td=(.47*sqrt(max(1.-tx,0.))*(1.-.25*tx)-abs(fx))*cw;float tm=ss(-.001,.0025,td)*step(-.02,t_);
-  float ts=abs(fract(fx*11.+n2(p*16.)*1.1)-.5);vec3 tc=mix(hue(.68),vec3(1.,.86,.68),ss(.05,.9,1.-tx))*(thr(ts,.10)*.34+thr(abs(fract(t_*60.+fx*fx*4.)-.5),.10)*.16)+vec3(1.,.93,.82)*thr(td,.0020)*.95+vec3(.4,.55,1.)*thr(td-.008,.0022)*.35;tc*=.55+.6*ss(.6,.0,abs(x));tc=mix(tc,tc*vec3(1.,.45,.35),uK.w*.6);
+  float ts=abs(fract(fx*11.+n2(p*16.)*1.1)-.5);vec3 tc;{float rx=clamp(fx/max(.47*sqrt(max(1.-tx,0.)),.02),-1.,1.),rz=sqrt(1.-rx*rx),dl=sat(.18+.62*rz-.50*rx),en=.86+.14*n2(vec2(fx*9.,t_*30.));tc=mix(vec3(.30,.36,.62),vec3(1.,.90,.74),dl*dl)*(.10+.62*dl)*en;tc=mix(tc,vec3(.80,.40,.22)*(.2+.6*dl),ss(.34,.0,tx)*.75);tc+=vec3(.55,.75,1.)*ss(.55,1.,tx)*.30+vec3(1.,.97,.9)*pow(sat(1.-length(vec2(rx+.34,(tx-.42)*1.5))*2.1),3.)*.9+vec3(1.,.8,.6)*thr(ts,.06)*.05;}tc+=vec3(0.)+vec3(1.,.93,.82)*thr(td,.0020)*.35;tc*=.55+.6*ss(.6,.0,abs(x));tc=mix(tc,tc*vec3(1.,.45,.35),uK.w*.6);
   if(low){c=mix(c,tc,tm);c=mix(c,gum,gm);}
   // the snake
   {float best=9.,sb=0.;for(int i=0;i<34;i++){float s=float(i)/33.;vec2 b=body(s);float dd=length(p-b)/girth(s);if(dd<best){best=dd;sb=s;}}
@@ -138,10 +149,9 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.40):vec2(.335,.02),R=UP?v
 /* ---- 1889. An arcade in Turin at night, a candle at the end of it, and handwriting for weather. uK: how far reason has gone, the candle, how far the end has gone, lines held. uWho.x: how it was signed ---- */
 const letters = act('letters', { k: [.10, 1, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ echo: .20 + .4 * k[0], trip: .20 + .75 * k[0] }),
   (q) => ({ k: [.08 + S(0, .75, q) * .85, 1 - S(.05, .75, q) * .92, S(.80, .95, q), 0], who: [1, 0, 0, 0] }), `
-// letters as a hand makes them: leaning loops, tall and short, on one running line, with a gap where a word ends
-float hand(vec2 q,float t){float row=floor(q.y),h=h1(row*7.3+3.),y=fract(q.y)-.36;y+=.05*sin(q.x*.9+h*9.);float x=q.x*1.9+h*40.+t*(.25+.3*h)-y*.9,d=9.;float word=ss(.24,.32,n2(vec2(x*.21,row*3.+1.)));
-  for(int i=-1;i<2;i++){float id=floor(x)+float(i),k=h2(vec2(id,row)),tall=k>.72?.40:k>.62?-.34:.15;vec2 a=vec2(.34+.10*fract(k*7.),abs(tall)*.62+.03),c=vec2(id+.5,tall*.55);vec2 e=vec2(x-c.x,y-c.y)/a;d=min(d,abs(length(e)-1.)*min(a.x*.5,a.y));}
-  d=min(d,abs(y+.045+.05*sin(x*6.283))*.9);return mix(9.,d,word);}
+uniform sampler2D uZi;
+// eight lines out of the notes he posted that week (img/b/hand1889.webp), each running into its own beginning
+float hand(vec2 q,float t){float row=floor(q.y),h=h1(row*7.3+3.),y=clamp(fract(q.y)+.03*sin(q.x*.9+h*9.),.01,.99);return (128./255.-texture(uZi,vec2(q.x/32.+h*7.+t*(.004+.005*h),(mod(row*3.+1.,8.)+1.-y)/8.)).r)*.362;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,.02);float m=uK.x,e=uK.z;vec2 q=uv-V+uM*.015;float r0=length(q);
   q=rot(m*m*1.5*exp(-r0*1.6)*sin(uT*.13+1.))*q;q+=m*.26*(vec2(n2(q*2.6+uT*.09),n2(q*2.6-uT*.07+7.))-.5)*ss(.02,.4,r0);q.y+=m*m*.10*sin(q.x*16.+uT*.5)*n2(vec2(q.x*9.,1.))*ss(.05,.4,r0);
   float W=.36,h0=.30,z,r=length(q)+1e-4;vec3 c=vec3(0);vec3 amb=vec3(1.,.66,.30),blu=vec3(.30,.55,1.);float cz=.35+.65*uK.y;
@@ -160,12 +170,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,.02);float m
   // what is too near to be a wall is only dark, with writing on it
   if(!floor_)c*=ss(.62,1.35,z);
   // handwriting: over the roofs at first, later over everything
-  {float mk=mix(max(m*.85,ss(1.3,.7,z)*.42),1.,floor_?0.:ss(.80,1.35,hg));vec2 s=vec2(uv.x,uv.y);s+=m*.10*(vec2(n2(s*3.+uT*.1),n2(s*3.+4.-uT*.1))-.5);s.y+=uT*.012*(1.+3.*m);for(int i=0;i<2;i++){float k=float(i),sc=14.-5.*k;float d=hand(s*vec2(sc*.9,sc)+k*31.,uT*.35);vec3 ink=mix(vec3(.72,.82,1.),hue(.1+k*.3+s.y*.3+uT*.02),.25+.6*m);c+=ink*thr(d,.026)*(.62-.20*k)*mk*(.4+.6*n2(s*4.+uT*.1));}}
+  {float mk=mix(max(m*.85,ss(1.3,.7,z)*.42),1.,floor_?0.:ss(.80,1.35,hg));if(!UP)mk*=mix(.30,1.,ss(-.30,.0,uv.x));vec2 s=vec2(uv.x,uv.y);s+=m*.10*(vec2(n2(s*3.+uT*.1),n2(s*3.+4.-uT*.1))-.5);s.y+=uT*.012*(1.+3.*m);for(int i=0;i<2;i++){float k=float(i),sc=11.-4.5*k;float d=hand(s*vec2(sc*.9,sc)+k*31.,uT*.35);vec3 ink=mix(vec3(.72,.82,1.),hue(.1+k*.3+s.y*.3+uT*.02),.25+.6*m);c+=ink*(ss(.012,-.012,d)*1.15+.16*exp(-max(d,0.)*16.))*(.62-.20*k)*mk*(.4+.6*n2(s*4.+uT*.1));}}
   // the candle
   {vec2 f=q-vec2(.004*sin(uT*3.)*(1.-m),.012);float fl=uK.y*(.94+.06*sin(uT*9.)*sin(uT*4.3));float w=.013*fl*ss(-.030,.0,f.y)*ss(.075*fl,.0,f.y);c+=vec3(1.,.90,.66)*ss(w,w*.3,abs(f.x))*step(1e-4,w)*1.8;c+=amb*(.0042*fl/(dot(f,f)+.0030))+amb*thr(length(f)-.085-.01*sin(uT),.0014)*fl*.6+amb*thr(length(f)-.13,.0010)*fl*.35;}
   // and at the end only what was written
-  if(e>0.){vec2 s=q*rot(uT*.02);float a=atan(s.y,s.x)/6.28318,l=log(r+.01);float d=hand(vec2(a*52.+l*3.,l*6.-uT*.16),uT*.5);vec3 k=mix(vec3(1.,.90,.74),hue(l*.3+uT*.03),.45);c=mix(c,c*.14+k*thr(d,.030)*(.25+.8*exp(-r*1.3)),e);c+=e*amb*.0045/(r*r+.006);}
-  return vec4(c,60.);}`);
+  if(e>0.){vec2 s=q*rot(uT*.02);float a=atan(s.y,s.x)/6.28318,l=log(r+.01);float d=hand(vec2(-a*32.+l*2.,l*6.-uT*.16),uT*.5);vec3 k=mix(vec3(1.,.90,.74),hue(l*.3+uT*.03),.45);c=mix(c,c*.14+k*(ss(.012,-.012,d)+.15*exp(-max(d,0.)*16.))*(.25+.8*exp(-r*1.3)),e);c+=e*amb*.0045/(r*r+.006);}
+  return vec4(c,60.);}`, { load: sheet('hand1889', true) });
 
 /* ---- midnight, any year. A well made of everything this walk has shown, and someone at the bottom. uK: how far down, how tightly it is wound, a yes being said, the end. uWho.x: how near he is ---- */
 const demon = act('demon', { k: [0, .15, 0, 0], who: [.1, 0, 0, 0] }, (k) => ({ echo: .24 + .3 * k[2] + .3 * k[3], trip: .24 + .5 * Math.min(1, k[1]) + .3 * k[3] }),

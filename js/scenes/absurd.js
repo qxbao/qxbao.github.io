@@ -1,6 +1,7 @@
 // 1883, off the rope: six arguments that nobody can stand inside for long, each of them a place.
 // uK: how far the first answer has taken hold, how far the second, seconds since, and which way the subject leans on a wide screen.
 import { put } from './relics.js';
+import { sheet } from './night.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const place = (id, side, look, frag, more = {}) => ({
   id, side, quiet: true,
@@ -64,11 +65,11 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){bool up=uRes.y>uRes.x;vec2 p=uv-MID*(up?1.:1
   return vec4(c,60.);}
 `, { cast: (p, s) => { const k = s.picks?.donkey || [0, 0, 0], g = k[1] - k[0], t = s.t, h = g ? g * 1.0 : Math.sin(t * .55) * .55, e = Math.max(k[0], k[1]); return [{ id: 'donkey', x: s.tall ? .5 : .67, y: s.tall ? .70 : .52, h: s.tall ? .42 : .74, here: 1, say: e > .6 ? Math.max(0, Math.sin(t * 6)) * .8 : 0, blink: Math.max(0, Math.sin(t * .9)) ** 40, turn: [h, Math.abs(h) * .08], gain: .95, seed: 4 }]; } });
 
-/* ---- a room whose far wall opens on the same room ---- */
+/* ---- a room whose far wall opens on the same room. The walls are covered with real Chinese (img/b/hanzi.webp): eight questions and answers, which whoever is inside can copy and cannot read ---- */
 const room = place('room', -1, { trip: .2, echo: .15 }, `
-float sg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*sat(dot(q,d)/(dot(d,d)+1e-5)));}
-// a letter of no language: a few strokes hung on a grid of nine
-float sign_(vec2 q,float s){float d=9.;for(int i=0;i<5;i++){float k=float(i);vec2 a=floor(vec2(h1(s+k*3.1),h1(s+k*7.7+2.))*2.99),b=a+(h1(s+k*5.3)<.45?vec2(1.+floor(h1(s+k)*1.9),0.):h1(s+k*2.9)<.7?vec2(0.,1.+floor(h1(s+k*4.)*1.9)):vec2(1.,-1.));b=clamp(b,0.,2.);d=min(d,sg(q,.22+a*.28,.22+b*.28));}return d;}
+uniform sampler2D uZi;
+// how far from the nearest stroke, in widths of a character; q: 0 to 1 inside it, from its lower left corner
+float zi(vec2 q,float col,float line){vec2 e=clamp(q,.02,.98);return (128./255.-texture(uZi,(vec2(mod(col,8.),mod(line,8.))+vec2(e.x,1.-e.y))/8.).r)*.398;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 p=uv-MID;p=rot(.05*sin(uT*.13)+.25*uK.x*sin(uT*.3))*p;const float L=2.3,sc=.40;float zs=L/(1.-sc),f=fract(uT*.055+GO*1.7),d=(zs-.15)*pow(sc,f);
   vec3 o_=vec3(uM*.12,zs-d),dr=normalize(vec3(p*1.15-uM*.03,1.)),c=vec3(0);float dim=1.,lvl=0.,z0=0.,wide=1.45;
   if(o_.z>L){o_=(o_-vec3(0.,0.,L))/sc;lvl=1.;}
@@ -76,17 +77,21 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 p=uv-MID;p=rot(.05*sin(uT*.13)+.25*uK.x
   for(int k=0;k<6;k++){vec3 B=vec3(wide,1.,L);vec3 t3=vec3((dr.x>0.?B.x-o_.x:-B.x-o_.x)/dr.x,(dr.y>0.?B.y-o_.y:-B.y-o_.y)/dr.y,(B.z-o_.z)/dr.z);float t=min(t3.x,min(t3.y,t3.z));vec3 h=o_+dr*t;z0+=t*pow(sc,lvl);
     bool back=t==t3.z,side=t==t3.x;if(back&&max(abs(h.x)/wide,abs(h.y))<sc){// through the opening
       o_=vec3(h.xy/sc,0.);dim*=.93;lvl+=1.;continue;}
-    float n=lvl+cyc,D=length(h-vec3(0.,0.,L));vec2 w=back?h.xy*vec2(1.,1.)+7.:side?vec2(h.z,h.y)+vec2(0.,h.x*3.):vec2(h.z,h.x)+vec2(0.,h.y*5.);
+    float n=lvl+cyc,D=length(h-vec3(0.,0.,L));vec2 w=back?h.xy*vec2(1.,1.)+7.:side?vec2(-sign(h.x)*h.z,h.y)+vec2(0.,h.x*3.):vec2(h.z,h.x*sign(h.y))+vec2(0.,h.y*5.);
     float row=side||back?floor(w.y*5.5):floor(w.y*5.5);vec2 g=vec2(w.x*5.5+uT*(.25+.6*h1(row+n))*(h1(row*3.)<.5?-1.:1.)*(back?.4:1.),w.y*5.5);vec2 id=vec2(floor(g.x),row),e=fract(g);
-    float ch=h2(id+n*13.),fl=floor(uT*(.35+ch)+ch*9.);float s=h2(id+vec2(n*3.,fl))*90.+1.;float dd=sign_(e,s),wv=pow(.5+.5*sin(D*2.6-uT*2.4+lvl*2.),5.);
+    float ch=h2(id+n*13.),fl=floor(uT*(.35+ch)+ch*9.);float dd=zi((e-.5)*1.06+.5,id.x,row*3.+n),wv=pow(.5+.5*sin(D*2.6-uT*2.4+lvl*2.),5.);
     vec3 q=side?(h.x<0.?vec3(1.,.55,.20):vec3(.25,.72,1.)):back?vec3(.95,.85,.70):vec3(.42,.36,.85);q=mix(q,hue(D*.16-uT*.09+lvl*.17)*1.5,uK.x*.95);q=mix(q,vec3(.34,.40,.50),uK.y*.9);
-    float on=(.12+.88*step(.35,h2(id+n)))*(.30+1.0*wv*(1.-.8*uK.y)+.9*step(.965,h2(id+fl+uT*.0))*(1.-uK.y));
-    c+=q*(thr(dd,.018+.012*t)*on*1.15+.05*ss(.25,.0,dd)*on)*ss(.05,.7,t)*dim*exp(-t*.16)*(side||back?1.:.5);
+    float on=(.35+.65*ss(.30,.60,n2(vec2(id.x*.16,row*1.7+n))))*(.30+1.0*wv*(1.-.8*uK.y)+.9*step(.965,h2(id+fl+uT*.0))*(1.-uK.y));
+    c+=q*(ss(.012+.008*t,-.012-.004*t,dd)*on*1.25+.07*ss(.20,.0,dd)*on)*ss(.05,.7,t)*dim*exp(-t*.16)*(side||back?1.:.5);
     // the edges of the room, and the frame of the opening
     vec3 a=abs(h)/B;float ed=side?min(1.-a.y,abs(h.z)/L):back?min(1.-a.x,1.-a.y):min(1.-a.x,abs(h.z)/L);c+=q*thr(ed,.006+.003*t)*.30*dim;if(back)c+=mix(vec3(1.,.8,.5),q,.4)*thr(max(abs(h.x)/wide,abs(h.y))-sc,.007+.003*t)*1.5*dim*ss(.05,.8,t);break;}
-  float r=length(p-uM*.02);c+=(uSun*uK.x*(.014/(r*r+.004))*(.8+.2*sin(uT*3.))+vec3(1.,.8,.55)*.0022/(r*r+.003)*(1.-uK.y));c*=1.-uK.y*.95*ss(.20,.02,r);
+  // slips of paper: a question goes in, an answer comes out
+  float zc=zs-d;for(int i=0;i<6;i++){float k=float(i),in_=mod(k,2.),a=fract(uT*.060+k/6.),v=in_>.5?a:1.-a,n=floor(uT*.060+k/6.),D=d*exp(-(.10+v*3.4));if(d-D<.02)continue;vec3 e=vec3(uM*.12,0.)+dr*((d-D)/dr.z);float an=k*2.4+n*1.9;vec2 q=(e.xy/D-.17*vec2(cos(an)*1.35,sin(an)))/.105;q=rot(.35*sin(uT*.5+k*2.)+.2*(k-2.5)/2.5)*q;q.x/=.80+.20*sin(uT*.7+k*3.);q.y+=.10*sin(q.x*2.+uT*1.3+k);
+    vec2 b=abs(q)-vec2(1.70,.56);float m=max(b.x,b.y),lit=ss(3.4,2.6,v*3.4)*ss(.0,.10,v)*(1.-.75*uK.y);if(m>.5)continue;float px=.004/(D/max(d-D,.05)*.105);vec2 g=vec2(q.x*2.5+4.,q.y*2.5+.5);
+    vec3 pa=(in_>.5?vec3(.62,.86,1.):vec3(1.,.80,.50))*(.62+.30*n2(q*3.+k)+.14*q.y)*mix(vec3(1.),hue(k*.17+uT*.1)*1.6,uK.x*.6);float w=ss(px*2.5,-px*2.5,(abs(q.y)<.22&&abs(q.x)<1.6)?zi(fract(g),floor(g.x),k+n*3.)*1.:1.);pa*=1.-.92*w;c=mix(c,pa*.82,ss(px,-px,m)*lit);c+=pa*exp(-max(m,0.)*9.)*.10*lit;}
+  float r=length(p-uM*.02);c+=(uSun*uK.x*(.014/(r*r+.004))*(.8+.2*sin(uT*3.))+vec3(1.,.8,.55)*.0022/(r*r+.003)*(1.-uK.y));c*=1.-uK.y*.95*ss(.20,.02,r);if(uK.w!=0.)c*=1.-.62*ss(.02,.16,uv.x)*ss(1.05,.85,uv.x);
   return vec4(c,60.);}
-`);
+`, { load: sheet('hanzi') });
 
 /* ---- an arm going up, as a plate that was left open too long ---- */
 const arm = place('arm', 1, { echo: .10, trip: .25 }, `

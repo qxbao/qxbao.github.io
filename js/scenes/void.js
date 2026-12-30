@@ -16,7 +16,7 @@ float wv(vec2 x){return fbm2(x*.5+vec2(uT*.08,uT*.05));}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   float wipe=ss(.13,.33,uP),night=ss(.19,.35,uP),lamp=uK.z;vec3 col=vec3(0),warm=uSun;
   vec3 Lp=ro+uCam*normalize(vec3(uK.xy*.5*uRes/min(uRes.x,uRes.y),uF))*4.4;
-  vec3 sd=normalize(vec3(-.14,.13,1.));float ds=acos(clamp(dot(rd,sd),-1.,1.)),ang=atan(rd.y-sd.y,rd.x-sd.x);
+  vec3 sd=normalize(mix(vec3(-.14,.13,1.),uRes.x>uRes.y?vec3(.60,.20,1.):vec3(.0,.46,1.),ss(.33,.50,uP)));float ds=acos(clamp(dot(rd,sd),-1.,1.)),ang=atan(rd.y-sd.y,rd.x-sd.x);
   // the world with a horizon: everything lies in level lines and agrees
   if(night<1.){vec3 w=vec3(0);float h=rd.y;w+=mix(vec3(1.,.45,.14),vec3(.06,.20,.62),ss(0.,.45,h))*(h>0.?.22:.05);
     if(h>0.){float y=h*17.+.5*n2(vec2(rd.x*3.+uT*.05,h*6.));w+=mix(vec3(1.,.70,.34),vec3(.25,.50,1.),ss(0.,.4,h))*thr(abs(fract(y)-.5)/17.,.0016)*(.35+.5*n2(vec2(rd.x*4.-uT*.2,floor(y)*7.)));}

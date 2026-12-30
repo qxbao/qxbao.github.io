@@ -5,8 +5,9 @@ export const S = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 
 export const full = (...v) => Object.assign(new Float32Array(32), v);
 const along = (keys, q) => { let i = 0; while (i < keys.length - 2 && q > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], x = S(a[0], b[0], q); return a.map((v, j) => v + (b[j] - v) * x); };
 /* scene: any flat scene. seen: the part of its scroll during which it stands still on the page.
+   aside(s): how far to the right of the words it stands on a wide screen.
    path: [when, how near, right, up, roll], about the point it is about (wide, tall). tale(q, s): what the game's own dials say meanwhile. hold: places in who that are names, not amounts */
-export function telling(scene, { seen = [.27, .79], at, path = [[0, 1, 0, 0, 0], [1, 1, 0, 0, 0]], tale, hold = [0], free: loose }) {
+export function telling(scene, { seen = [.27, .79], at, path = [[0, 1, 0, 0, 0], [1, 1, 0, 0, 0]], tale, hold = [0], aside, free: loose }) {
   const id = scene.id, how = (p) => clamp((p - seen[0]) / (seen[1] - seen[0])), free = loose || ((s) => s.game?.[id]?.free ?? 0);
   const as = (p, s) => {
     const g = s.game?.[id], w = free(s); if (!tale || !g || w < .004) return s; const n = tale(how(p), s), mix = (a, b) => (b == null ? a : a + (b - a) * w), out = { ...g };
@@ -18,7 +19,7 @@ export function telling(scene, { seen = [.27, .79], at, path = [[0, 1, 0, 0, 0],
   return { ...scene, as, knobs: wrap(scene.knobs), look: wrap(scene.look), cast: wrap(scene.cast),
     // the plane of the picture, moved: a, b turn and scale it, x, y shift it. Read by the world, its grains and whoever is standing in it
     move(p, s) {
-      const w = free(s); if (w < .004) return null; const [, z0, dx, dy, r0] = along(path, how(p)), k = s.tall ? .6 : 1, z = Math.exp(Math.log(z0) * w * (s.tall ? .75 : 1)), r = r0 * w, [fx, fy] = at[s.tall ? 1 : 0], c = Math.cos(r) / z, n = Math.sin(r) / z, X = fx + dx * w * k, Y = fy + dy * w * k;
+      const w = free(s); if (w < .004) return null; const [, z0, dx, dy, r0] = along(path, how(p)), k = s.tall ? .6 : 1, z = Math.exp(Math.log(z0) * w * (s.tall ? .75 : 1)), r = r0 * w, off = aside && !s.tall ? aside(s) : 0, [fx, fy] = at[s.tall ? 1 : 0], c = Math.cos(r) / z, n = Math.sin(r) / z, X = fx + off + dx * w * k, Y = fy + dy * w * k;
       return [c - 1, n, fx - c * X + n * Y, fy - n * X - c * Y];
     } };
 }

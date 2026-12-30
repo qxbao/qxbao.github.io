@@ -9,7 +9,7 @@ const W = {
   doubt: { at: [[.28, .03], [0, .27]], path: [[0, 1.9, .04, .02, -.10], [.30, 1, 0, 0, 0], [.70, 1.05, 0, 0, .03], [1, 1.5, -.02, .03, .12]],
     tale: (q) => ({ more: full(1 - S(.62, .86, q), 1 - S(.48, .72, q), 1 - S(.34, .52, q), 1 - S(.20, .38, q), 1 - S(.55, .7, q), 1, .5 + .4 * bump(.1, .4, .7, 1, q)) }) },
   shadow: { at: [[.16, .06], [.02, .14]], path: [[0, 1.7, 0, 0, .06], [.35, 1.05, 0, 0, 0], [1, .82, .03, 0, -.05]],
-    tale: (q, s) => { const a = 1.2 - q * 4.6; return { k: [.05 + .9 * S(.1, .9, q), .5 * S(.6, 1, q), 0, 0], hand: s.tall ? [.13 * cos(a), .16 + .13 * sin(a)] : [.17 + .22 * cos(a), .08 + .17 * sin(a)] }; } },
+    tale: (q, s) => { const a = .5 - q * 2.4; return { k: [.05 + .9 * S(.1, .9, q), .5 * S(.6, 1, q), 0, 0], hand: s.tall ? [.13 * cos(a), .16 + .13 * sin(a)] : [.17 + .22 * cos(a), .08 + .17 * sin(a)] }; } },
   // the ring comes up the throat as one walks, and the jaw makes up its mind
   snake: { at: [[.30, .05], [0, .34]], path: [[0, 1.75, 0, .04, -.07], [.32, 1, 0, 0, 0], [.72, 1.08, 0, 0, .02], [1, 1.8, 0, -.03, .10]],
     tale: (q) => ({ k: [q * 2.5 % 1.25, .02 + .42 * S(.35, .6, q) - .30 * S(.7, .9, q), .08 + .62 * q, .5 * bump(.4, .55, .7, .9, q)] }) },
@@ -55,7 +55,10 @@ const W = {
   arm: { seen: [.32, .74], at: mid, path: [[0, 1.5, -.02, .06, .10], [.4, 1.02, 0, 0, 0], [1, .92, 0, 0, -.12]] },
   prison: { seen: [.32, .74], at: [[-.34, 0], [0, .44]], path: [[0, 1.15, 0, 0, .04], [1, 1, 0, 0, -.04]] },
   machine: { seen: [.26, .60], at: mid, path: [[0, 3.4, 0, 0, .7], [.45, 1.15, 0, 0, .15], [1, .92, 0, 0, 0]] },
+  // it grows out of the heart, it is as large as it will ever be, and then the years go through it and it is stone
+  why: { at: [[.30, -.02], [0, .22]], path: [[0, 1.25, .02, .02, -.04], [.45, 1, 0, 0, 0], [1, .94, 0, 0, .03]],
+    tale: (q) => ({ k: [0, .22 + .78 * S(0, .58, q), .92 * S(.66, .97, q), 0] }) },
   // the longer one looks the nearer it is
-  abyss: { seen: [.20, .60], at: [[0, 0], [0, .12]], path: [[0, .80, 0, 0, 0], [.6, 1.12, 0, 0, .03], [1, 1.75, 0, 0, .10]], loose: true },
+  abyss: { seen: [.20, .60], at: [[0, 0], [0, .12]], path: [[0, .80, 0, 0, 0], [.6, 1.12, 0, 0, .03], [1, 1.75, 0, 0, .10]], loose: true, aside: (s) => .32 * (1 - S(.02, .45, s.eye?.fall || 0)) },
 };
 export const walked = (scene) => { const w = W[scene.id]; if (!w) return scene; return telling(scene, { ...w, free: w.calm ? w.calm : w.loose ? () => 1 : w.tale ? null : pick(scene.id) }); };

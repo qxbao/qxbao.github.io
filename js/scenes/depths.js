@@ -40,7 +40,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.25):vec2(.30,.03),p=uv-C;
   float R=.13+.42*x;for(int j=0;j<7;j++){float f=float(j),N=5.+f*3.+floor(x*18.)*(1.+f*.4),L=(.10+.075*f)*(.75+.65*x),w=a+f*.5+uT*(.02+.012*f)*(mod(f,2.)*2.-1.);float pt=abs(fract(w/6.28318*N)-.5)*2.,ed=L*(.72+.28*pow(1.-pt*pt,.6)),d=r-ed;float on=ss(R+.10,R-.12,L*.8);
     vec3 k=mix(tint,hue(.95-f*.05-x*.25),.35);float ve=pow(.5+.5*cos(w*N*4.),6.);c=mix(c,c*.72+k*(.10+.26*ve)*(d<0.?1.:0.),step(d,0.)*on*.35);c+=k*(thr(d,.0015)*.85+exp(-abs(d)*60.)*.16)*on*(1.-.08*f);}
   // the number itself shines, and it is the only thing that does
-  float T=.25+x*1.6;c+=wh*T*(.0030/(r*r+.0022)*.55+.020/(r*r+.06)*.22)+mix(wh,tint,.5)*rays(u,9.,uT*.04)*exp(-r*(3.2-1.4*x))*T*.95;
+  float T=.25+x*.62;c+=wh*T*(.0030/(r*r+.0022)*.55+.020/(r*r+.06)*.22)+mix(wh,tint,.5)*rays(u,9.,uT*.04)*exp(-r*(3.2-1.0*x))*T*.95;
   float li=abs(fract(r*(16.+x*46.)-uT*.12)-.5);c+=tint*thr(li,.07)*exp(-r*2.1)*x*.40;
   float y=(UP?-.12:-.36)-uv.y;if(y>0.){float z=.12/(y+.03);float q=fbm2(vec2(p.x*z*4.,z*3.+uT*.06));c=mix(c,tint*(thr(abs(fract(q*9.)-.5),.06)*.40+exp(-pow(p.x/(.06+y*.6),2.))*(.30+.5*q))*exp(-y*3.),.85);}
   if(e1>0.){c=mix(c,c*.6+gold*(.016/(r*r+.05)*.6),e1);for(int i=0;i<10;i++){float w=float(i)*2.4,rr=sqrt((float(i)+.5)/10.)*(UP?.30:.36);vec2 s=vec2(cos(w),sin(w)*.9)*rr;float d=length(p-s);c+=gold*(thr(d-.075-.004*sin(uT+float(i)),.0016)*.55+.0010/(d*d+.004))*e1;}}

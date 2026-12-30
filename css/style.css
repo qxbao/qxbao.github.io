@@ -157,6 +157,7 @@ html:not(.optic):not(.dull) .pane::after{background-color:rgba(8,7,13,.80)}
 #idol[data-state=dying] .chat{opacity:0}#idol[data-state=dying] .opts,#idol[data-state=over] .opts{opacity:0;visibility:hidden}
 #eye .act-text{grid-area:1/1;transition:opacity 1s;text-shadow:0 0 26px #000,0 0 8px #000}#eye:not([data-state=wait]) .act-text{opacity:0}
 .gaze{grid-area:1/1;place-self:center;translate:0 calc((100lvh - 100svh)/2);width:min(11.5em,72vw);text-align:center;font:var(--w) clamp(26px,2.5vw,42px)/1.18 var(--head);text-wrap:balance;opacity:0;text-shadow:0 0 18px #000,0 0 6px #000}.gaze.on{animation:gaze 3.3s both}
+@media (min-width:821px) and (min-aspect-ratio:1/1){.gaze{translate:32lvh calc((100lvh - 100svh)/2)}}
 @keyframes gaze{0%{opacity:0;filter:blur(14px);transform:scale(.86)}22%,78%{opacity:1;filter:none;transform:none}100%{opacity:0;filter:blur(10px);transform:scale(1.10)}}
 .told{grid-area:1/1;justify-self:center;align-self:end;width:min(44em,86vw);padding-bottom:clamp(40px,9vh,96px);display:grid;gap:20px;justify-items:center;text-align:center;opacity:0;visibility:hidden;transition:opacity 1.6s,visibility 1.6s}#eye[data-state=told] .told{opacity:1;visibility:visible}
 .told h3{font-size:clamp(44px,5.4vw,96px);line-height:1;color:var(--lit)}.told p{font-size:clamp(20px,1.6vw,26px);line-height:1.42;text-wrap:pretty}
