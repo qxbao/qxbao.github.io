@@ -3,7 +3,7 @@
 import { HERD } from './scenes/herd.js';
 const MAX = 128, FULL = 76, R = Math.random, A = 0, B = 2;
 export function createHerd({ S, sound, on }) {
-  const o = S.herd = { full: 0, food: new Float32Array(32), n: 0, a: 0, b: 0 }, data = new Float32Array(MAX * 8), food = []; let all = [], playing = false, round = 1, told = 0, done = false, age = 0;
+  const o = S.herd = { full: 0, food: new Float32Array(32), n: 0, a: 0, b: 0 }, data = new Float32Array(MAX * 8), food = []; let since = 0, all = [], playing = false, round = 1, told = 0, done = false, age = 0;
   const born = (x, y, z, a, k) => ({ x, y, z, a, to: a, len: .55 + R() * .3, was: 0, turn: 0, wag: R() * 9, kind: k, eat: 0, age: R() * 20, full: 3 + R() * 4 });
   const start = (n = S.tall ? 11 : 10) => { all = Array.from({ length: n * 2 }, (_, i) => born((R() - .5) * (S.tall ? 5 : 11), S.tall ? .8 + (R() - .5) * 6 : (R() - .5) * 6.4, (R() - .5) * 2.4, R() * 6.28, i % 2 ? A : B)); }; start();
   // what a kind can smell: sugar and crumbs, or, for whoever can cut it, fibre
@@ -13,7 +13,7 @@ export function createHerd({ S, sound, on }) {
     start(r = 1) { round = r; playing = true; done = false; told = 0; age = 0; start(); food.length = 0; }, rest() { playing = false; },
     drop(x, y) { if (food.length >= 8) food.shift(); food.push({ x, y, z: (R() - .5) * 1.2, w: 1, fibre: round === 2, crumb: 0 }); sound('drop'); },
     step(dt) {
-      if (!dt) return; const cap = done ? 80 : MAX; age += dt; let a = 0, b2 = 0;
+      if (!dt) return; const cap = done ? 80 : MAX; age += dt; const w = S.on === 'herd' && !playing && !done ? S.walk : -1; if (w > .12 && food.length < 1 + Math.floor(w * 2.6) && (since += dt) > .9) { since = 0; food.push({ x: S.tall ? (R() - .5) * 3 : -.5 + R() * 3.6, y: S.tall ? .5 + R() * 2.5 : -1.4 + R() * 2.8, z: (R() - .5), w: 1, fibre: false, crumb: 0 }); } let a = 0, b2 = 0;
       for (const f of food) { f.a = f.b = 0; f.crumb = Math.max(0, f.crumb - dt * .10); }
       for (const b of [...all]) { const s = sweet(b.x, b.y, b.kind), up = s - b.was; b.was = s; b.age += dt; b.turn -= dt; b.kind === A ? a++ : b2++;
         if (b.turn <= 0 && R() < dt * (up > 1e-5 ? .35 : s > .5 ? 2.4 : 1.5)) { b.to = b.a + (R() < .5 ? -1 : 1) * (.7 + R() * 1.7); b.turn = .35; }

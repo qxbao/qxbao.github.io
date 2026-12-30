@@ -5,7 +5,7 @@ import { stroll } from '../around.js';
 export const FORMS = { print: [.0370, .0600], spots: [.0300, .0620], maze: [.0545, .0620] };
 export default {
   id: 'rules',
-  cam(p, s) { return stroll(this.from(p, s), p, [[0.05, 1, 0, 0], [.29, 0.4, 2.6, -0.4], [.46, 1, 0, 0], [.62, 1, 0, 0], [.80, 0.6, -2.4, -1.4]]); },
+  cam(p, s) { return stroll(this.from(p, s), p, [[0.05, 1, 0, 0], [.29, 0.4, 2.6, -0.4], [.46, 1, 0, 0], [.62, 1, 0, 0], [.80, 0.6, -2.4, -1.4]], s); },
   from(p, s) { if (s.tall) { const d = 6.2 + 3 * (1 - S(0, .2, p)) - 1.2 * S(.86, 1, p); return { ro: [-2.6 + s.my * .4, s.mx * .5, -d], ta: [-.6, s.mx * .1, 0], f: 1.0, roll: -1.5708 + .04 * Math.sin(s.t * .07) }; }
     const d = (s.tall ? 8.6 : 6.6) + 3.5 * (1 - S(0, .2, p)) - 1.4 * S(.86, 1, p), x = s.tall ? 0 : -1.1; return { ro: [x + s.mx * .6, -4.1 + s.my * .5, -d], ta: [x, s.tall ? -1.2 : -.5, 0], f: 1.0, roll: .05 * Math.sin(s.t * .07) }; },
   look: () => ({ bloom: 1.1, echo: .18, expo: 1.06, warm: 0, vig: .5 }),

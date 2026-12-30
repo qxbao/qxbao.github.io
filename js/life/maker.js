@@ -27,6 +27,6 @@ export function createMaker({ S, sound, on }) {
       else if (phase === 'come') { const e = Math.min(1, t / .75); if (good) { o.come = 1 - (1 - e) ** 3; if (e >= 1 && t > .95) { phase = 'move'; t = 0; o.at = Math.round(o.n); sound('click'); } } else { o.come = .80 * Math.sin(Math.min(1, t / 1.0) * Math.PI) ** .8; if (t >= 1) { o.come = 0; phase = 'rest'; } } }
       else if (phase === 'move') { const e = Math.min(1, t / .8); o.n = o.at + Math.min(.9999, e * e * (3 - 2 * e)); if (e >= 1) { o.n = o.at + 1; o.come = 0; o.out = 0; phase = 'rest'; if (playing) { const w = text.words[at]; on.made(w, at); at++; phase = 'wait'; t = w.bad.some(Boolean) ? -1.4 : .25; letters(null); } } }
       else if (phase === 'stop' && t > 2.2) { free = .001; sound('close'); phase = 'gone'; t = 0; } else if (phase === 'gone' && t > 1.6) finish(true);
-      else if (!playing && phase === 'rest') { idle += dt; if (idle > 1.1) { idle = 0; good = true; phase = 'come'; t = 0; o.come = .001; flag(Math.round(o.n) + 1, 0); if (free) { free = 0; o.flags[48] = 0; } } } if (o.n > 4800 && phase === 'rest') o.n -= 4800; },
+      else if (!playing && phase === 'rest') { idle += dt; if (idle > (S.on === 'build' && S.walk >= 0 ? .35 : 1.1)) { idle = 0; good = true; phase = 'come'; t = 0; o.come = .001; flag(Math.round(o.n) + 1, 0); if (free) { free = 0; o.flags[48] = 0; } } } if (o.n > 4800 && phase === 'rest') o.n -= 4800; },
   };
 }

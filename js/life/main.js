@@ -19,7 +19,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v) => v * v * (3 - 2 * v);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 const isStill = () => root.classList.contains('still'), coarse = matchMedia('(pointer: coarse)').matches;
-const S = { t: 6, mx: 0, my: 0, px: 0, py: 0, act: 0, strike: 0, tall: false, fresh: {} };
+const S = { loose: 1, walk: -1, on: '', t: 6, mx: 0, my: 0, px: 0, py: 0, act: 0, strike: 0, tall: false, fresh: {} };
 let audio = null; const sound = (k) => audio?.hit(k);
 $$('.opts button').forEach(button);
 
@@ -198,6 +198,8 @@ function tick(now) {
   if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
+  // until somebody plays, the walk itself makes things happen: how far along it is, and how free the eye is to wander
+  { const st = me.el.querySelector('[data-state]')?.dataset.state, free = !st || st === 'wait'; S.on = me.id; S.walk = free && !still ? clamp((p - .26) / .50) : -1; S.loose += ((free ? 1 : 0) - S.loose) * (still ? 1 : k); }
   if (i < 2) bleed(dt, i ? 1 : p);
   if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && me.id === 'hunt'; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
     chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && me.id !== 'hunt') { chase.rest(); stageB.dataset.state = 'wait'; } }

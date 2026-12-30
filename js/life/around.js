@@ -3,10 +3,12 @@ import { S } from './body.js';
 // keys: [p, how far (1: where one looks at it from), how far round, how high]. Between them the way is smooth, and it rests on each
 export function tour(p, keys) { let i = 0; while (i < keys.length - 2 && p > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], k = S(a[0], b[0], p); return [1, 2, 3].map((n) => a[n] + (b[n] - a[n]) * k); }
 // the camera for it: x, y is where the middle of the picture lies beside the thing, d how far away
-export function round(p, s, keys, { d, x = 0, y = 0, sway = .1, f = 1.05, roll = 0 }) { const [D, A, H] = tour(p, keys), a = A + sway * Math.sin(s.t * .09) + s.mx * .18, c = Math.cos(a), n = Math.sin(a), r = d * D; x *= .35 + .65 * Math.min(1, D);
+// it never quite stands still: while nobody plays, the middle of the walk goes on round
+const drift = (p, s) => (s?.loose ?? 0) * (S(.34, .72, p) * 2 - 1);
+export function round(p, s, keys, { d, x = 0, y = 0, sway = .1, f = 1.05, roll = 0, wander = .42 }) { const w = drift(p, s), [D0, A, H] = tour(p, keys), D = D0 * (1 - .13 * w), a = A + wander * w + sway * Math.sin(s.t * .09) + s.mx * .18, c = Math.cos(a), n = Math.sin(a), r = d * D; x *= .35 + .65 * Math.min(1, D);
   return { ro: [x * c + n * r, y + H + .4 + s.my * .8, x * n - c * r], ta: [x * c, y + s.my * .1, x * n], f, roll }; }
 // the same for a thing that lies flat: nearer or further from it, and to one side
-export function stroll(c, p, keys) { const [D, X, Y] = tour(p, keys); return { ...c, ro: c.ro.map((v, i) => c.ta[i] + (v - c.ta[i]) * D + [X, Y, 0][i]), ta: c.ta.map((v, i) => v + [X * .55, Y * .4, 0][i]) }; }
+export function stroll(c, p, keys, s) { const w = drift(p, s), [D0, X0, Y] = tour(p, keys), D = D0 * (.93 - .17 * w), X = X0 + .8 * w; return { ...c, ro: c.ro.map((v, i) => c.ta[i] + (v - c.ta[i]) * D + [X, Y, 0][i]), ta: c.ta.map((v, i) => v + [X * .55, Y * .4, 0][i]) }; }
 const HEAD = `vec3 around(vec3 ro,vec3 rd,float px){vec3 o=vec3(0);`;
 const each = (n, z, gap, body) => `for(int i=${n - 1};i>=0;i--){float f=float(i),t=${z.toFixed(2)}+${gap.toFixed(2)}*f;vec3 P=ro+rd*(t+length(ro.xz))/max(dot(rd,-normalize(vec3(ro.x,0.,ro.z))),.2);vec2 u=vec2(dot(P.xz,normalize(vec2(-ro.z,ro.x)))*-1.,P.y);float w=.010+(t+length(ro.xz))*px*.9,fog=exp(-f*.42);${body}}return o;}`;
 // sheets folded on each other, studded on both faces with other workshops at work
@@ -41,3 +43,9 @@ export const CHEST = `vec3 around(vec3 ro,vec3 rd,float px){vec3 o=vec3(0);for(i
   if(i>=1){float s=q.y*.52-.030*q.x*q.x+f*.33+.05*sin(q.x*.7+f),k=floor(s),d=abs(fract(s)-.5)/.52,W=.44-.05*sin(q.x+k);float in_=ss(W+.03,W-.03,d)*ss(.0,.9,abs(q.x)-.15*f);float sh=sqrt(max(1.-d*d/(W*W),0.));vec3 b=vec3(.85,.52,.62)*(.10+1.1*pow(1.-sh,2.2)+.30*sh*n2(q*vec2(1.,6.)))*(.6+.4*ss(-2.,3.,q.y));o=mix(o,b*exp(-f*.34)*.75,in_*.92);}
   if(i==1||i==3)continue;vec2 v=q*.36+f*vec2(3.1,7.7)+.35*vec2(n2(q*.5+f),n2(q*.5+6.));for(int k=0;k<2;k++){float s=k==0?1.:2.3,a=n2(v*s+f*3.+float(k)*9.)-.5,g=length(vec2(n2(v*s+f*3.+float(k)*9.+vec2(.04,0.))-.5-a,n2(v*s+f*3.+float(k)*9.+vec2(0.,.04))-.5-a))/.04+.25,d=abs(a)/g/s*2.8,W=k==0?.16:.06;float sh=ss(W,W*.6,d);vec3 c=mix(vec3(.95,.10,.12),vec3(.20,.18,.90),step(.5,h1(f+float(k)*3.)));o+=c*(sh*(.05+.30*pow(d/W,2.))+thr(d-W,.020)*.24)*exp(-f*.36)*(.7+.6*uK.y);}}vec3 M=ro+rd*(-ro.z/rd.z);return o*(1.-.88*exp(-dot(M.xy,M.xy)*.10));}`;
 export const seg2 = 'float seg2(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}\n';
+// the crowded cell round it: others like it, long and bent, with the same folds in them, and the threads they hang on
+export const CYTO = HEAD + each(3, 3.2, 2.6, `
+  vec2 q=u*.42+f*vec2(4.7,2.9)+uT*.010*vec2(1.,.4);vec2 g=floor(q);float cover=0.;vec3 lum=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=g+vec2(x,y),c=n+.5+.4*(vec2(h2(n+f*7.),h2(n+31.))-.5);if(h2(n+11.)<.18)continue;vec2 e=rot(h2(n+4.)*6.28)*(q-c);e.y+=.10*sin(e.x*5.+h2(n)*9.);float L=.20+.24*h2(n+8.);e.x-=clamp(e.x,-L,L);float r=length(e),R=.125+.05*h2(n+2.),m=ss(R+w,R-w,r);vec2 v=rot(h2(n+4.)*6.28)*(q-c);
+    float fo=thr(abs(fract(v.x*13.+1.6*n2(v*6.+n)+.25*sin(v.y*30.))-.5),.13)*ss(R,R*.6,r);vec3 k=mix(mix(vec3(.05,.75,.70),vec3(1.,.42,.10),step(.55,h2(n+5.))),vec3(.90,.12,.60),step(.8,h2(n+6.)));lum=mix(lum,k*(.05+.42*fo*(.5+.7*n2(v*9.))),m)+k*thr(r-R,w*1.4)*.62;cover=max(cover,m);}
+  vec2 z=u*.9+f*7.;z+=1.1*(vec2(n2(z*.5),n2(z*.5+7.))-.5);float th=abs(n2(z*vec2(.5,1.9))-.5);lum+=vec3(.10,.30,.75)*(thr(th,.010+w*.2)*.34+exp(-th*22.)*.05)*(1.-cover);
+  o=o*(1.-.75*cover)+lum*fog*.62;`);

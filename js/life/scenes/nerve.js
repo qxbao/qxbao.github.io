@@ -7,7 +7,7 @@ const none = new Float32Array(FIRES * 4);
 export default {
   id: 'nerve', quiet: 1,
   load: async (gl) => ({ uPts: await points(gl, 'nerve.body', 256, 5, 1000) }),
-  cam(p, s) { return stroll(this.from(p, s), p, [[.05, 1, 0, 0], [.28, .42, 1.6, 1.3], [.46, 1, 0, 0], [.62, 1, 0, 0], [.80, .62, -1.5, -1.0]]); },
+  cam(p, s) { return stroll(this.from(p, s), p, [[.05, 1, 0, 0], [.28, .42, 1.6, 1.3], [.46, 1, 0, 0], [.62, 1, 0, 0], [.80, .62, -1.5, -1.0]], s); },
   from(p, s) { const a = -.34 + .60 * p + .05 * Math.sin(s.t * .13) + s.mx * .10, d = (s.tall ? 8.6 : 7.2) - 2.6 * S(0, .22, p) - 2.6 * S(.84, 1, p), x = s.tall ? 0 : -.9, k = s.pain?.level || 0, j = k * k * .03; return { ro: [x + Math.sin(a) * d + j * Math.sin(s.t * 41), .3 + s.my * .3 + j * Math.sin(s.t * 53), -Math.cos(a) * d], ta: [x + s.mx * .12, (s.tall ? -.9 : .1) - .5 * S(.84, 1, p), 0], f: 1.05, roll: .03 * Math.sin(s.t * .09) }; },
   look: (p, s) => ({ bloom: 1.05 + .5 * (s.pain?.level || 0), echo: .22, expo: 1.08, warm: 0, vig: .5, flash: 0 }),
   knobs: (p, s) => [s.pain?.level || 0, s.pain?.hurt || 0, S(.8, 1, p), 0],

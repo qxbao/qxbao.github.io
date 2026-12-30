@@ -7,7 +7,7 @@ const none = new Float32Array(112);
 export default {
   id: 'hunt', quiet: 1, load: async (gl) => ({ uCells: await picture(gl, 'red.webp', [60, 160, 60]) }),
   cam(p, s) {
-    const g = s.hunt, c = g ? g.eye : [0, 0], d = (s.tall ? 21 : 17) + 13 * (1 - S(0, .24, p)) - (s.tall ? 17.6 : 14) * S(.84, 1, p);
+    const g = s.hunt, c = g ? g.eye : [0, 0], d = (s.tall ? 21 : 17) + 13 * (1 - S(0, .24, p)) - (s.tall ? 17.6 : 14) * S(.84, 1, p) - (s.tall ? 5 : 6.5) * S(.30, .74, p) * (1 - S(.84, 1, p)) * (s.loose ?? 0);
     return { ro: [c[0], c[1], -d], ta: [c[0] + .001, c[1], 0], f: 1, roll: .06 * Math.sin(s.t * .07) };
   },
   look: (p) => ({ bloom: 1.0, echo: .14 + .2 * S(.86, 1, p), expo: 1.08, warm: 0, vig: .52 }),

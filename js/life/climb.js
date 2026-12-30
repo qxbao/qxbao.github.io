@@ -61,9 +61,12 @@ export function createClimb({ grown, S, sound, say, ray, wake, still, letGo }) {
   click('#beat .btn', () => { set('beat', 'play'); hand = null; beat.start(); sound('choose'); say('beat', 'beat.0', 'beat'); if (still()) beat.help(); });
 
   /* the edges of the cut */
-  const M = S.mend = { gap: new Float32Array(64), at: null, done: 0 }; let sewn = 0, crept = 0, halfway = false; const open_ = () => { for (let i = 0; i < 64; i++) M.gap[i] = 1; M.done = 0; halfway = false; }; open_();
+  const M = S.mend = { gap: new Float32Array(64), at: null, done: 0 }; let sewn = 0, crept = 0, halfway = false, parting = 0; const open_ = () => { parting = .7; M.done = 0; halfway = false; }; open_(); M.gap.fill(1);
   click('#mend .btn', () => { set('mend', 'play'); open_(); sound('choose'); say('mend', 'mend.0', 'mend'); if (still()) sewn = 1; });
-  function mend(dt) { const g = M.gap, play = state('mend') === 'play'; M.at = play && hand ? hand : null; if (sewn) { sewn = Math.min(64, sewn + dt * 30); for (let i = 0; i < sewn; i++) g[i] = Math.max(0, g[i] - dt * 1.5); }
+  function mend(dt) { const g = M.gap, play = state('mend') === 'play'; M.at = play && hand ? hand : null; const w = S.on === 'mend' && state('mend') === 'wait' && !M.done ? S.walk : -1;
+    if (parting > 0) { parting -= dt; for (let i = 0; i < 64; i++) g[i] += (1 - g[i]) * Math.min(1, dt * 9); return; }
+    // those who are left alone set out as well, from one end, and do not get all the way
+    if (w >= 0) { for (let i = 0; i < 64; i++) { const v = Math.min(1, Math.max(0, (w * .80 - i / 63 + .10) / .22)); g[i] += (1 - .96 * v * v * (3 - 2 * v) - g[i]) * Math.min(1, dt * 3); } return; } if (sewn) { sewn = Math.min(64, sewn + dt * 30); for (let i = 0; i < sewn; i++) g[i] = Math.max(0, g[i] - dt * 1.5); }
     if (play && hand && Math.abs(hand[1]) < 1.8) { const u = (hand[0] / 9 + .5) * 63; for (let i = 0; i < 64; i++) g[i] = Math.max(0, g[i] - dt * .95 * Math.exp(-((i - u) ** 2) / 26)); crept += dt; if (crept > .16) { crept = 0; sound('crawl'); } }
     // whoever is being pulled along drags the neighbours too
     for (let k = 0; k < 2; k++) for (let i = 1; i < 63; i++) g[i] += ((g[i - 1] + g[i + 1]) / 2 - g[i]) * Math.min(.4, dt * (play || M.done ? 2.2 : 0)); let sum = 0, n = 0; for (let i = 9; i < 55; i++) { sum += g[i]; n++; } sum /= n;
@@ -72,7 +75,7 @@ export function createClimb({ grown, S, sound, say, ray, wake, still, letGo }) {
   return {
     has: (id) => id in scene, get busy() { return busy > 0 || herd.playing || landing.busy || egg.busy || net.busy || beat.busy || breed.playing || state('mend') === 'play' || (M.done > 0 && M.done < 1); }, herd, landing, egg, net, beat, breed, M, form,
     step(dt, ids, now, q, quiet) { if (me !== now) { for (const id in stage) if (id !== now && state(id) === 'play') { set(id, 'wait'); if (id === 'herd') herd.rest(); if (id === 'virus') landing.rest(); if (id === 'egg') egg.rest(); if (id === 'net') net.rest(); if (id === 'beat') beat.rest(); if (id === 'breed') breed.rest(); } if (now === 'rules' || now === 'egg' || now === 'beat' || now === 'self' || now === 'bottom') busy = Math.max(busy, 9); hand = null; } me = now; p = q; busy = Math.max(0, busy - dt); const go = !quiet || busy > 0;
-      run((ids.includes('self') || now === 'bottom') && go && !document.hidden); F.stir = Math.max(0, F.stir - dt * .5);
+      run((ids.includes('self') || now === 'bottom') && go && !document.hidden); F.stir = Math.max(0, F.stir - dt * .5); if (now === 'self' && S.walk > .10 && S.walk < .30) F.stir = Math.max(F.stir, .8);
       // with motion switched off there is still something to see
       if (quiet) { if (ids.includes('egg') && !ready.has('egg')) { ready.add('egg'); egg.step(.02); } if (ids.includes('beat') && !beat.busy) beat.step(.0001); if (ids.includes('herd') && !ready.has('herd')) { ready.add('herd'); for (let i = 0; i < 40; i++) herd.step(.03); } if (ids.includes('breed') && !ready.has('breed')) { ready.add('breed'); for (let i = 0; i < 70; i++) breed.step(.05); } }
       if (ids.includes('virus')) landing.step(quiet && !landing.busy ? 0 : dt, me === 'virus' ? hand : null);

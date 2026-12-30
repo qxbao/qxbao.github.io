@@ -13,6 +13,6 @@ export function createScribe({ S, sound, on }) {
     pick(k) { if (playing && Math.abs(o.n - b) < .6) put(typeof k === 'string' ? NAME.indexOf(k) : k); },
     // left alone, the enzyme takes whatever drifts in, and that is not always the right one
     step(dt) { if (!dt) return; o.n += (b - o.n) * (1 - Math.exp(-dt * 7)); o.in = Math.max(0, o.in - dt * 2.2); o.slip = Math.max(0, o.slip - dt * .9);
-      if (playing) { wait += dt; if (wait > limit) put(Math.random() < .5 ? NEED[text[b & 63]] : Math.random() * 4 | 0); } else { drift += dt; if (drift > 1.15) { drift = 0; put(NEED[text[b & 63]]); } } if (b > 6400 && !playing) { b -= 6400; o.n -= 6400; } },
+      if (playing) { wait += dt; if (wait > limit) put(Math.random() < .5 ? NEED[text[b & 63]] : Math.random() * 4 | 0); } else { drift += dt; if (drift > (S.on === 'copy' && S.walk >= 0 ? .55 : 1.15)) { drift = 0; put(NEED[text[b & 63]]); } } if (b > 6400 && !playing) { b -= 6400; o.n -= 6400; } },
   };
 }
