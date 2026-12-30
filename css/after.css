@@ -29,3 +29,5 @@ html.dull:has(.after){background:linear-gradient(#0a0c18,#04131a 24%,#04140c 44%
 /* these say nothing more once the hand is done, so the words can stand at the foot of the page and leave the object alone */
 .after :is(#letter,#music,#statue,#cave)[data-state=told] .table{padding-bottom:clamp(40px,9vh,100px)}
 @media (max-width:820px),(max-aspect-ratio:1/1){.after :is(#letter,#music,#statue,#cave)[data-state=told] .table{padding-bottom:max(30px,4svh)}}
+/* the end: the last frame keeps the upper half, the words stand under it */
+@media (min-aspect-ratio:1/1){.after .last{align-content:end;padding-bottom:12vh;max-width:min(620px,42vw)}}.after .last .btn{color:var(--lit);font-size:clamp(23px,1.9vw,32px)}

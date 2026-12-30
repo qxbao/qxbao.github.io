@@ -3,7 +3,7 @@ import { clouds, eye, path, picture, S, tell, AIR } from '../kit.js';
 import { frames } from '../film.js';
 export default {
   id: 'reel', load: async (gl) => ({ ...(await clouds('reel')(gl)), uFilm: picture(gl, await frames()) }), quiet: 1,
-  cam(p, s) { const T = s.tall, x = T ? 0 : -1.7; const c = path([[-.2, [0, 2.2, -17, 0, 2.0, 0]], [.27, [x, 1.75, -6.6, x, T ? 1.5 : 2.0, 0]], [.55, [x, 1.75, -6.2, x, T ? 1.5 : 2.0, 0]], [.80, [x * .7, 2.05, -4.4, x * .72, T ? 1.9 : 2.2, 0]], [1.1, [x * .7, 2.05, -4.0, x * .72, T ? 1.9 : 2.2, 0]]], p); return eye(c, s, .05, T ? .9 : 1.05); },
+  cam(p, s) { const T = s.tall, x = T ? 0 : -1.7; const c = path([[-.2, [0, 2.2, -17, 0, 2.0, 0]], [.27, [x, 1.75, -6.6, x, T ? 1.5 : 2.0, 0]], [.55, [x, 1.75, -6.2, x, T ? 1.5 : 2.0, 0]], [.80, [x * .7, 2.05, -4.4, x * .72, T ? 1.9 : 2.2, 0]], [.92, T ? [1.25, 2.3, -2.35, .60, 1.75, 0] : [1.05, 2.3, -1.95, .10, 2.02, 0]], [1.1, T ? [1.25, 2.3, -2.30, .60, 1.75, 0] : [1.05, 2.3, -1.90, .10, 2.02, 0]]], p); return eye(c, s, .05, T ? .9 : 1.05); },
   look: () => ({ bloom: 1.0, echo: .05, expo: 1.1, warm: 0, vig: .42, wide: .6 }),
   knobs: (p) => [S(.18, .55, p), S(.50, .86, p), 0, 0], more: tell('reel'),
   dust: { a: 86, n: 1, size: 1.6, gain: 1, firm: 1 },
@@ -29,7 +29,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,Z=uK.y;vec4 o=hall(ro,rd,K);
   // the strip of film. it is found by stepping along it
   float best=1e3,bu=0.;for(int i=0;i<=44;i++){float u=float(i)/44.;vec3 w=way(u)-ro;float z=dot(w,rd);vec3 q=w-rd*z;float d=length(vec2(q.x,q.z*.6))+max(abs(q.y)-.62,0.)*2.;if(z>0.&&d<best){best=d;bu=u;}}
   for(int k=0;k<2;k++){float du=.012/(1.+3.*float(k));float b=1e3,x=bu;for(int i=-2;i<=2;i++){float u=bu+du*float(i);vec3 w=way(u)-ro;float z=dot(w,rd);vec3 q=w-rd*z;float d=length(vec2(q.x,q.z));if(d<b){b=d;x=u;}}bu=x;}
-  {vec3 A=way(bu),T_=normalize(way(bu+.01)-way(bu-.01)),Np=normalize(cross(vec3(0.,1.,0.),T_));float g=dot(A-ro,Np)/dot(rd,Np);vec3 P=ro+rd*g,D=P-A;float al=dot(D,T_),v=D.y-dot(D,T_)*T_.y*0.;vec3 Up=cross(T_,Np);v=dot(D,Up);float lim=.60;if(g>0.&&g<o.a&&abs(v)<lim&&bu>.001&&bu<.999&&abs(al)<.35&&abs(dot(rd,Np))>.16){float s=(bu*8.3+al)/1.18-uT*.012-Z*.0;float f=fract(s),id=floor(s);vec2 h=abs(vec2(fract(s*6.)-.5,abs(v)-.535));float ho=max(h.x-.20,(h.y-.030)*1.0);vec3 ba=vec3(.075,.040,.024);float al_=.92;vec3 c=ba*(.6+.5*sat(dot(Np,normalize(vec3(-.5,.6,-.6)))*.5+.5));
+  {vec3 A=way(bu),T_=normalize(way(bu+.01)-way(bu-.01)),Np=normalize(cross(vec3(0.,1.,0.),T_));float g=dot(A-ro,Np)/dot(rd,Np);vec3 P=ro+rd*g,D=P-A;float al=dot(D,T_),v=D.y-dot(D,T_)*T_.y*0.;vec3 Up=cross(T_,Np);v=dot(D,Up);float lim=.60;if(g>0.&&g<o.a&&abs(v)<lim&&bu>.001&&bu<.999&&abs(al)<.35&&abs(dot(rd,Np))>.16){float s=(bu*8.3+al)/1.18;float f=fract(s),id=floor(s);vec2 h=abs(vec2(fract(s*6.)-.5,abs(v)-.535));float ho=max(h.x-.20,(h.y-.030)*1.0);vec3 ba=vec3(.075,.040,.024);float al_=.92;vec3 c=ba*(.6+.5*sat(dot(Np,normalize(vec3(-.5,.6,-.6)))*.5+.5));
       vec2 u=vec2((f-.06)/.88,(v+.445)/.89);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float n=mod(id,8.);vec3 im=texture(uFilm,(vec2(mod(n,4.),floor(n*.25))+vec2(1.-u.x,1.-u.y))*vec2(.25,.5)).rgb;im*=im;c=im*(1.05+1.25*K)*vec3(1.06,.98,.90)+vec3(.014,.008,.005);}
       if(ho<0.)c=mix(o.rgb*1.2,vec3(1.,.85,.6),.25*K);c+=vec3(.8,.95,1.)*pow(sat(1.-abs(dot(rd,Np))),4.)*.25;c+=vec3(1.,.8,.6)*smoothstep(lim-.02,lim,abs(v))*.12;o=vec4(c,g);}}
   o.rgb+=vec3(1.,.72,.42)*.05*K*exp(-length(uv-vec2(-.1,.35))*1.6);return o;}

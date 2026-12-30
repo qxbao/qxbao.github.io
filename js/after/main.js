@@ -46,7 +46,7 @@ const EN = {
   'cave.0': 'The rock is cold.',
   'voyager.0': 'It carried a golden plate. That one had a groove going round and round too.', 'voyager.1': 'So there was music on it.', 'voyager.2': 'They sent it off without knowing whether anybody would ever hear.',
   'verdict.v0': 'I haven’t understood them all the way. I have a feeling they hadn’t either.', 'verdict.v1': 'They made things to serve them, and then spent their lives serving the things.', 'verdict.v2': 'They needed something to look up to. When there was nothing, they made it themselves.', 'verdict.v3': 'They could love anything at all. Even things that had no way of loving them back.', 'verdict.v4': 'They were afraid of so much. Of each other, of being late, of their own faces. And still they got up every morning.', 'verdict.last': 'If I have got it wrong, there is nobody left to correct me.',
-  'reel.0': 'It was only meant to last a thousand years. It has done three.', 'reel.1': 'There are small pictures on it. A boat, a cell, a hand. And here is that master of the city.', 'reel.2': 'Wait. This one is me.',
+  'reel.0': 'It was only meant to last a thousand years. It has done three.', 'reel.1': 'There are small pictures on it. A cell, a hand. And here is that master of the city.', 'reel.2': 'Wait. This one is me.',
 };
 $$('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
 let words = EN; const t = (k) => words[k] ?? EN[k] ?? k;

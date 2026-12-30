@@ -2,7 +2,7 @@
 import { clouds, eye, path, mix, S, tell, AIR } from '../kit.js';
 export default {
   id: 'phone', load: clouds('phone'), folk: ['walk'], quiet: 1,
-  cam(p, s) { const T = s.tall, r = s.phone?.read || [0, 0, 0], x = T ? 0 : -1.35; let c = path([[-.2, [x, 9, -9, x, 0, 4]], [.26, [x, 2.0, -4.6, x, T ? .55 : 1.15, 1]], [.7, [x, 1.7, -4.4, x, T ? .5 : 1.15, 1]], [1.1, [x, 3.4, -9, x, 1.6, 8]]], p);
+  cam(p, s) { const T = s.tall, r = s.phone?.read || [0, 0, 0], x = T ? 0 : -1.35; let c = path([[-.2, [x, 4.6, -10, x, 1.6, 4]], [.26, [x, 2.0, -4.6, x, T ? .55 : 1.15, 1]], [.7, [x, 1.7, -4.4, x, T ? .5 : 1.15, 1]], [1.1, [x, 3.4, -9, x, 1.6, 8]]], p);
     const w = [T ? [0, 2.1, -9.5, 0, .9, 8] : [-3.0, 1.7, -8.6, -2.3, 1.75, 8], T ? [0, 2, -11, 0, 5.0, 8] : [-4.2, 1.5, -10, -2.6, 5.4, 9], T ? [0, 2.6, -8, 0, .2, 3] : [-3.0, 1.6, -7.6, -1.9, .25, 3]]; for (let i = 0; i < 3; i++) c = mix(c, w[i], S(0, 1, r[i])); return eye(c, s, .05, T ? .95 : 1.1); },
   look: () => ({ bloom: 1.15, echo: .10, expo: 1.1, warm: 0, vig: .42, wide: .5 }),
   knobs: (p, s) => [s.phone?.on || 0, S(-.1, .2, p), 0, 0], more: tell('phone'),
