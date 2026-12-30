@@ -3,7 +3,7 @@ import { FIRES } from './scenes/nerve.js';
 import { ENDS } from './ends.js';
 const RUN = 5.2, FULL = 1;
 export function createPain({ S, sound, on }) {
-  const o = S.pain = { level: 0, hurt: 0, fires: new Float32Array(FIRES * 4) }, live = []; let playing = false, told = 0, count = 0, idle = 0, auto = 0, done = false;
+  const o = S.pain = { level: 0, hurt: 0, near: new Float32Array(24), fires: new Float32Array(FIRES * 4) }, live = []; let playing = false, told = 0, count = 0, idle = 0, auto = 0, done = false;
   function fire(i) { const e = ENDS[i]; if (!e || live.some((f) => f.i === i && f.gone < .45)) return false; if (live.length >= FIRES) live.shift(); live.push({ i, tree: e[0], from: e[4], gone: 0, in: false }); sound('spark'); idle = 0; return true; }
   return {
     get playing() { return playing; }, get level() { return o.level; }, fire, ends: ENDS,

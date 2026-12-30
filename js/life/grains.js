@@ -22,40 +22,41 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
     vec3 q=near(h,vec3(24.,16.,14.),vec3(uT*.22+sin(uT*.3+h.w*30.)*.4,sin(uT*.24+h.x*30.)*.5,0.));lum=.42+.8*step(.95,h.z);return q;}
   if(uShape==44){ // along the fibres, thicker where the spark is
     if(h.w>.90){lum=20.+.10+.5*step(.93,h.z);return near(h,vec3(5.,4.,4.),vec3(.1*sin(uT*.2+h.x*30.),.12*uT,0.));}
-    vec4 a=pt(int(h.x*65535.),256);float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*7.):exp(-e*1.7))*step(d,f.w+.3);}
-    vec3 b=ball(h.yzx);float r=.012+.020*h.z*h.z+.05*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.16+.34*h.y*h.y+.45*bead*step(.5,h.z))*(1.-.35*step(.8,h.y));if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
+    vec4 a=pt(int(h.x*65535.),256);float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
+    vec3 b=ball(h.yzx);float r=.012+.020*h.z*h.z+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.16+.34*h.y*h.y+.45*bead*step(.5,h.z))*(1.-.35*step(.8,h.y));if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
     vec3 p=a.xyz+b*r;p.x+=.03*sin(p.y*1.1+uT*.5+tr);p.z+=.03*cos(p.y*.9+uT*.4+tr*2.);return p;}
   if(uShape==45){vec3 q=near(h,vec3(1.6,1.6,7.),vec3(.1*sin(uT*.5+h.w*20.),.1*cos(uT*.4+h.x*20.),uT*(1.1+.5*h.y)));vec2 w=vec2(.55*sin(q.z*.21)+.30*sin(q.z*.087),.42*cos(q.z*.17));float r=length(q.xy-w);lum=(.35+.9*step(.92,h.z))*step(r,1.25);return q;}
   if(uShape==46){vec3 q=near(h,vec3(2.6,1.9,2.6),vec3(.07*sin(uT*.6+h.w*40.),.07*cos(uT*.5+h.w*60.),.05*sin(uT*.4+h.x*30.)));lum=.25+.9*step(.94,h.z);return q;}
   if(uShape==47){
     if(h.w<.80){ // one spoke, eight times
-      vec4 a=pt(int(h.x*65535.),256);float k=floor(h.y*7.999);vec3 p=a.xyz+ball(vec3(h.z,fract(h.y*91.),0.))*.022;p.xy=turn(p.xy,k*.7853982);p.z=-p.z;p.xy*=1.+.012*sin(uT*.6+k*2.+p.z*2.);float r=length(p.xy);lum=.34+.75*pow(h.z,3.)+.30*smoothstep(2.6,1.7,r);return p;}
+      vec4 a=pt(int(h.x*65535.),256);float k=floor(h.y*7.999);vec3 p=a.xyz+ball(vec3(h.z,fract(h.y*91.),0.))*.022;p.xy=turn(p.xy,k*.7853982);p.z=-p.z;p.xy*=1.+.012*sin(uT*.6+k*2.+p.z*2.);float r=length(p.xy);vec3 w=a.xyz*2.3;float lump=smoothstep(.46,.66,n3(w+3.)*.65+n3(w*2.7)*.35);lum=(.05+1.7*lump*lump)*(.5+.9*pow(h.z,3.))*(1.+.9*smoothstep(3.2,1.7,r));return p;}
     if(h.w<.90){ // loose ends that fill the hole and never settle
       float k=floor(h.x*64.),a=k*.0981748,s=h.y;vec3 e=vec3(cos(a),sin(a),0.)*1.75+vec3(0.,0.,(h1(k)-.5)*1.7);vec3 p=e*(1.-s*(.55+.4*h1(k+9.)));for(int i=0;i<3;i++){float f=float(i)+1.;p+=.16/f*s*vec3(sin(s*9.*f+k*3.+uT*(1.1+.3*f)),sin(s*8.*f+k*5.+uT*1.3),sin(s*7.*f+k*7.-uT*1.2));}lum=.16+.5*step(.8,h.z);return p;}
     // what goes through: small things on their own, large ones carried
     float k=floor(h.x*26.),l=fract(h1(k*3.1)+uT*(.030+.05*h1(k+4.))),dir=h1(k*7.7)>.5?1.:-1.,z=(l*2.-1.)*9.*dir,big=.10+.22*h1(k*5.3),a=h1(k*9.1)*6.28+l*3.,r=mix(.55,2.6,smoothstep(1.2,7.,abs(z)))*h1(k*2.3+1.);vec3 c=vec3(cos(a)*r,sin(a)*r,z);lum=(.35+1.1*step(.75,h.z))*smoothstep(0.,.08,l)*smoothstep(1.,.92,l);vec3 e=ball(vec3(fract(h.y*57.),h.z,0.));return c+e*big*(.55+.9*n3(e*1.9+k*5.))*(.75+.25*fract(h.y*911.));}
-  if(uShape==48){ // a helix that is being finished
+  if(uShape==48){ // a helix that is being finished: two smooth strands, and between them the letters, atom by atom
     float n=uK.x;
-    if(h.w<.64){float W=40.,B=floor(n)-25.,b=B+mod(floor(h.x*W)-B,W),i=b-n;int st=h.y<.5?1:0;float hz=fract(h.x*W);int si=int(mod(b,64.));float v=uSeq[si>>2][si&3],tm=mod(v,4.),nw=floor(v*.25);float need=tm<.5?1.:tm<1.5?0.:tm<2.5?3.:2.,ty=st==1?need:nw;
-      vec4 a=texelFetch(uDna,ivec2(int(hz*23.99),int(ty)*2+st),0);bool wrong=nw!=need&&i<.5;vec3 p=a.xyz*.1;float back=step(1.5,a.w);
-      if(wrong)p.xy=p.xy*1.16+vec2(.05*sin(uT*9.+hz*30.),.10*(st==0?1.:-1.));
-      float free=max(i,0.);if(st==1){p.xy*=1.+.05*free;p=vec3(turn(p.xy,.5986*i-.22*free),p.z+.338*i*(1.+.03*free));p.xy+=vec2(-.05,.085)*free*free*(1.-.025*free);}
-      else{float in_=1.-uK.y;if(i>.02)p+=vec3(2.2,-2.6,1.6)*free*free*free*1.5+.25*free*sin(uT*3.+vec3(0.,2.,4.));p=vec3(turn(p.xy,.5986*i),p.z+.338*i);}
-      lum=(back>.5?.75+.5*h.z:.34+.55*pow(h.z,4.))*smoothstep(-25.,-19.,i)*smoothstep(14.,9.,i);if(st==0)lum*=i>1.01?0.:1.;if(wrong)lum=20.+min(lum*2.6,8.);else if(abs(i)<1.3)lum*=1.5;
-      p+=ball(vec3(h.z,fract(h.y*57.),0.))*.085*sqrt(fract(h.y*731.));return vec3(-p.z,p.y,-p.x);}
-    if(h.w<.93){vec4 a=pt(int(h.x*6067.),128);vec3 p=a.xyz*.1+ball(vec3(h.y,h.z,0.))*.155;p+=.035*sin(uT*1.1+p.zxy*1.4)+uK.y*.10*vec3(0.,sin(p.z*1.3),0.);lum=10.+.42+.9*pow(fract(h.z*31.),6.)+(a.w>1.5?.06:0.);return vec3(-p.z,p.y,-p.x);}
-    float k=floor(h.x*30.);vec3 c=near(vec4(h1(k),h1(k+3.),h1(k+7.),0.),vec3(7.,5.,4.),vec3(.22*sin(uT*.5+k),.22*cos(uT*.4+k*2.),0.));vec4 a=texelFetch(uDna,ivec2(int(h.y*23.99),int(h1(k*2.)*3.99)*2),0);vec3 p=a.xyz*.1-vec3(.45,.2,0.);p.xy=turn(p.xy,uT*.4+k);p.yz=turn(p.yz,uT*.3+k*2.);lum=.40*step(.3,h.z);return c+p+ball(vec3(h.z,fract(h.y*57.),0.))*.06;}
+    if(h.w<.70){float W=40.,B=floor(n)-25.,b=B+mod(floor(h.x*W)-B,W),i=b-n;int st=h.y<.5?1:0;float hz=fract(h.x*W);bool cord=h.w<.27;int si=int(mod(b,64.));float v=uSeq[si>>2][si&3],tm=mod(v,4.),nw=floor(v*.25);float need=tm<.5?1.:tm<1.5?0.:tm<2.5?3.:2.,ty=st==1?need:nw;
+      vec4 a=texelFetch(uDna,ivec2(cord?0:int(hz*23.99),cord?st:int(ty)*2+st),0);bool wrong=nw!=need&&i<.5;vec3 p=a.xyz*.1,q=vec3(0);float back=step(1.5,a.w),u=cord?hz:0.,k=i+u;
+      vec3 e=ball(vec3(h.z,fract(h.y*57.),0.));p+=e*(cord?.085:back>.5?.125:.07);
+      if(wrong&&!cord)p.xy=p.xy*1.12+vec2(.05*sin(uT*9.+hz*30.),.10*(st==0?1.:-1.));
+      float free=max(k,0.);if(st==1){p.xy*=1.+.05*free;p=vec3(turn(p.xy,.5986*k-.22*free),p.z+.338*k*(1.+.03*free));p.xy+=vec2(-.05,.085)*free*free*(1.-.025*free);q=vec3(turn(e.xy,.5986*k-.22*free),e.z);}
+      else{if(i>.02)p+=vec3(2.2,-2.6,1.6)*free*free*free*1.5+.25*free*sin(uT*3.+vec3(0.,2.,4.));p=vec3(turn(p.xy,.5986*k),p.z+.338*k);q=vec3(turn(e.xy,.5986*k),e.z);}
+      p=vec3(-p.z,p.y,-p.x);q=vec3(-q.z,q.y,-q.x);float ri=1.-abs(dot(q,normalize(p-uRo))),front=smoothstep(1.3,-1.3,dot(p,uFw)-dot(vec3(0),uFw));
+      lum=(cord?.30+2.3*ri*ri:back>.5?.16+1.25*ri*ri:.10+.4*ri*ri)*(.28+.95*front)*smoothstep(-25.,-19.,i)*smoothstep(14.,9.,i);if(st==0)lum*=k>1.01?0.:1.;if(wrong)lum=20.+min(lum*2.2+.3,8.);else if(abs(i)<1.3)lum=min(lum*1.6,8.);return p;}
+    if(h.w<.95){vec4 a=pt(int(h.x*6067.),128);vec3 e=ball(vec3(h.y,h.z,0.)),p=a.xyz*.1+e*.17;p+=.035*sin(uT*1.1+p.zxy*1.4)+uK.y*.10*vec3(0.,sin(p.z*1.3),0.);p=vec3(-p.z,p.y,-p.x);float hold_=length(p.xy-vec2(0.,.2)),edge=length(p-dot(p-uRo,uFw)*uFw-uRo);lum=10.+(.10+.55*pow(fract(h.z*31.),4.))*smoothstep(1.0,2.6,hold_);return p;}
+    float k=floor(h.x*30.);vec3 c=near(vec4(h1(k),h1(k+3.),h1(k+7.),0.),vec3(7.,5.,4.),vec3(.22*sin(uT*.5+k),.22*cos(uT*.4+k*2.),0.));if(uTall<.5)c.x=abs(c.x)+.4;vec4 a=texelFetch(uDna,ivec2(int(h.y*23.99),int(h1(k*2.)*3.99)*2),0);vec3 p=a.xyz*.1-vec3(.45,.2,0.);p.xy=turn(p.xy,uT*.4+k);p.yz=turn(p.yz,uT*.3+k*2.);lum=.40*step(.3,h.z);return c+p+ball(vec3(h.z,fract(h.y*57.),0.))*.06;}
   if(uShape==49){ // a thread and the shape it falls into
     if(h.w>.93){lum=.12+.4*step(.95,h.z);return near(h,vec3(6.,4.5,5.),vec3(.3*sin(uT*.7+h.x*30.),.3*cos(uT*.6+h.y*30.),.3*sin(uT*.5+h.z*30.)));}
     float f=clamp(uK.x+.9*sin(uT*1.7+h1(3.))*uK.w,0.,95.),s=h.x*74.999;int r=int(s),a=int(f),b=min(a+1,95);float g=s-float(r),q=f-float(a);vec3 P[4];for(int i=0;i<4;i++){int c=clamp(r+i-1,0,75);P[i]=mix(texelFetch(uPts,ivec2(c,a),0).xyz,texelFetch(uPts,ivec2(c,b),0).xyz,q);}
     vec3 c=P[1]+.5*g*(P[2]-P[0]+g*(2.*P[0]-5.*P[1]+4.*P[2]-P[3]+g*(3.*(P[1]-P[2])+P[3]-P[0]))),tn=normalize(P[2]-P[0]+1e-4),bn=normalize(P[2]-2.*P[1]+P[0]+vec3(1e-3,2e-3,0.)),nn=normalize(cross(tn,bn));float id=float(r),w=h1(id*3.3);
-    bool odd=uK.y>.5&&abs(id-44.)<1.5;vec3 o;if(h.w<.55){float an=h.y*6.28318;o=(cos(an)*bn*.05+sin(an)*nn*.15)*(.85+.15*h.z);lum=.55+.6*pow(h.z,4.);}else{vec3 e=ball(vec3(h.y,h.z,0.));o=-bn*(.30+.18*w)+e*(.20+.13*w);lum=10.+.10+.30*pow(fract(h.z*37.),5.)+.06*w;}
-    if(odd)lum=20.+.9+.8*sin(uT*6.);o+=.03*sin(uT*(3.+4.*w)+vec3(id,id*2.,id*3.))*uK.z;return c+o;}
+    bool odd=uK.y>.5&&abs(id-44.)<1.5;vec3 o,look=normalize(c-uRo);float front=smoothstep(2.6,-2.2,dot(c,uFw));if(h.w<.42){float an=h.y*6.28318;vec3 e=cos(an)*bn+sin(an)*nn;o=e*.085;float ri=1.-abs(dot(e,look));lum=(.45+1.9*ri*ri)*(.25+.95*front);}else{vec3 e=ball(vec3(h.y,h.z,0.));o=-bn*(.30+.20*w)+e*(.22+.14*w);float ri=1.-abs(dot(e,look));lum=10.+(.05+1.15*ri*ri*ri)*(.2+.9*front);}
+    if(odd)lum=20.+min(fract(lum*.1)*28.,7.)*(.8+.3*sin(uT*4.))+.5;o+=.03*sin(uT*(3.+4.*w)+vec3(id,id*2.,id*3.))*uK.z;return c+o;}
   if(uShape==50){ // water: three atoms to a molecule, a picosecond of them, over and over
     float f=abs(mod(uT*uK.x,238.)-119.);int m=int(h.x*215.999),k=h.w<.56?0:h.w<.78?1:2,a=int(f),b=min(a+1,119);vec3 p=mix(texelFetch(uPts,ivec2(m*3+k,a),0).xyz,texelFetch(uPts,ivec2(m*3+k,b),0).xyz,f-float(a));const float L=18.64;
-    vec3 C=uRo+uFw*8.2,o=mix(texelFetch(uPts,ivec2(m*3,a),0).xyz,texelFetch(uPts,ivec2(m*3,b),0).xyz,f-float(a)),w=L*floor((o-C)/L+.5),u=abs(o-w-C)/L*2.;p-=w;vec3 e=ball(vec3(h.y,fract(h.z*57.),0.));float deep=dot(p-uRo,uFw),edge=smoothstep(1.,.8,max(u.x,max(u.y,u.z)));lum=(k==0?.42+.9*pow(fract(h.y*77.),3.):10.+.30+.5*fract(h.y*77.))-(1.-edge*exp(-max(deep-2.,0.)*.09))*(k==0?.42+.9*pow(fract(h.y*77.),3.):.30+.5*fract(h.y*77.));float ri=1.-abs(dot(e,normalize(p-uRo)));lum=floor(lum*.1)*10.+fract(lum*.1)*10.*(.12+2.2*ri*ri*ri);return p+e*(k==0?1.02:.68);}
+    vec3 C=uRo+uFw*8.2,o=mix(texelFetch(uPts,ivec2(m*3,a),0).xyz,texelFetch(uPts,ivec2(m*3,b),0).xyz,f-float(a)),w=L*floor((o-C)/L+.5),u=abs(o-w-C)/L*2.;p-=w;vec3 e=ball(vec3(h.y,fract(h.z*57.),0.));float deep=dot(p-uRo,uFw),edge=smoothstep(1.,.8,max(u.x,max(u.y,u.z)));lum=(k==0?.42+.9*pow(fract(h.y*77.),3.):10.+.30+.5*fract(h.y*77.))-(1.-edge*exp(-max(deep-2.,0.)*.09))*(k==0?.42+.9*pow(fract(h.y*77.),3.):.30+.5*fract(h.y*77.));float ri=1.-abs(dot(e,normalize(p-uRo))),R=k==0?1.02:.68;{vec3 q=p+e*R;for(int j=0;j<3;j++){if(j==k)continue;vec3 z=mix(texelFetch(uPts,ivec2(m*3+j,a),0).xyz,texelFetch(uPts,ivec2(m*3+j,b),0).xyz,f-float(a))-w;vec3 g_=z-uRo,d_=normalize(q-uRo);if(length(g_-d_*dot(g_,d_))<(j==0?1.02:.68)*.97)lum=floor(lum*.1)*10.;}}lum=floor(lum*.1)*10.+fract(lum*.1)*10.*(.12+2.2*ri*ri*ri);return p+e*(k==0?1.02:.68);}
   if(uShape==51){ // where the electron was, each time somebody looked
-    if(h.w>.985){lum=20.+2.5;return ball(vec3(h.x,h.y,0.))*.012*h.z;}
+    if(h.w>.985){lum=20.+2.5;lum=20.+.30;return ball(vec3(h.x,h.y,0.))*.055*sqrt(h.z);}
     float T=.7+.9*h.z,c=floor(uT/T+h.x*7.),u=fract(uT/T+h.x*7.);vec3 r1=h33(vec3(h.xy*613.,mod(c,911.))),r2=h33(vec3(h.yz*517.+3.,mod(c,911.)+.5));float s=uK.x,w=step(r2.z,fract(s)),n=floor(s)+w;vec3 d;float r,g=-log(max(r1.x*r1.y*r1.z,1e-9));
     if(n<.5){d=ball(vec3(r2.xy,0.));r=g*.5*.98;}else if(n<1.5){float ct=pow(r2.x,1./3.)*(r2.y<.5?-1.:1.),a=fract(r2.y*2.)*6.28318;d=vec3(sqrt(1.-ct*ct)*vec2(cos(a),sin(a)),ct).xzy;r=(g-log(max(fract(r1.x*77.)*fract(r1.y*77.),1e-7)))*.50;}
     else{float ct=0.;for(int i=0;i<5;i++){float a=fract(r2.x*(7.+float(i)*13.)),b=fract(r2.y*(11.+float(i)*17.));ct=a*2.-1.;float q=(3.*ct*ct-1.)*.5;if(b<q*q)break;}float a=fract(r2.y*19.)*6.28318;d=vec3(sqrt(1.-ct*ct)*vec2(cos(a),sin(a)),ct).xzy;r=(g-log(max(fract(r1.x*77.)*fract(r1.y*77.)*fract(r1.z*77.)*fract(r1.x*991.),1e-9)))*.32;}
@@ -69,6 +70,6 @@ export const TONE = `
   else if(uShape==44)c=tone<.5?mix(vec3(.10,.85,.60),vec3(.16,.55,1.),h.y):tone<1.5?mix(vec3(1.,.46,.12),vec3(1.,.86,.55),h.y):vec3(.30,.40,.9);
   else if(uShape==45)c=mix(vec3(1.,.62,.36),vec3(.45,.60,1.),step(.6,h.x));
   else if(uShape==46)c=mix(vec3(.25,.55,1.),vec3(.20,1.,.80),h.x);
-  else if(uShape>46)c=(tone<.5?vec3(.88,.95,1.):tone<1.5?vec3(.62,.74,.90):vec3(1.,.98,.92));
+  else if(uShape>46&&uShape<52)c=(tone<.5?vec3(.88,.95,1.):tone<1.5?vec3(.55,.68,.88):uShape==51?vec3(1.,.98,.92):vec3(1.,.42,.16));
   else{float k=tone<.5?uK.x:tone<1.5?uK.y:uK.z;c=(tone<.5?vec3(1.,.26,.10):tone<1.5?vec3(.10,1.,.46):vec3(.40,.26,1.))*k;float el=step(.5-s.y*.5,uK.w*1.08);c=mix(c,vec3(.80,.86,.92)*.34,el*step(.001,uK.w));}
 `;

@@ -12,9 +12,15 @@ html.dull:has(.life){background:linear-gradient(#0a1230,#2a0a12 34%,#071a28 60%,
 #scratch.near{cursor:crosshair}#scratch.far .act-text:not(.close){opacity:1!important;visibility:visible!important}#scratch:not(.near) .table{opacity:0!important;visibility:hidden!important}#scratch:not(.near) .close,#scratch:not(.far) .act-text:not(.close){opacity:0;visibility:hidden}#scratch .act-text>*,#scratch .table>*{pointer-events:none}#scratch .btn{pointer-events:auto}
 #hunt[data-state=play]{cursor:none}#nerve[data-state=play]{cursor:crosshair}.life .game[data-state=play]>.pad{inset:0 0 30%}
 .life .talks[data-state=play] .table{opacity:0;visibility:hidden}
-/* the copying: the letter that is waiting, how long it will wait, and four to choose from */
-.pick{grid-area:1/1;align-self:end;justify-self:start;display:none;gap:18px;padding-bottom:calc(clamp(40px,9vh,100px) + 190px)}#copy[data-state=play] .pick{display:grid}.pick .now{display:flex;align-items:center;gap:22px;margin:0}.pick b{font:560 clamp(64px,7vw,120px)/.9 var(--head);min-width:.8em}.pick i{display:block;width:150px;height:2px;background:linear-gradient(90deg,var(--lit),transparent);transform:scaleX(var(--left,1));transform-origin:0 50%}
-.four{display:flex;gap:6px}.four button{font:500 34px/1 var(--head);color:var(--text);background:none;border:0;min-width:58px;min-height:58px;border-bottom:1px solid color-mix(in srgb,var(--lit) 45%,transparent);cursor:pointer;touch-action:manipulation;transition:color .2s,border-color .2s}.four button:is(:hover,:focus-visible){color:var(--lit);border-color:var(--lit)}
+/* the copying happens where the enzyme is: over it the letter that is waiting, under it the four to choose from (--x, --y: where on the screen that place is) */
+.pick{position:absolute;left:0;top:0;width:0;height:0;display:none;text-shadow:0 0 22px #000,0 0 6px #000;z-index:2}#copy[data-state=play] .pick{display:block}
+.pick .now{position:absolute;left:var(--x);top:var(--y);margin:0;transform:translate(-50%,calc(-100% - clamp(36px,6vh,64px)));display:grid;justify-items:center;gap:14px}
+.pick b{font:560 clamp(88px,10vw,168px)/.8 var(--head);color:#fff}.pick b.new{animation:letter .5s var(--out)}@keyframes letter{from{opacity:0;transform:translate3d(60px,0,0);filter:blur(8px)}}
+.pick i{display:block;width:1px;height:clamp(40px,8vh,84px);background:linear-gradient(#fff,transparent);transform:scaleY(var(--left,1));transform-origin:50% 0}
+.four{position:absolute;left:var(--x);top:calc(var(--y) + clamp(110px,20vh,190px));transform:translateX(-50%);display:flex;gap:clamp(6px,1.6vw,30px)}
+.four button{font:480 clamp(46px,4.4vw,72px)/1 var(--head);color:color-mix(in srgb,var(--text) 78%,transparent);background:none;border:0;min-width:66px;min-height:76px;cursor:pointer;touch-action:manipulation;transition:color .2s,transform .35s var(--out),text-shadow .3s}
+.four button:nth-child(odd){translate:0 -14px}.four button:is(:hover,:focus-visible){color:#fff;transform:translateY(-8px);text-shadow:0 0 26px rgba(200,225,255,.8),0 0 6px #000}
+.fly{position:fixed;z-index:6;font:480 clamp(46px,4.4vw,72px)/1 var(--head);color:#fff;pointer-events:none;text-shadow:0 0 24px rgba(200,225,255,.9)}
 /* a heading stops where whoever is speaking begins */
 .life .ask{--room:calc(100vw - var(--gut) - max(112px,9vw) - min(25rem,34vw) - 20px)}.life .ask h2{max-width:min(11.5em,var(--room))}.life .ask>p{max-width:min(30em,var(--room))}
 /* whoever lives here speaks from inside a membrane: two rows of round heads, as every cell has (js/life/membrane.js) */
@@ -40,7 +46,7 @@ html.dull:has(.life){background:linear-gradient(#0a1230,#2a0a12 34%,#071a28 60%,
   .life .act-text,.life .table{max-width:calc(100vw - 2*var(--gut) - 26px);width:auto}
   .say,.say.low{left:16px;right:104px;max-width:none;bottom:24px;padding:22px 28px 24px}
   .say:not(.low){bottom:auto;top:92px}
-  .talks[data-state=told] .table{padding-bottom:210px}.pick{padding-bottom:180px}
-  .scale{width:54px}.scale .T{stroke-opacity:.38}.scale text,.scale .t:not(.T){display:none}.scale b{right:20px;top:104px!important;transform:none!important;font-size:21px}.scale i{width:30px}.life .ask{padding-right:26px}
+  .talks[data-state=told] .table{padding-bottom:210px}
+  .scale{width:54px}.scale .T{stroke-opacity:.38}.scale text,.scale .t:not(.T){display:none}.scale b{right:24px;font-size:19px;writing-mode:vertical-rl}.scale i{width:30px}.life .ask{padding-right:26px}
 }
 @media(orientation:landscape) and (max-height:480px){.life .ask>p{max-width:min(24em,46vw);font-size:16px}.life .ask>*{max-width:46vw}}

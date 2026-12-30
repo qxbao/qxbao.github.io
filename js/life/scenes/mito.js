@@ -3,7 +3,7 @@ import { solid, S } from '../body.js';
 const N = [276, 116, 84];
 export default {
   id: 'mito', load: async (gl) => { const { t, ok } = await solid(gl, 'mito.webp', N, 7); return { uVol: t, uReal: ok }; },
-  cam(p, s) { const a = -.95 + 1.15 * p + .06 * Math.sin(s.t * .11) + s.mx * .16, d = (s.tall ? 5.0 : 3.6) - 1.0 * S(0, .5, p) - 1.7 * S(.66, 1, p), e = .30 - .30 * p + s.my * .16, x = (s.tall ? 0 : -.62) * (1 - S(.7, .95, p)); return { ro: [x + Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, -Math.cos(a) * Math.cos(e) * d], ta: [x + .10 * Math.sin(s.t * .07), (s.tall ? -.42 : -.22) * (1 - S(.7, .95, p)), 0], f: 1.05, roll: .08 * Math.sin(s.t * .06) }; },
+  cam(p, s) { const a = -.95 + 1.15 * p + .06 * Math.sin(s.t * .11) + s.mx * .16, d = (s.tall ? 5.0 : 3.6) - 1.0 * S(0, .5, p) - 1.05 * S(.66, 1, p), e = .30 - .30 * p + s.my * .16, x = (s.tall ? 0 : -.62) * (1 - S(.7, .95, p)); return { ro: [x + Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, -Math.cos(a) * Math.cos(e) * d], ta: [x + .10 * Math.sin(s.t * .07), (s.tall ? -.42 : -.22) * (1 - S(.7, .95, p)), 0], f: 1.05, roll: .08 * Math.sin(s.t * .06) }; },
   look: (p) => ({ bloom: 1.1, echo: .24, expo: 1.1, warm: 0, vig: .5 }),
   knobs: (p) => [S(.10, .46, p), S(.7, 1, p), 0, 0],
   dust: { a: 46, n: .45, size: 1.0, gain: .9 },

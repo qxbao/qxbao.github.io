@@ -2,7 +2,7 @@
 import { points, S } from '../body.js';
 export default {
   id: 'fold', load: async (gl) => ({ uPts: await points(gl, 'fold.body', 76, 3, 2000) }),
-  cam(p, s) { const k = S(.12, .74, p), a = -.5 + 1.5 * p + s.t * .05 + s.mx * .3, d = (s.tall ? 13 : 11) - (s.tall ? 5 : 5.2) * k - 2.8 * S(.86, 1, p), x = s.tall ? 0 : -1.55 + .1 * k, c = Math.cos(a), n = Math.sin(a); return { ro: [n * d + x * c, .4 + s.my * .8, -c * d + x * n], ta: [x * c, (s.tall ? -1.6 : -.75) + s.my * .1, x * n], f: 1.1, roll: .04 * Math.sin(s.t * .1) }; },
+  cam(p, s) { const k = S(.12, .74, p), a = -.5 + 1.5 * p + s.t * .05 + s.mx * .3, d = (s.tall ? 12.5 : 11.5) - (s.tall ? 6.2 : 4.9) * k - 2.8 * S(.86, 1, p), x = s.tall ? 0 : -1.5 - .2 * k, c = Math.cos(a), n = Math.sin(a); return { ro: [n * d + x * c, .4 + s.my * .8, -c * d + x * n], ta: [x * c, (s.tall ? -.8 : -.95) + s.my * .1, x * n], f: 1.1, roll: .04 * Math.sin(s.t * .1) }; },
   look: (p) => ({ bloom: .9, echo: .30 - .1 * S(.6, .8, p), expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p, s) => { const k = S(.10, .78, p) * .35 + .65 * Math.min(1, Math.max(0, (p - .10) / .68)); return [95 * k, s.scribe?.wrong ? 1 : 0, 2.6 - 1.9 * k, 1 - S(.7, .8, p)]; },
   dust: { a: 49, n: 1, size: 1.5, gain: .62, firm: 1 },

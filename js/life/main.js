@@ -4,6 +4,7 @@ import { membrane } from './membrane.js';
 import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
 import hunt from './scenes/hunt.js';
+import copyS from './scenes/copy.js';
 import nerve from './scenes/nerve.js';
 import { createPain } from './pain.js';
 import { createScribe } from './scribe.js';
@@ -72,7 +73,7 @@ const says = $$('.say').map((el, seed) => {
   const name = $('.name', el), said_ = $('.said', el), all = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span'); all.className = 'hear'; b.className = 'unsaid'; a.ariaHidden = b.ariaHidden = 'true'; said_.append(all, a, b); el.querySelector('.said').setAttribute('role', 'status');
   const breathe = membrane(el, seed * 2.1); let age = 0;
   let line = null, n = 0, wait = 0; const paint = () => { const s = t(line[0]); a.textContent = s.slice(0, Math.floor(n)); b.textContent = s.slice(Math.floor(n)); };
-  const v = { el, id: el.dataset.at, say(key, who) { if (line?.[0] === key) return; line = key ? [key, who] : null; el.classList.toggle('on', !!key); if (!key) return; name.textContent = t(`who.${who}`); all.textContent = t(key); n = isStill() ? 999 : 0; wait = .35; paint(); wake(); },
+  const v = { el, id: el.dataset.at, say(key, who) { if (line?.[0] === key) return; line = key ? [key, who] : null; el.classList.toggle('on', !!key); if (!key) return; name.textContent = t(`who.${who}`); all.textContent = t(key); n = isStill() ? 999 : t(key).indexOf(' ') + 1; wait = .22; paint(); wake(); },
     step(dt) { if (!line) return; if (dt) breathe(age += dt); const s = t(line[0]); if (n >= s.length || !dt) return; wait -= dt; if (wait > 0) return; n = Math.min(s.length, n + dt * 44); if (/[.?!,]/.test(s[Math.floor(n) - 1] || '')) wait = .16; paint(); },
     retext() { if (!line) return; name.textContent = t(`who.${line[1]}`); all.textContent = t(line[0]); n = 999; paint(); } };
   return v;
@@ -115,18 +116,21 @@ const stageN = $('#nerve'), pain = createPain({ S, sound, on: { first: () => voi
 $$('#nerve .btn').forEach((b) => { b.onclick = () => { const by = stageN.dataset.state === 'wait'; stageN.dataset.state = 'play'; pain.start(); letGo(); sound('choose'); voice.nerve.say('nerve.0', 'nerve'); if (isStill()) pain.help(); else if (by && !coarse) brushed = -1; wake(); }; });
 // the ending nearest to the hand, if there is one within reach
 function brush(x, y, far) {
-  const { c, f, R, U } = lens(nerve, within(scenes[current], sy)), m = Math.min(vw, vh), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let best = -1, d = far;
-  pain.ends.forEach((e, i) => { const q = sub([e[1], e[2], e[3]], c.ro), z = dot(q, f); if (z < .6) return; const l = Math.hypot(vw / 2 + dot(q, R) / z * c.f * m - x * vw, vh / 2 + dot(q, U) / z * c.f * m - y * vh); if (l < d) { d = l; best = i; } });
+  const { c, f, R, U } = lens(nerve, within(scenes[current], sy)), m = Math.min(vw, vh), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let best = -1, d = far; const close = [];
+  pain.ends.forEach((e, i) => { const q = sub([e[1], e[2], e[3]], c.ro), z = dot(q, f); if (z < .6) return; const l = Math.hypot(vw / 2 + dot(q, R) / z * c.f * m - x * vw, vh / 2 + dot(q, U) / z * c.f * m - y * vh); if (l < 190) close.push([l, e]); if (l < d) { d = l; best = i; } });
+  S.pain.near.fill(0); close.sort((a, b) => a[0] - b[0]).slice(0, 6).forEach(([l, e], i) => S.pain.near.set([e[1], e[2], e[3], (1 - l / 190) ** .7], i * 4));
   if (best >= 0 && best !== brushed) { brushed = best; pain.fire(best); } else if (best < 0) brushed = -1; wake();
 }
 
 /* ---------- the copying ---------- */
-const stageC = $('#copy'), letter = $('#letter'); let lost = null;
-const scribe = createScribe({ S, sound, on: { next: () => { letter.textContent = scribe.asks; }, done: (n) => { lost = n; copied(); setTimeout(() => { if (stageC.dataset.state === 'play') { stageC.dataset.state = 'told'; voice.copy.say('copy.9', 'scribe'); } }, 700); } } });
+const stageC = $('#copy'), pick = $('.pick'), letter = $('#letter'); let lost = null;
+const scribe = createScribe({ S, sound, on: { next: () => { letter.textContent = scribe.asks; letter.classList.remove('new'); void letter.offsetWidth; letter.classList.add('new'); }, done: (n) => { lost = n; copied(); setTimeout(() => { if (stageC.dataset.state === 'play') { stageC.dataset.state = 'told'; voice.copy.say('copy.9', 'scribe'); } }, 700); } } });
 function copied() { if (lost == null) return; const k = lost > 1 ? 'n' : lost; $('#copied').textContent = t(`copy.e${k}`).replace('{n}', lost); $('#copied2').textContent = t(`copy.f${k}`); }
 $$('#copy .btn').forEach((b) => { b.onclick = () => { stageC.dataset.state = 'play'; scribe.start(); letGo(); sound('choose'); voice.copy.say('copy.0', 'scribe'); wake(); }; });
 const take = (k) => { const w = scribe.wrong, l = scribe.left; scribe.pick(k); if (scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); else if (l !== scribe.left && scribe.left === 6) voice.copy.say('copy.half', 'scribe'); wake(); };
-$$('.four button').forEach((b) => { b.onclick = () => take(b.dataset.k); }); addEventListener('keydown', (e) => { const k = e.key.toUpperCase(); if (scribe.playing && here('copy') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[ATGC]$/.test(k)) { e.preventDefault(); take(k); } });
+$$('.four button').forEach((b) => { b.onclick = () => { if (!scribe.playing) return; fly(b); take(b.dataset.k); }; });
+// the chosen letter goes to its place on the strand
+function fly(b) { if (isStill()) return; const r = b.getBoundingClientRect(), g = document.createElement('span'), to = letter.getBoundingClientRect(); g.className = 'fly'; g.textContent = b.dataset.k; g.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; document.body.append(g); g.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${to.left + to.width / 2 - r.left - r.width / 2}px),calc(-50% + ${to.top + to.height * 1.0 - r.top - r.height / 2}px)) scale(1.5)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = () => g.remove(); } addEventListener('keydown', (e) => { const k = e.key.toUpperCase(); if (scribe.playing && here('copy') && !e.ctrlKey && !e.metaKey && !e.altKey && /^[ATGC]$/.test(k)) { e.preventDefault(); take(k); } });
 const held_ = new Set(); for (const k of ['keydown', 'keyup']) addEventListener(k, (e) => { if (!/^Arrow/.test(e.key) || !chase.playing || !here('hunt')) { if (held_.size) { held_.clear(); chase.keys(0, 0); } return; } e.preventDefault(); held_[k === 'keydown' ? 'add' : 'delete'](e.key); chase.keys(held_.has('ArrowRight') - held_.has('ArrowLeft'), held_.has('ArrowUp') - held_.has('ArrowDown')); });
 
 /* ---------- the passage between two sizes: the words are flown through, and the ruler counts down ---------- */
@@ -154,7 +158,7 @@ function tick(now) {
   if (i < scenes.length - 1 && sy > a.b - half) { b = scenes[i + 1]; x = .5 + (sy - a.b) / half * .5; } else if (i > 0 && sy < a.a + half) { b = a; a = scenes[i - 1]; x = .5 + (sy - b.a) / half * .5; }
   joined = !!b; const X = b ? ease(clamp(x)) : 0, me = scenes[i], pa = within(a, sy), pb = b ? within(b, sy) : 0, p = b === me ? pb : pa;
   pass(b ? scenes.indexOf(b) : i, y, still);
-  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); for (const m of marks) { const o = Math.abs(m[1] - ny) < 24 ? 0 : 1; if (o !== m[2]) { m[2] = o; m[0].style.opacity = o; } } /* one number at a time */ needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(ny - 13).toFixed(1)}px,0)`;
+  const size = 10 ** (b ? sizeOf(a, pa) * (1 - X) + sizeOf(b, pb) * X : sizeOf(a, pa)), text = said(size); reading.textContent = text; const ny = along(size); for (const m of marks) { const o = Math.abs(m[1] - ny) < 24 ? 0 : 1; if (o !== m[2]) { m[2] = o; m[0].style.opacity = o; } } /* one number at a time */ needle.style.transform = `translate3d(0,${ny.toFixed(1)}px,0)`; reading.style.transform = `translate3d(0,${(innerWidth < 821 || S.tall ? ny - reading.offsetHeight / 2 : ny - 13).toFixed(1)}px,0)`;
   if (current !== i) { current = i; ahead(i); const lit = getComputedStyle(me.el).getPropertyValue('--lit').trim(), w = getComputedStyle(me.el).getPropertyValue('--w'); document.body.style.setProperty('--lit', lit); scale.style.setProperty('--w', w); tint = [1, 3, 5].map((k) => (parseInt(lit.slice(k, k + 2), 16) / 255) ** 2.2); }
   S.act *= Math.exp(-dt * 1.6); const k = 1 - Math.exp(-dt * 3.6), f = 1 - Math.exp(-dt * 9);
   if (!still) { S.t += dt; S.mx += (ptr.x - S.mx) * k; S.my += (ptr.y - S.my) * k; S.px += (ptr.x - S.px) * f; S.py += (ptr.y - S.py) * f; } else S.mx = S.my = 0;
@@ -162,7 +166,7 @@ function tick(now) {
   if (a.id === 'hunt' || b?.id === 'hunt') { const c = hunt.cam(a.id === 'hunt' ? pa : pb, S), D = -c.ro[2], m = Math.min(vw, vh), waits = stageB.dataset.state !== 'play', out = p > .84 && me.id === 'hunt'; const aim = chase.playing && (ptr.seen && (!coarse || ptr.down)) ? [c.ro[0] + ptr.x * .5 * vw / m * D, c.ro[1] + ptr.y * .5 * vh / m * D] : null;
     chase.step(still && !chase.playing ? 0 : dt, aim, out ? [0, 0] : S.tall ? [0, -.14 * D] : [waits ? -.24 * D * Math.min(1.4, vw / m - .6) : -.06 * D, 0]); if (chase.playing && me.id !== 'hunt') { chase.rest(); stageB.dataset.state = 'wait'; } }
   if (a.id === 'nerve' || b?.id === 'nerve') { pain.step(still && !pain.playing ? 0 : dt); if (me.id !== 'nerve' && stageN.dataset.state === 'play') { pain.rest(); stageN.dataset.state = 'wait'; } }
-  if (a.id === 'copy' || b?.id === 'copy') { const w = scribe.wrong; scribe.step(still && !scribe.playing ? 0 : dt); if (scribe.playing && scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); letter.parentElement.style.setProperty('--left', scribe.time.toFixed(3)); if (me.id !== 'copy' && stageC.dataset.state === 'play') { scribe.rest(); stageC.dataset.state = 'wait'; } }
+  if (a.id === 'copy' || b?.id === 'copy') { const w = scribe.wrong; scribe.step(still && !scribe.playing ? 0 : dt); if (me.id === 'copy') { const { c, f, R, U } = lens(copyS, within(me, sy)), q = sub([0, 0, 0], c.ro), d3 = (a) => q[0] * a[0] + q[1] * a[1] + q[2] * a[2], z = d3(f), m = Math.min(vw, vh), s_ = pick.style; s_.setProperty('--x', `${(vw / 2 + d3(R) / z * c.f * m).toFixed(1)}px`); s_.setProperty('--y', `${(vh / 2 - d3(U) / z * c.f * m).toFixed(1)}px`); } if (scribe.playing && scribe.wrong > w) voice.copy.say('copy.bad', 'scribe'); letter.parentElement.style.setProperty('--left', scribe.time.toFixed(3)); if (me.id !== 'copy' && stageC.dataset.state === 'play') { scribe.rest(); stageC.dataset.state = 'wait'; } }
   for (const v of says) { const L = LINES[v.id]; if (me.id !== v.id || (b && Math.abs(x - .5) < .3)) v.say(null); else if (L) { const l = L.find((z) => p < z[0]); v.say(l[1] === 'fold.1' && lost ? 'fold.bad' : l[1], l[2]); } v.step(still ? 0 : dt); }
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
