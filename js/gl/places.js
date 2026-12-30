@@ -156,6 +156,13 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     float N=UP?33.:60.,i=floor(g.x*N),rw=floor(i/(UP?11.:20.)),co=mod(i,UP?11.:20.),pr=(1.-.22*rw),s=(UP?.125:.150)*pr/1.78;float hd=h1(i+3.),bk=step(h1(i+77.),uWho.z*1.02),gone=step(hd,uWho.y/8.*.86)*(1.-bk);vec4 g2=vec4(g.yzw,fract(h.w*913.7));vec3 m=who(uFolk0,uTri0,uKeys.x,g2,uT*(.12+.05*hd)+hd,.3*gone);
     float X=((co+.5)/(UP?11.:20.)-.5+.02*(hd-.5))*(UP?.96:1.9)*(1.-.10*rw)-(UP?0.:C.x);vec2 at=vec2(X,(UP?-.30:-.44)+rw*.085);float l=gone*clamp(R*1.8-h.y*.7-.2,0.,1.)*.75;vec3 v=vec3(m.x*(hd>.5?1.:-1.),m.y,m.z);v.y-=l*l*1.1*(1.-v.y*.4);v.x+=.6*l*sin(h.x*30.+uT*.5);
     lum=(rim(vec3(0,0,1))*1.7+.10)*smoothstep(.30,.75,R)*(1.-.60*gone)*(1.-.18*rw);lum=min(lum,9.)+10.*(gone>.5?1.:bk>.5&&uWho.z>.01?2.:0.);return AT(C)+vec3((at+v.xy*s)*8.,v.z*s*4.);}
+#elif uShape==21
+  { // somebody wades across, and somebody a while before them; the water keeps the lower half for itself
+    vec2 C=UP?vec2(0.,.46):vec2(.34,.07);float W=UP?.62:1.,k=step(.60,h.w),go=clamp((uP-.32)/.42,0.,1.),f=fract(uT*.020+go*.62+.5*k),X=mix(-.40,.40,f)*W,on=smoothstep(0.,.10,f)*smoothstep(1.,.90,f)*(k>.5?.34*(1.-uK.y):1.);
+    vec3 m=who(uFolk0,uTri0,uKeys.x,vec4(g.xyz,fract(h.w*37.3+h.x)),uT*.36+k*.4,.35);lum=(rim(vec3(0,0,1))*2.+.10)*on;float s=(UP?.27:.37)/1.78,wl=.50,y=m.y-wl;y+=.02*sin(uT*1.9+k);vec2 q=vec2(X+m.x*s,(UP?-.115:-.135)+y*s);
+    if(y<0.||g.w>.70){float yy=abs(y);q.y=(UP?-.115:-.135)-yy*s*.92;q.x+=(.010+.030*yy)*sin(yy*17.-uT*2.4+k)+(h.x-.5)*.05*yy;lum*=.34*smoothstep(1.35,.1,yy)*(y<0.?0.:1.);}
+    if(uK.y>0.&&k<.5){float l=clamp(uK.y*1.5-h.y,0.,1.)*fract(h.z*7.+uT*.25);q.x-=l*.55;q.y+=.06*l*sin(l*9.+h.x*20.);lum*=1.-.8*l;}
+    lum=min(lum,9.)+10.*k;return AT(C)+vec3(q*8.,m.z*s*4.);}
 #elif uShape==20
   { // a child who might be, made of days; and stars that nobody has missed
     vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04),M=mix(A,B,.5);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5);
@@ -200,5 +207,6 @@ export const TONE = `  if(uShape==0)c=mix(vec3(1.,.80,.55),h33(vec3(floor(h.x*9.
   else if(uShape==17)c=tone<.5?mix(vec3(.30,.40,1.),vec3(.70,.78,1.),h.y):tone<1.5?vec3(1.,.74,.36):tone<2.5?.55+.5*cos(6.283*(vec3(.0,.33,.62)+h.x*.8+uT*.02)):tone<3.5?mix(vec3(1.,.30,.52),vec3(1.,.78,.46),h.x):mix(vec3(1.,.94,.86),vec3(1.,.72,.44),step(.72,h.x));
   else if(uShape==18)c=tone<.5?mix(vec3(1.,.84,.66),vec3(1.,.56,.30),h.y):tone<1.5?vec3(1.,.16,.07):tone<2.5?mix(vec3(1.,.97,.90),vec3(1.,.84,.56),h.x):h.w>.923?mix(vec3(1.,.36,.08),vec3(1.,.82,.42),h.y):vec3(.55,.74,1.);
   else if(uShape==19)c=tone<.5?mix(vec3(1.,.90,.74),vec3(.60,.74,1.),h.z):tone<1.5?mix(vec3(1.,.14,.10),vec3(.55,.10,.14),h.y):vec3(1.,.80,.46);
+  else if(uShape==21)c=tone<.5?mix(vec3(1.,.80,.58),vec3(1.,.50,.24),step(.66,h.x)):mix(vec3(.35,.80,1.),vec3(.60,.50,1.),h.x);
   else if(uShape==20)c=tone<.5?mix(vec3(1.,.90,.80),vec3(1.,.56,.44),step(.62,h.x)):tone<1.5?mix(vec3(1.,.66,.26),vec3(1.,.92,.68),h.x):tone<2.5?mix(vec3(.24,.44,1.),vec3(.66,.82,1.),h.x):mix(vec3(.60,.74,1.),vec3(.95,.97,1.),h.x);
   else c=tone>1.5?.55+.5*cos(6.283*(vec3(.02,.36,.66)+h.y*2.+uT*.03)):tone>.5?vec3(1.,.66,.22):mix(vec3(.72,.80,1.),vec3(1.,.88,.72),smoothstep(.42,.55,uP));`;

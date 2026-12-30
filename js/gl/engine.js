@@ -28,7 +28,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     let u = null, bad = false;
     const finish = () => {
       if (u || bad) return;
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; if (!gl.isContextLost()) console.error(sh.map((s) => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p)); return; }
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; if (!gl.isContextLost()) console.error(sh.map((s) => gl.getShaderInfoLog(s)).join('\n').trim() || gl.getProgramInfoLog(p)); return; }
       u = {}; let t = 0; gl.useProgram(p);
       for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_3D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
     };
