@@ -27,7 +27,9 @@ export function createHand({ id, S, sound, on = {}, how, need, idle: wait = 14, 
 }
 /* where the dust has been wiped off: a small sheet, one number to a place */
 export function createMask(slate, w = 96, h = 54, r = .11) {
-  const s = slate(w, h, true), a = new Uint8Array(w * h * 4), wide = w / h; let dirty = true; const put = () => { if (dirty) { s.put(a); dirty = false; } };
-  return { make: (gl) => s.make(gl), put, clear() { a.fill(0); dirty = true; }, all(q) { for (let i = 0; i < w * h; i++) a[i * 4] = Math.max(0, Math.min(255, (q * 1.4 - .4 * ((i * 2654435761 >>> 0) % 997) / 997) * 255)); dirty = true; },
+  const s = slate(w, h, true), a = new Uint8Array(w * h * 4), wide = w / h; let dirty = true;
+  // where dust goes first when nobody wipes it: in drifts, not in rows
+  const when = Float32Array.from({ length: w * h }, (_, i) => { const x = i % w * 96 / w, y = (i / w | 0) * 54 / h; return .5 + .22 * Math.sin(x * .13 + 2 * Math.sin(y * .11)) + .16 * Math.sin(y * .23 - x * .07 + 1.7 * Math.sin(x * .19)) + .12 * Math.sin(x * .41 + y * .37 + 2 * Math.sin(y * .29 + 1)); }); const put = () => { if (dirty) { s.put(a); dirty = false; } };
+  return { make: (gl) => s.make(gl), put, clear() { a.fill(0); dirty = true; }, all(q) { for (let i = 0; i < w * h; i++) a[i * 4] = Math.max(0, Math.min(255, (q * 1.6 - .6 * when[i]) * 255)); dirty = true; },
     rub(x, y) { const cx = (x / wide * .5 + .5) * w, cy = (y * .5 + .5) * h, R = r * h * 1.9; for (let j = Math.max(0, cy - R | 0); j < Math.min(h, cy + R); j++) for (let i = Math.max(0, cx - R | 0); i < Math.min(w, cx + R); i++) { const d = Math.hypot(i + .5 - cx, j + .5 - cy) / R, k = (j * w + i) * 4; if (d < 1) a[k] = Math.min(255, a[k] + 150 * (1 - d * d)); } dirty = true; } };
 }
