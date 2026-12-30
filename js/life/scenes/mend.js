@@ -3,7 +3,7 @@ import { S } from '../body.js';
 const open_ = new Float32Array(64).fill(1);
 export default {
   id: 'mend', quiet: 1,
-  cam(p, s) { const d = (s.tall ? 9.2 : 7.0) + 3 * (1 - S(0, .2, p)) + 5 * S(.86, 1, p), x = s.tall ? 0 : -1.0; return { ro: [x + s.mx * .5, -2.6 + s.my * .4, -d], ta: [x, s.tall ? -1.5 : -.55, 0], f: 1.0, roll: -.30 + .02 * Math.sin(s.t * .09) }; },
+  cam(p, s) { const d = (s.tall ? 9.2 : 7.0) + 3 * (1 - S(0, .2, p)) + 5 * S(.86, 1, p), x = s.tall ? 0 : -.35; return { ro: [x + s.mx * .5, -2.6 + s.my * .4, -d], ta: [x, s.tall ? -1.5 : -.55, 0], f: 1.0, roll: -.30 + .02 * Math.sin(s.t * .09) }; },
   look: (p, s) => ({ bloom: 1.15, echo: .18, expo: 1.08, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.mend?.done || 0, s.mend?.at?.[0] ?? 99, s.mend?.at?.[1] ?? 99, 0],
   more: (s) => ({ 'uGap[0]': s.mend?.gap || open_ }),
