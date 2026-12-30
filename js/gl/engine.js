@@ -30,7 +30,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
       if (u || bad) return;
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; if (!gl.isContextLost()) console.error(sh.map((s) => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p)); return; }
       u = {}; let t = 0; gl.useProgram(p);
-      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), at = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_3D; if (tex) gl.uniform1i(at, t); u[a.name] = { at, type: a.type, tex: tex ? t++ : -1 }; }
     };
     return {
       ready() { if (u) return true; if (bad) return false; if (par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return false; finish(); return !!u; },
@@ -38,7 +38,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
       use(v) {
         finish(); if (!u) return false; gl.useProgram(p);
         for (const k in v) { const a = u[k], x = v[k]; if (!a || x == null) continue;
-          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x); else if (a.type === gl.INT_VEC2) gl.uniform2iv(a.at, x);
+          if (a.tex >= 0) { gl.activeTexture(gl.TEXTURE0 + a.tex); gl.bindTexture(a.type === gl.SAMPLER_3D ? gl.TEXTURE_3D : gl.TEXTURE_2D, x); } else if (a.type === gl.FLOAT) gl.uniform1f(a.at, x); else if (a.type === gl.INT) gl.uniform1i(a.at, x); else if (a.type === gl.INT_VEC2) gl.uniform2iv(a.at, x);
           else if (a.type === gl.FLOAT_VEC2) gl.uniform2fv(a.at, x); else if (a.type === gl.FLOAT_VEC3) gl.uniform3fv(a.at, x); else if (a.type === gl.FLOAT_VEC4) gl.uniform4fv(a.at, x); else gl.uniformMatrix3fv(a.at, false, x); }
         return true;
       },
@@ -87,10 +87,11 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
     const jobs = [wait];
     for (const id of S.folk || []) jobs.push(body(person, id).done);
+    if (S.load) jobs.push(S.load(gl).then((x) => { e.own = x; }));
     if (S.idol) jobs.push(idol.load());
     if (S.words) jobs.push(dust.words(...S.words(canvas.clientHeight > canvas.clientWidth * 1.05)));
     if (S.assets) jobs.push(Promise.all(S.assets.map((a) => pic(a).done)).then(() => { const [a, b] = S.assets.map((x) => pic(x).img); if (a.naturalWidth && b.naturalWidth) return dust.weave(a, b); }));
-    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0] }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
+    e.done = Promise.all(jobs).then(() => { if (e.p.bad || !T) return; const st = { t: 1, mx: 0, my: 0, px: 0, py: 0, strike: 0 }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); try { const L = lens(S.cam(.5, st)); pass(e.p, T.m, { uNoise: noise, uRes: [W, H], uM: [0, 0], uT: 1, uP: .5, uF: L.f, uQ: .3, uLoop: round, uRo: L.ro, uCam: L.m, uK: S.knobs ? S.knobs(.5, st) : [0, 0, 0, 0], ...e.own }); } finally { gl.disable(gl.SCISSOR_TEST); } }); return e.done;
   }
 
   /* ---- a scene may keep a sheet that lives by its own rule: S.sheet = { w, h, steps, frag, feed(p, s) }. Its shaders read it as uSheet ---- */
@@ -122,7 +123,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
 
   /* ---- a camera from two points ---- */
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
-  function lens(c) { const f = norm(sub(c.ta, c.ro)); let r = norm(cross([0, 1, 0], f)), u = cross(f, r); const cs = Math.cos(c.roll || 0), sn = Math.sin(c.roll || 0); const R = r.map((x, i) => x * cs + u[i] * sn), U = u.map((x, i) => u[i] * cs - r[i] * sn); return { ro: c.ro, fw: f, m: [...R, ...U, ...f], f: c.f }; }
+  function lens(c) { const f = norm(sub(c.ta, c.ro)); let r = norm(cross(c.up || [0, 1, 0], f)), u = cross(f, r); const cs = Math.cos(c.roll || 0), sn = Math.sin(c.roll || 0); const R = r.map((x, i) => x * cs + u[i] * sn), U = u.map((x, i) => u[i] * cs - r[i] * sn); return { ro: c.ro, fw: f, m: [...R, ...U, ...f], f: c.f }; }
 
   let hcur = 0, seenDust = null;
   const Q = () => STEPS[step].q, LAMP = [1, .55, .20], half = (a) => { const m = Math.min(W, H); return [a[0] * .5 * W / m, a[1] * .5 * H / m]; };
@@ -132,7 +133,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   function world(out, id, p, s, aux) {
     const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0], uSheet = sheet(S, p, s, tick);
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...extra(S, s) });
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...e.own, ...extra(S, s) });
     return { L, look: S.look(p, s), S, k, uSheet };
   }
 

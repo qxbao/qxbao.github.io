@@ -76,7 +76,7 @@ const LINES = { dead: [[.20, null], [.34, 'dead.1', 'scale'], [.46, 'dead.2', 's
 const cut = S.cut = { at: [.1, 0], k: 0, len: 0, feed: new Float32Array(32), auto: 0 }, stageA = $('#scratch'); let last_ = null, tore = 0;
 const sub = (a, b) => a.map((x, i) => x - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 function touch(x, y, p) { // from the screen to the skin
-  const c = scratch.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross([0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m, d = R.map((v, i) => v * a + U[i] * b + f[i] * c.f);
+  const c = scratch.cam(p, S), f = unit(sub(c.ta, c.ro)), r = unit(cross(c.up || [0, 1, 0], f)), u = cross(f, r), cs = Math.cos(c.roll), sn = Math.sin(c.roll), R = r.map((v, i) => v * cs + u[i] * sn), U = u.map((v, i) => v * cs - r[i] * sn), m = Math.min(vw, vh), a = (x - .5) * vw / m, b = (y - .5) * vh / m, d = R.map((v, i) => v * a + U[i] * b + f[i] * c.f);
   const e = unit(d); let k = 0, g = 1, q = c.ro; for (let i = 0; i < 60 && g > .004 && k < 40; i++) { q = c.ro.map((v, j) => v + e[j] * k); g = gap(q); k += g; } if (g > .02) return null; q = flat(q); return Math.max(Math.abs(q[0]), Math.abs(q[1])) < SPAN * .9 ? q : null;
 }
 let queue = [];
