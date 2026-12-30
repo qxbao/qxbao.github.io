@@ -65,7 +65,8 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
     float m=0.;vec2 g=vec2(0);for(int j=0;j<4;j++){vec2 y=q-uLobe[j].xy;float e=exp(-dot(y,y)*uLobe[j].z);m+=e;g-=2.*uLobe[j].z*y*e;}for(int j=0;j<3;j++){vec2 A=uLobe[j].xy,B=uLobe[j+1].xy-A,y=q-A;y-=B*sat(dot(y,B)/(dot(B,B)+.01));m+=.40*exp(-dot(y,y)*22.);}
     float nd=(m-.42)/(length(g)+.35),ni=ss(-px*1.4,px*1.4,nd),cr=n2(q*7.+3.)*.6+n2(q*17.)*.4;c=mix(c,vec3(.36,.10,.95)*(.16+.70*cr*cr)+vec3(1.,.20,.80)*(exp(-max(nd,0.)*7.)*.42+.24*ss(.52,.75,cr)),ni*.94);c+=vec3(.86,.42,1.)*thr(nd,.035)*.62;
     col+=c*in_;col+=vec3(.10,.70,.80)*exp(-max(d,0.)*2.1)*(1.-in_)*(.07+.22*front);
-    col+=vec3(1.,.72,.34)*thr(l-R*(1.+uK.x*.0)-3.*(1.-uK.x),.10)*uK.x*.5;}}
+    // a catch: a shiver of light runs out through it and is gone
+    col+=vec3(1.,.62,.26)*exp(-max(d,0.)*1.5)*(1.-in_)*uK.x*uK.x*.22+vec3(.30,1.,.86)*in_*uK.x*uK.x*.10*gr;}}
   // the edge of the drop
   col*=1.-.90*ss(${ROOM - 3}.,${ROOM + 3}.,length(w));
   col*=mix(vec3(1.),vec3(.52,.60,.85),uK.y*.55);
