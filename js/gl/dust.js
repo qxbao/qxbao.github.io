@@ -9,7 +9,8 @@ ${PLACE}
 void main(){vec4 p=textureLod(uPos,v,0.),w=textureLod(uVel,v,0.);
   vec4 h=vec4(h33(vec3(v*713.,1.)),h2(v*917.+3.));float l;vec3 g=seat(h,v,l);
   vec3 d=g-p.xyz;float D=length(d);bool firm=uFirm>.5;float far=uShape>46&&uShape<51?6.:firm?90.:7.;
-  if(uKeep<.5||!(D<far)||p.w!=float(uShape+1)){oP=vec4(g,float(uShape+1));oV=vec4(0,0,0,l);return;}
+  bool lost=(floatBitsToUint(D)&0x7f800000u)==0x7f800000u; // a grain sent nowhere, before its scene had arrived; asked in bits, since compilers drop the plain question
+  if(uKeep<.5||lost||!(D<far)||p.w!=float(uShape+1)){oP=vec4(g,float(uShape+1));oV=vec4(0,0,0,l);return;}
   float k=firm?(uShape==3||uShape==10?26.:150.):14.;vec3 a=d*k-w.xyz*(firm?(uShape==3||uShape==10?7.:21.):6.);
   vec3 q=p.xyz*.55+uT*.12;vec3 c=vec3(n3(q)-n3(q+9.),n3(q+17.)-n3(q+31.),n3(q+43.)-n3(q+59.));a+=c*(firm?1.3+uStir*9.:4.);
   // the pointer is a finger pushed through them

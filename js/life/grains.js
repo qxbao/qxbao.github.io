@@ -129,7 +129,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
     vec3 p=a.xyz,c=vec3(.02,-.10,.02),ax=normalize(vec3(.42,-.86,.28));p-=n.xyz*act*mix(.020,.012,uK.z)*mus;p+=n.xyz*.012*uK.y*(1.-mus);{vec3 r=p-c;float l=dot(r,ax);vec3 o=r-ax*l;float k=v*uK.y;r=ax*l*(1.-.10*k)+o*(1.-.19*k);float g=.30*k*(l+.2);vec3 e=cross(ax,r);p=c+r*cos(g)+e*sin(g)+ax*dot(ax,r)*(1.-cos(g));}
     vec3 N=n.xyz;p*=6.4;float ca=cos(uK.x),sa=sin(uK.x);p.xz=vec2(p.x*ca+p.z*sa,-p.x*sa+p.z*ca);N.xz=vec2(N.x*ca+N.z*sa,-N.x*sa+N.z*ca);p.z=-p.z;N.z=-N.z;vec3 l=normalize(p-uRo);float f=-dot(N,l),ri=1.-abs(f),front=smoothstep(-.10,.22,f),sh=smoothstep(.10,.80,n.w),fib=.55+.45*sin((a.y*1.1+a.x*.9+a.z*.4)*150.+6.*sin(a.x*11.+a.z*7.)),gap=1.-(1.-tie)*smoothstep(.40,.485,q.z);
     float cutoff=a.w>1.5?1.-smoothstep(.30,.50,abs(a.y)+.5*abs(a.x)*0.):1.;lum=(mus>.5?(.10+.42*pow(max(f,0.),1.5)*fib+1.1*ri*ri*ri)*sh*gap+act*(tie>.5?.55+.9*h.z:.9+2.2*h.z)*gap*mix(.55,1.,sh):(a.w>3.5?.55+.5*ri:.12+.9*ri*ri)*(.4+.6*sh))*mix(.10,1.,front)*cutoff;
-    float hue=mus>.5?(tie>.5?0.:10.):a.w>3.5&&a.w<4.5?20.:a.w>4.5||(a.w>2.5&&a.w<3.5)?10.:0.;if(act>.35&&mus>.5&&tie>.5)hue=20.;lum=hue+min(lum,9.);{vec3 s=normalize(cross(N,vec3(.3,.8,.5)));vec2 o=(h.yz-.5)*.085;p+=s*o.x+cross(N,s)*o.y;}return p+N*.02*h.z;}
+    float hue=mus>.5?(tie>.5?0.:10.):a.w>3.5&&a.w<4.5?20.:a.w>4.5||(a.w>2.5&&a.w<3.5)?10.:0.;if(act>.35&&mus>.5&&tie>.5)hue=20.;lum=hue+min(lum,9.);{vec3 s=normalize(cross(N,vec3(.3,.8,.5))+1e-5);vec2 o=(h.yz-.5)*.085;p+=s*o.x+cross(N,s)*o.y;}return p+N*.02*h.z;}
   vec3 q=near(h,vec3(3.4,3.0,6.),vec3(.18*sin(uT*.6+h.w*40.),.18*cos(uT*.5+h.w*60.),.10*sin(uT*.4+h.x*30.)));lum=(.35+1.1*step(.9,h.z))+10.*floor(h.w*2.999);return q;}
 `;
 export const TONE = `
