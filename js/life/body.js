@@ -1,6 +1,6 @@
 // Real things, kept as numbers: where the atoms of a protein are, how a nerve runs through somebody's skin, what a microscope saw. Each file says where it came from in README.md.
 // A file is 16-bit whole numbers, low bytes first and then the high ones, zipped. A shader reads it as a sheet of points.
-const get = async (name) => { const r = await fetch(new URL('../../img/b/' + name, import.meta.url)); if (!r.ok) throw new Error(name); const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = b.length >> 1, o = new Int16Array(n); for (let i = 0; i < n; i++) o[i] = b[i] | b[n + i] << 8; return o; };
+export const get = async (name) => { const r = await fetch(new URL('../../img/b/' + name, import.meta.url)); if (!r.ok) throw new Error(name); const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = b.length >> 1, o = new Int16Array(n); for (let i = 0; i < n; i++) o[i] = b[i] | b[n + i] << 8; return o; };
 // width: points to a row; of: numbers to a point (a fifth is the number of the fibre, kept in the hundreds of the fourth); scale: what one unit was multiplied by
 export async function points(gl, name, width, of, scale) {
   let a, n; try { a = await get(name); n = a.length / of; } catch (e) { console.warn(name, e); a = new Int16Array(of * width); n = width; }

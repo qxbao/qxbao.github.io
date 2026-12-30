@@ -160,7 +160,7 @@ function pass(n, y, still) {
 
 /* ---------- one clock ---------- */
 const canvas = $('#world'), calm = new Float32Array(16), hush = new Float32Array(4), ptr = { x: 0, y: 0, lx: null, ly: null, down: false };
-let was_ = null, engine = null, tint, beat = 0, glideStep = null, last = 0, now_ = 0, sy = scrollY, vel = 0, current = null, joined = false, dead = false;
+let was_ = null, reel = null, engine = null, tint, beat = 0, glideStep = null, last = 0, now_ = 0, sy = scrollY, vel = 0, current = null, joined = false, dead = false;
 const wake = () => { if (!beat) beat = requestAnimationFrame(tick); }, ask = (f) => { glideStep = f; wake(); };
 function tick(now) {
   beat = 0; const gap = now - last, dt = clamp(gap / 1000, .001, .05); last = now_ = now; const g = glideStep; glideStep = null; g?.(now);
@@ -186,11 +186,11 @@ function tick(now) {
   if (audio?.on) audio.set({ scene: me.id, p, vel, trans: b ? .6 * (1 - Math.abs(x - .5) * 2) : 0 });
   const glass = panes(vw, vh, still ? 0 : dt); glass.ptr = [(ptr.x + 1) / 2, ptr.seen ? (ptr.y + 1) / 2 : 2];
   let q = 0; hush.fill(0); for (const c of hushed) { const r = c.el.getBoundingClientRect(); if (r.bottom < -vh * .15 || r.top > vh * 1.15 || !r.width) { c.on = 0; continue; } c.on += ((c.el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false ? 1 : 0) - c.on) * (still ? 1 : 1 - Math.exp(-dt * 5)); if (c.on < .02 || q > 3) continue; calm.set([r.left / vw, 1 - r.bottom / vh, r.right / vw, 1 - r.top / vh], q * 4); hush[q++] = c.k * c.on * (b ? clamp(Math.abs(x - .5) * 3 - .5) : 1); }
-  let drawn = true; if (engine) { drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } }
+  let drawn = true; if (engine) { drawn = engine.frame({ a: a.id, b: b?.id, x: X, pa, pb, s: S, dt: still ? 0 : dt, gap, vel: still ? 0 : vel, css: [vw, vh], dpr: devicePixelRatio || 1, calm, hush, glass, tint, people: null, plain: still }); canvas.classList.toggle('blind', !drawn); if (engine.stats.tired) { engine = null; plain(); } } else if (reel) { reel.draw(a.id, pa, b?.id, pb, X, S.t, still); drawn = !reel.busy; }
   if (!document.hidden && (!still || !drawn || sy !== y || glideStep || chase.playing || pain.playing || scribe.playing || climb.busy || pain.level > .01 || queue.length || says.some((v) => v.el.classList.contains('on')))) wake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); wake(); } }); addEventListener('scroll', wake, { passive: true });
-async function ahead(i) { if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
+async function ahead(i) { if (reel) for (const j of [i, i + 1, i - 1]) if (scenes[j]) reel.load(scenes[j].id); if (!engine) return; for (const j of [i + 1, i]) if (scenes[j]) engine.joint(scenes[j].id); for (const j of [i, i + 1, i - 1]) if (scenes[j]) { await engine.warm(scenes[j].id); wake(); if (current !== i || !engine) return; } }
 
 /* ---------- hands ---------- */
 const letGo = glide(isStill, ask), at = (e) => [clamp(e.clientX / vw), clamp(1 - e.clientY / vh)];
@@ -210,9 +210,9 @@ motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-
 
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn,#herd .btn,#breed .btn,#mend .btn,#self-b,.forms .btn').forEach((b) => { b.hidden = true; }); wake(); }
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); import('./reel.js').then(({ createReel }) => { reel = createReel(canvas, wake, () => n.remove()); wake(); }); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn,#copy .btn,#herd .btn,#breed .btn,#mend .btn,#self-b,.forms .btn').forEach((b) => { b.hidden = true; }); wake(); }
 async function world() {
-  const { createEngine } = await import('./world.js'); engine = createEngine(canvas, { wake }); if (!engine) return plain();
+  const { createEngine } = await import('./world.js'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { wake }); if (!engine) return plain();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
   await engine.warm(scenes[Math.max(0, scenes.findIndex((s) => scrollY < s.b))].id);
 }

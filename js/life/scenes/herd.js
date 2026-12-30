@@ -3,7 +3,7 @@ import { slate, S } from '../body.js';
 export const HERD = slate(128, 2); const none = new Float32Array(32);
 export default {
   id: 'herd', load: async (gl) => ({ uPts: HERD.make(gl) }),
-  cam(p, s) { const d = (s.tall ? 9.4 : 7.0) + 5 * (1 - S(0, .2, p)) - 3 * S(.86, 1, p), x = s.tall ? 0 : -1.1; return { ro: [x + s.mx * .7 + .5 * Math.sin(s.t * .09), -1.8 + s.my * .5, -d], ta: [x + s.mx * .2, s.tall ? -1.9 : -.35, 0], f: 1.0, roll: .03 * Math.sin(s.t * .08) }; },
+  cam(p, s) { const d = (s.tall ? 7.2 : 7.0) + 5 * (1 - S(0, .2, p)) - 3 * S(.86, 1, p), x = s.tall ? 0 : -1.1; return { ro: [x + s.mx * .7 + .5 * Math.sin(s.t * .09), -1.8 + s.my * .5, -d], ta: [x + s.mx * .2, s.tall ? -1.5 : -.35, 0], f: 1.0, roll: .03 * Math.sin(s.t * .08) }; },
   look: () => ({ bloom: 1.15, echo: .30, expo: 1.08, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.herd?.full || 0, 0, 0, 0], more: (s) => ({ 'uFood[0]': s.herd?.food || none }),
   dust: { a: 53, n: 1, size: 1.75, gain: .95, firm: 1 },

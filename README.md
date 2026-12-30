@@ -36,7 +36,7 @@ npx serve .
 
 ## The second page
 
-At the end of the first page the visitor is asked whether they want to understand life more deeply. Whoever says yes goes to `life/`, a way down that starts above an open hand and goes in through the skin of one fingertip: a scratch, the dead cells, a white cell on the hunt, and the size at which things stop having a colour. It is the first part of a longer descent.
+At the end of the first page the visitor is asked whether they want to understand life more deeply. Whoever says yes goes to `life/`, a way down that starts above an open hand and goes in through the skin of one fingertip: a scratch, the dead cells, a nerve, a white cell on the hunt, a mitochondrion, the size at which things stop having a colour, the copying of DNA, a protein folding, water, one atom of hydrogen. Then back up, where the visitor marks on the ruler the size at which life begins: a membrane that assembles itself, bacteria, a drug, a pattern, and the scratch closing.
 
 | Path | What it holds |
 |---|---|
@@ -46,9 +46,12 @@ At the end of the first page the visitor is asked whether they want to understan
 | `js/life/hand.js` | The open hand: a field of distances round a real model, and the folds of its skin, laid on from straight above |
 | `js/life/chase.js` | The hunt: a soft body of 48 points that pours itself forward, dents, and closes round what it eats |
 | `js/life/membrane.js` | What holds the words of whoever speaks: a cell membrane in SVG |
+| `js/life/climb.js`, `js/life/herd.js`, `js/life/breed.js` | What can be played on the way up: feeding bacteria, pouring a drug over them, closing the wound |
+| `js/life/film.js`, `js/life/film-run.js`, `js/life/film-start.js` | A film of fat in water (210 molecules, Cooke's model in two dimensions), worked out in a worker while one watches, and where it had got to by itself after 313,000 steps |
+| `js/life/reel.js`, `img/v/life-*.webm` | For machines without a graphics card: the same worlds as films wound by the scroll |
 | `js/life/going.js`, `js/life/print.js` | The way there: the last light of the first page runs along the ridges of a fingertip |
 
-There are no films for this page yet: without a graphics card it has only its words. `?stats` puts `__life` in the console.
+`?film` shows the filmed version of this page too, `?stats` puts `__life` in the console.
 
 ## Adding a world
 

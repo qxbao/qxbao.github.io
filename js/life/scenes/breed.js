@@ -3,7 +3,8 @@ import { slate, S } from '../body.js';
 export const GW = 256, GH = 160, PLATE = slate(GW, GH, true), SIZE = [16, 10];
 export default {
   id: 'breed', load: async (gl) => ({ uPlate: PLATE.make(gl) }),
-  cam(p, s) { const d = (s.tall ? 9.6 : 7.4) + 4 * (1 - S(0, .2, p)) - 2 * S(.86, 1, p), x = s.tall ? 0 : -1.3; return { ro: [x + s.mx * .5, -3.4 + s.my * .4, -d], ta: [x + s.mx * .1, s.tall ? -1.3 : -.3, 0], f: 1.0, roll: .02 * Math.sin(s.t * .1) }; },
+  cam(p, s) { if (s.tall) { const d = 6.6 + 3 * (1 - S(0, .2, p)) - 1.6 * S(.86, 1, p); return { ro: [-2.2 + s.my * .4, s.mx * .5, -d], ta: [-.6, s.mx * .1, 0], f: 1.0, roll: -1.5708 + .02 * Math.sin(s.t * .1) }; }
+    const d = (s.tall ? 9.6 : 7.4) + 4 * (1 - S(0, .2, p)) - 2 * S(.86, 1, p), x = s.tall ? 0 : -1.3; return { ro: [x + s.mx * .5, -3.4 + s.my * .4, -d], ta: [x + s.mx * .1, s.tall ? -1.3 : -.3, 0], f: 1.0, roll: .02 * Math.sin(s.t * .1) }; },
   look: () => ({ bloom: 1.05, echo: .16, expo: 1.06, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.breed?.pour || 0, s.breed?.dose || 0, 0, 0],
   dust: { a: 54, n: .8, size: 1.25, gain: .85, firm: 1 },
@@ -17,7 +18,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.
   vec4 c=at(w);float d=ss(.18,.75,c.r+.35*(n2(P*17.)-.5)),h=.07;vec2 g=vec2(at(w+vec2(h,0)).r-at(w-vec2(h,0)).r,at(w+vec2(0,h)).r-at(w-vec2(0,h)).r);
   // each patch keeps the direction it grew in
   vec2 dir=normalize(vec2(at(w+vec2(.3,0)).a-at(w-vec2(.3,0)).a,at(w+vec2(0,.3)).a-at(w-vec2(0,.3)).a)+vec2(.02,.01));vec2 q=vec2(dot(P,dir),dot(P,vec2(-dir.y,dir.x)));float gr=n2(vec2(q.x*3.,q.y*15.)+c.a*40.),gr2=n2(P*38.);
-  vec3 k=kin(c.g);vec3 col=k*d*(.045+.26*gr*gr+.13*gr2*gr2)+k*ss(.10,.55,length(g))*(.35+.8*gr)*.9;
+  vec3 k=kin(c.g);vec3 col=k*d*(.07+.34*gr*gr+.18*gr2*gr2)+k*ss(.10,.55,length(g))*(.35+.8*gr)*.9;
   // cells, where one is near enough to tell them apart
   vec2 u=rot(c.a*6.28)*P*vec2(9.,22.);vec2 i=floor(u),f=fract(u)-.5;float cell=ss(.46,.20,length(f*vec2(1.,1.15)))*(.4+.6*h2(i));col+=k*cell*d*.13;
   // the drug
