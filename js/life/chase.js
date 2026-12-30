@@ -71,12 +71,12 @@ export function createChase({ S, sound, on }) {
     }
   }
   function core(dt) {
-    lobes.forEach((l, i) => { const back = .55, a = i * 1.62 + .4 + Math.sin(time * .23 + i) * .3, tx = -Math.cos(cell.dir) * back * cell.go * 1.3 + Math.cos(a) * .74, ty = -Math.sin(cell.dir) * back * cell.go * 1.3 + Math.sin(a) * .74; l.vx += ((tx - l.x) * 16 - l.vx * 5.5 - cell.vx * .10) * dt; l.vy += ((ty - l.y) * 16 - l.vy * 5.5 - cell.vy * .10) * dt; l.x += l.vx * dt; l.y += l.vy * dt; });
+    lobes.forEach((l, i) => { const back = .55, a = (i - 1.5) * 1.22 + 2.3 + time * .05 + Math.sin(time * .23 + i) * .2, tx = -Math.cos(cell.dir) * back * cell.go * 1.3 + Math.cos(a) * (.84 + .12 * (i % 2)), ty = -Math.sin(cell.dir) * back * cell.go * 1.3 + Math.sin(a) * (.84 + .12 * (i % 2)); l.vx += ((tx - l.x) * 16 - l.vx * 5.5 - cell.vx * .10) * dt; l.vy += ((ty - l.y) * 16 - l.vy * 5.5 - cell.vy * .10) * dt; l.x += l.vx * dt; l.y += l.vy * dt; });
   }
   function write() {
     out.cell.set(cell.r); out.body[0] = cell.x; out.body[1] = cell.y; out.body[2] = Math.cos(cell.dir) * Math.min(1, .25 + cell.go); out.body[3] = Math.sin(cell.dir) * Math.min(1, .25 + cell.go);
     red.forEach((o, i) => out.red.set([o.x, o.y, o.t, o.w], i * 4)); bugs.forEach((b, i) => { b.links.forEach((l, k) => out.bug.set([l.x, l.y, l.in >= 1 ? 0 : l.z, l.in], (i * LINKS + k) * 4)); const h = b.links[2]; out.smell.set([h.x, h.y, b.eaten ? 0 : 2.3, 0], i * 4); });
-    lobes.forEach((l, i) => out.lobe.set([l.x, l.y, 3.7 + .5 * (i % 2), 0], i * 4));
+    lobes.forEach((l, i) => out.lobe.set([l.x, l.y, [5.4, 4.4, 6.2, 4.9][i], 0], i * 4));
   }
   write();
   return {

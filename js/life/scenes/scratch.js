@@ -64,36 +64,39 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){
   vec2 q=flat_(p);bool on=dot(p,p)<60.&&max(abs(q.x),abs(q.y))<SPAN;vec4 s=on?skin(q):vec4(0.);
   float far=ss(6.,46.,t),cz=sat(dent*1.5-.10)*(1.-ss(.0,.4,pad)),side_=!on&&p.x<-5.?1.:0.;
   // its folds come from a picture of the same hand, laid on from straight above
-  vec3 sk=vec3(.5,.5,.35);{float up=ss(.05,.45,dot(n,UPW));vec3 a=palm(m.xz);sk=mix(sk,a,up);float h=max(.05,px*t);vec2 gd=vec2(palm(m.xz+vec2(h,0)).r-a.r,palm(m.xz+vec2(0,h)).r-a.r)/h;float k=up*(1.-.8*ss(.2,.9,pad)*ss(16.,8.,t));
-    n=normalize(n-TURN*vec3(gd.x,0.,gd.y)*.16*k);cz=max(cz*.45,ss(.47,.10,a.r)*k);}
+  vec3 sk=vec3(.5,.5,.35);{float up=ss(.05,.45,dot(n,UPW));vec3 a=palm(m.xz);sk=mix(sk,a,up);float h=max(.05,px*t);vec2 gd=vec2(palm(m.xz+vec2(h,0)).r-a.r,palm(m.xz+vec2(0,h)).r-a.r)/h;float k=up*(1.-.8*ss(.2,.9,pad)*ss(16.,8.,t))*(side_>.5?ss(9.,18.,t):1.);
+    n=normalize(n-TURN*vec3(gd.x,0.,gd.y)*.16*k);cz=max(cz*.18,ss(.47,.10,a.r)*k);}
   // how much flesh the lamp has to come through: thin edges glow, and the bones stand in its way
   float thru=exp(-th*mix(.62,.50,far));if(side_>.5)thru*=mix(.22,1.,far);
   // the rest of the hand has ridges too, too fine to follow from up here
-  if(!on||max(abs(q.x),abs(q.y))>SPAN-.6){vec2 y=q;bool end_=dot(p,p)<60.&&q.y>-4.6;float sm=dot(p,p)<60.?q.y+4.6:-9.;for(int i=0;i<4;i++){vec3 w=p-EC[i];float a=dot(w,EA[i]),c=dot(w,EN[i]),b=dot(w,cross(EN[i],EA[i]));if(a>-9.&&b*b+c*c<16.&&a<5.)sm=a+5.5;if(a>-5.5&&b*b+c*c<16.&&a<5.){end_=true;y=vec2(2.3*atan(b,c)*(i>1?-1.:1.),a+.4*float(i&1));}}
-    float f=end_?ridges(y):6.2*(m.z*.9+.35*sin(m.x*.35+1.)*m.x*.3)+3.4*n2(m.xz*vec2(.42,.30))+1.1*n2(m.xz*1.1),far_=px*t*6.4,a=ss(.10,.80,.5+.5*cos(6.28318*f))*ss(.32,.13,far_)+.88*ss(.13,.32,far_);sm+=.5*n2(m.xz*1.3)-.25;a=mix(mix(.34,.62,ss(12.,34.,t)),a,ss(.05,1.6,abs(sm))*mix(.5,1.,ss(-.2,.2,sm)));s.a=mix(a,s.a,on?ss(SPAN-.05,SPAN-.5,max(abs(q.x),abs(q.y))):0.);if(side_>.5)s.a=mix(s.a,.88,.6*ss(16.,7.,t));}
+  if(!on||max(abs(q.x),abs(q.y))>SPAN-.6){vec2 y=q;bool end_=dot(p,p)<60.&&q.y>-4.6;float sm=dot(p,p)<60.?q.y+4.6:-9.;for(int i=0;i<4;i++){vec3 w=p-EC[i];float a=dot(w,EA[i]),c=dot(w,EN[i]),b=dot(w,cross(EN[i],EA[i]));if(a>-9.&&b*b+c*c<16.&&a<5.)sm=a+5.5;if(a>-5.5&&b*b+c*c<16.&&a<5.){end_=true;y=vec2(2.3*atan(b,c)*(i>1?-1.:1.),a+.4*float(i&1));if((i&1)==0){y.x+=(i==0?.42:-.5)*min(y.y+.3,0.);y.y=(y.y-.25)*mix(.16,1.05,ss(-.7,.6,y.y))+.1;}}}   // the middle and little fingers have loops, the others whorls
+
+    float f=end_?ridges(y):6.2*(m.z*.9+.35*sin(m.x*.35+1.)*m.x*.3)+3.4*n2(m.xz*vec2(.42,.30))+1.1*n2(m.xz*1.1),far_=px*t*6.4,a=ss(.10,.80,.5+.5*cos(6.28318*f))*ss(.32,.13,far_)+.88*ss(.13,.32,far_);sm+=.5*n2(m.xz*1.3)-.25;a=mix(mix(.34,.62,ss(12.,34.,t)),a,ss(.05,1.6,abs(sm))*mix(.10,1.,ss(-.2,.2,sm)));s.a=mix(a,s.a,on?ss(SPAN-.05,SPAN-.5,max(abs(q.x),abs(q.y))):0.);if(side_>.5)s.a=mix(s.a,.6,ss(19.,12.,t));}
   if(on)s.a=mix(s.a,.88,ss(.13,.32,px*t*6.4));
   vec3 v=-rd;float nv=max(dot(n,v),0.),rim=pow(1.-nv,3.);vec3 L=normalize(vec3(.35,.34,1.));float back=max(dot(n,L),0.);q=on?q:m.xz;
   float cr=s.a,edge=cr*(1.-cr)*4.,gr=.38+.24*n3(vec3(q*46.,1.))+.38*pow(n3(vec3(q*230.,4.)),2.),key=max(dot(n*TURN,normalize(vec3(-.55,.62,.42))),0.);gr=mix(gr,.40+.45*n2(m.xz*2.3)*n2(m.xz*7.)+.35*n2(m.xz*21.),far);
   // stained skin: the furrows are nearly black, the flanks catch the stain, the crests are thin and let the lamp through
   vec3 deep=vec3(.010,.018,.090),stain=mix(vec3(.02,.30,.62),vec3(.05,.78,.74),ss(.2,.9,gr+mix(.25*sin(q.x*2.+q.y*1.4),.34*(n2(m.xz*.16+3.)-.5)+.16*(n2(m.xz*.8)-.5)+.10,ss(6.,10.,t))));
-  col=mix(deep*.7,stain*(.05+.22*gr),cr*.85);col+=stain*edge*edge*(.26+.95*back)*(.35+.75*gr);{float c0=thr(1.-cr,.10);col+=mix(stain,vec3(.55,.95,1.),.35)*c0*.10*(.4+gr);}col+=vec3(.42,.86,1.)*rim*(.20+.5*cr)*.75;
-  col*=mix(1.,(.30+1.4*sk.r)*(.55+.9*sk.g),1.-ss(.0,.5,pad));
+  col=mix(deep*.7,stain*(.05+.22*gr),cr*.85);rim*=1.-.8*ss(.05,.4,s.g);col+=stain*edge*edge*(.26+.95*back)*(.35+.75*gr);{float c0=thr(1.-cr,.10);col+=mix(stain,vec3(.55,.95,1.),.35)*c0*.10*(.4+gr);}col+=vec3(.42,.86,1.)*rim*(.20+.5*cr)*.75;
+  col*=mix(mix(1.,.30+.95*key,ss(8.,22.,t)),(.30+1.4*sk.r)*(.55+.9*sk.g)*(.20+.92*key*key),1.-ss(.0,.8,pad));
   // seen from high up, the stain follows the form of the hand
   col=mix(col,stain*(.012+.42*key*key*key+.06*key)*(.75+.35*gr)*(.25+3.*sk.g*sk.g)*(.35+1.3*sk.r)+vec3(.42,.86,1.)*rim*.10,far*.85);col*=1.-.55*min(cz,1.);
   // light that has been through flesh comes out red
   col+=(vec3(1.,.085,.035)*thru*1.05+vec3(1.,.42,.16)*pow(thru,3.)*.95)*(.55+.45*gr)*(1.-.35*edge)*mix(1.05,1.35,far);col+=vec3(1.,.07,.04)*(.085*mix(.42,1.,far)*(.7+.4*gr)*(.35+2.2*sk.b*sk.b)*(.4+1.2*sk.r)+.03*min(cz,1.));col+=vec3(1.,.52,.26)*pow(max(dot(reflect(rd,n),L),0.),18.)*(.25+cr)*.35*(1.-far*.6);
+  if(on&&px*t<.0062){vec2 u=q*62.+1.9*vec2(n2(q*15.),n2(q*15.+7.))+.22*vec2(n2(q*170.),n2(q*170.+7.)),i=floor(u);float a=9.,b=9.;vec2 c=i;for(int y=-1;y<=1;y++)for(int k=-1;k<=1;k++){vec2 g_=i+vec2(k,y),o_=g_+.5+.40*vec2(sin(h2(g_)*40.),cos(h2(g_+5.)*40.))-u;float l=dot(o_,o_);if(l<a){b=a;a=l;c=g_;}else b=min(b,l);}
+    float w=ss(.0062,.0030,px*t)*(1.-ss(.02,.12,s.r)),ln=ss(.16,.02,sqrt(b)-sqrt(a)),h=h2(c+2.);h=mix(h,n2(q*85.),.45);col*=mix(1.,(.72+.55*h*h+.1*h)*(1.-.32*ln*(.3+n2(q*30.))),w);col+=stain*ln*ss(.6,.95,h2(c+8.))*w*.22*(.3+cr);}
   if(on&&t<24.) // a pore every so often along each crest, breathing
   {vec2 i=floor(q*3.4),c=vec2(0);float m=9.;for(int y=-1;y<=1;y++)for(int k=-1;k<=1;k++){vec2 g_=i+vec2(k,y),o_=(g_+.2+.6*vec2(h2(g_),h2(g_+9.)))/3.4;float l=length(o_-q);if(l<m){m=l;c=g_;}}
     float on=ss(.72,.95,cr),br=.55+.45*sin(uT*(.5+h2(c+3.))+h2(c)*40.);col=mix(col,deep*.6,ss(.013,.006,m)*on*.85);col+=vec3(1.,.74,.42)*(thr(m,.0045)*1.1+ss(.020,.012,m)*ss(.008,.014,m)*.35)*on*br;}
   // the wound: every layer it went through is a line in its wall
-  float dp=s.r,op=ss(.008,.11,dp);if(op>0.){float ly=abs(fract(dp*7.+.35*n2(q*14.))-.5);vec3 w=mix(vec3(1.,.56,.26),vec3(1.,.075,.045),ss(.05,.45,dp));w=mix(w,vec3(.42,.006,.030),ss(.40,.75,dp));
+  float dp=s.r,rag=n2(vec2((q.x*.60+q.y*.80)*34.,(q.x*.80-q.y*.60)*9.))-.5,op=ss(.02,.13,dp+.10*rag*ss(.22,.02,dp)*ss(.0,.02,dp));if(op>0.){float ly=abs(fract(dp*7.+.35*n2(q*14.))-.5);vec3 w=mix(vec3(1.,.56,.26),vec3(1.,.075,.045),ss(.05,.45,dp));w=mix(w,vec3(.42,.006,.030),ss(.40,.75,dp));
     // the walls lose the light on the way down; only the very bottom has some of its own
-    float sh=exp(-dp*3.6),wet=n3(vec3(q*38.,7.)),ac=q.x*.80-q.y*.60,fi=n2(vec2((q.x*.60+q.y*.80)*46.,ac*5.));
-    vec3 k=w*(.012+(.26*thr(ly,.14)*(.3+1.4*gr)+.42*gr*wet+.30*ss(.45,.85,fi)*fi+.14*rim)*sh)+vec3(1.,.50,.36)*pow(max(dot(reflect(rd,normalize(n+.5*(vec3(wet,fi,gr)-.5))),L),0.),14.)*(.25+.9*fi)*sh*.9+vec3(1.,.24,.06)*pow(dp,9.)*(1.5+.5*sin(uT*2.2-dp*6.+p.z*5.))*1.9;col=mix(col,k,op);}
+    float sh=exp(-dp*6.),wet=n3(vec3(q*38.,7.)),ac=q.x*.80-q.y*.60,fi=n2(vec2((q.x*.60+q.y*.80)*46.,ac*5.));
+    vec3 k=w*(.012+(.05*thr(ly,.14)*(.3+1.4*gr)+.30*gr*wet+.55*ss(.45,.85,fi)*fi+.05*rim)*sh)*(.35+1.1*back)+vec3(1.,.50,.36)*pow(max(dot(reflect(rd,normalize(n+.5*(vec3(wet,fi,gr)-.5))),L),0.),14.)*(.05+.9*fi*fi)*sh*.8+vec3(1.,.24,.06)*pow(dp,9.)*(1.5+.5*sin(uT*2.2-dp*6.+p.z*5.))*1.9;col=mix(col,k,op);}
   // round it the skin is stretched thin and swollen, and the light inside the finger comes through
-  {float sw=ss(.0,.45,s.g)*(1.-op);col=mix(col,col*vec3(1.1,.40,.36)+vec3(.62,.060,.045)*(.25+.75*gr)*(.35+.65*sw)+vec3(1.,.42,.26)*rim*.5,sw*.88);col+=vec3(1.,.62,.44)*pow(max(dot(reflect(rd,n),L),0.),26.)*sw*.5;}
+  {float sw=ss(.0,.45,s.g)*(1.-op);col=mix(col,col*vec3(1.1,.40,.36)+vec3(.62,.060,.045)*(.25+.75*gr)*(.35+.65*sw)+vec3(1.,.22,.12)*rim*.22*(.2+1.3*gr),sw*.88);col+=vec3(1.,.62,.44)*pow(max(dot(reflect(rd,n),L),0.),26.)*sw*.5;}
   // its lips are thin wet skin with the light behind them, not an outline
-  col+=vec3(1.,.16,.06)*exp(-pow(s.r-.07,2.)*260.)*ss(.0,.06,s.r)*(.26+.35*s.a)*(.5+gr);
+  col+=vec3(1.,.16,.06)*exp(-pow(s.r-.07,2.)*260.)*ss(.0,.06,s.r)*(.16+.25*s.a)*(.1+1.6*gr*gr);
   // blood is a surface of its own
   float bl=ss(.12,1.05,s.b+(.55*n2(q*13.)+.35*n2(q*41.)-.45)*ss(.0,.25,s.b))*(1.-.5*op);if(bl>0.){vec3 R=reflect(rd,normalize(n+vec3(0,.8,0)));float sp=pow(max(dot(R,L),0.),40.),sk=pow(1.-nv,2.);col=mix(col,vec3(.30,.004,.010)*(.45+.5*back)+vec3(.9,.03,.02)*(.10+.35*sk)+vec3(1.,.66,.46)*sp*1.5,bl*.92);}
   if(side_>.5)col*=mix(.38,1.,ss(6.5,16.,t));col*=ss(-72.,-48.,p.z);col=mix(sky,col,ss(-72.,-52.,m.z));

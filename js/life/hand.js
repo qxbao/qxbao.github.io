@@ -17,14 +17,16 @@ const vec3 LO=${v3(LO)},BOX=${v3(N.map((n) => n * STEP))},UPW=${v3(TURN[1])};
 const vec3 EC[4]=vec3[4](${ENDS.map((e) => v3(e[0]))}),EA[4]=vec3[4](${ENDS.map((e) => v3(e[1]))}),EN[4]=vec3[4](${ENDS.map((e) => v3(e[2]))});
 float field(vec3 p){if(uReal<.5)return 9.;vec3 m=p*TURN-LO,b=abs(m-BOX*.5)-BOX*.5+.13;float o=max(b.x,max(b.y,b.z));if(o>0.)return length(max(b,0.))+1.2;return textureLod(uField,(m/${STEP}+.5)/vec3(${N.map((n) => n + '.').join()}),0.).r;}
 `;
-async function skin(gl) {
-  const t = gl.createTexture(), put = (...a) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...a); }; put(1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 90, 255]));
-  try { const i = new Image(); i.src = new URL('../../img/b/palm.webp', import.meta.url); await i.decode(); put(gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } catch (e) { console.warn('palm', e); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
-  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t;
+// a picture as a texture; until it is there, and if it never comes, one plain colour
+export async function picture(gl, name, plain) {
+  const t = gl.createTexture(), put = (...a) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...a); }, set = (k, v) => gl.texParameteri(gl.TEXTURE_2D, k, v);
+  put(1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...plain, 255])); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  try { const i = new Image(); i.src = new URL('../../img/b/' + name, import.meta.url); await i.decode(); put(gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) set(an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } catch (e) { console.warn(name, e); }
+  set(gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); set(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
 }
 export async function load(gl) {
   try {
-    const uSkin = skin(gl), r = await fetch(new URL('../../img/b/hand.body', import.meta.url)), b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), [X, Y, Z] = N, n = X * Y * Z, a = new Int16Array(n), o = new Float32Array(n);
+    const uSkin = picture(gl, 'palm.webp', [128, 128, 90]), r = await fetch(new URL('../../img/b/hand.body', import.meta.url)), b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), [X, Y, Z] = N, n = X * Y * Z, a = new Int16Array(n), o = new Float32Array(n);
     // kept as differences of differences, low bytes first and then the high ones
     for (let z = 0, i = 0; z < Z; z++) { for (let y = 0; y < Y; y++) { let run = 0; for (let x = 0; x < X; x++, i++) { let d = (b[8 + i] | b[8 + n + i] << 8) << 16 >> 16; run += d; a[i] = run + (y ? a[i - X] : 0); o[i] = a[i] / 200; } } if (z % 40 === 39) await new Promise((k) => setTimeout(k)); }
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R16F, X, Y, Z, 0, gl.RED, gl.FLOAT, o);
