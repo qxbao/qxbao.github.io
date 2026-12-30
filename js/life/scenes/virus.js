@@ -9,7 +9,7 @@ export default {
   look: () => ({ bloom: .95, echo: .24, expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p, s) => { const v = s.virus; return v ? [v.pour, v.burst, v.hit, 0] : [0, 0, 0, 0]; },
   more: (s) => ({ 'uFire[0]': s.virus?.pose || none }),
-  dust: { a: 58, n: 1, size: 4.6, gain: 1.25, firm: 1 },
+  dust: { a: 58, n: 1, size: 4.6, gain: 2.3, firm: 1 },
   frag: `
 uniform vec4 uFire[10];
 ${seg2}${ADRIFT}

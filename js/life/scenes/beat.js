@@ -20,7 +20,7 @@ export default {
   cam(p, s) { const w = s.tall; return round(p, s, [[0.05, 0.9, -1.0, 2], [.29, 0.5, -0.85, 1.3], [.45, 1, 0, -0.3], [.63, 1, 0, -0.3], [.80, 0.52, 0.95, 0.8]], { d: w ? 9.4 : 8.6, x: w ? 0 : -2.85, y: w ? -2.3 : -.1, sway: 0 }); },
   look: (p, s) => ({ bloom: 1.0 + .35 * (s.beat?.pump || 0), echo: .18, expo: 1.06, warm: 0, vig: .5 }),
   knobs: (p, s) => [turn(s), s.beat?.pump || 0, s.beat?.one || 0, 0],
-  dust: { a: 60, n: 1, size: 1.35, gain: 1.9, firm: 1 },
+  dust: { a: 60, n: 1, size: 1.35, gain: 3.6, firm: 1 },
   frag: `
 ${CHEST}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;vec3 P=ro+rd*t;float r=length(P.xy*vec2(1.,.85)-vec2(0.,.1)),n=n2(P.xy*.7+uT*.03);vec3 col=around(ro,rd,0.)+mix(vec3(.10,.10,.42),vec3(.62,.05,.06),uK.z)*exp(-r*.42)*(.05+.10*uK.y*uK.z)*(.5+n);

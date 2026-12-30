@@ -32,7 +32,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
   if(uShape==44){ // along the fibres, thicker where the spark is
     if(h.w>.90){lum=20.+.10+.5*step(.93,h.z);return near(h,vec3(5.,4.,4.),vec3(.1*sin(uT*.2+h.x*30.),.12*uT,0.));}
     vec4 a=pt(int(h.x*65535.),256);float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
-    vec3 b=ball(h.yzx);float r=.012+.020*h.z*h.z+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.16+.34*h.y*h.y+.45*bead*step(.5,h.z))*(1.-.35*step(.8,h.y));if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
+    vec3 b=ball(h.yzx);float r=.016+.026*h.z*h.z+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.34+.55*h.y*h.y+.30*bead*step(.5,h.z))*(1.-.35*step(.8,h.y));if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
     vec3 p=a.xyz+b*r;p.x+=.03*sin(p.y*1.1+uT*.5+tr);p.z+=.03*cos(p.y*.9+uT*.4+tr*2.);return p;}
   if(uShape==45){vec3 q=near(h,vec3(1.6,1.6,7.),vec3(.1*sin(uT*.5+h.w*20.),.1*cos(uT*.4+h.x*20.),uT*(1.1+.5*h.y)));vec2 w=vec2(.55*sin(q.z*.21)+.30*sin(q.z*.087),.42*cos(q.z*.17));float r=length(q.xy-w);lum=(.35+.9*step(.92,h.z))*step(r,1.25);return q;}
   if(uShape==46){vec3 q=near(h,vec3(2.6,1.9,2.6),vec3(.07*sin(uT*.6+h.w*40.),.07*cos(uT*.5+h.w*60.),.05*sin(uT*.4+h.x*30.)));lum=.25+.9*step(.94,h.z);return q;}
