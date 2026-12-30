@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Traces: what is left after us</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The lights go out, the river comes in, the forest closes over Hanoi. Three thousand years later somebody digs, and has to guess who we were.">
+<meta name="theme-color" content="#030407">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://qxbao.github.io/after/">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/head-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/head-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/life.css">
+<link rel="stylesheet" href="../css/after.css">
+<script>
+  document.documentElement.classList.add('js', 'loading');
+  try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
+  setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js', 'loading'); }, 5000);
+</script>
+<script type="module" src="../js/after/main.js"></script>
+</head>
+<body class="life after">
+<div class="load" aria-hidden="true"><i></i></div>
+<canvas id="world" aria-hidden="true"></canvas><i id="tall" aria-hidden="true"></i>
+
+<header class="bar">
+  <a class="mark" href="../life/#next" data-t="ui.back">Back up</a>
+  <div class="tools">
+    <button id="lang" type="button" aria-label="Đổi sang tiếng Việt"><span lang="en">EN</span><span lang="vi">VI</span></button>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Sound" data-ta="ui.sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
+    <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion" data-ta="ui.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+<section class="scene" data-scene="night" data-size="0:1.2e-4,.22:2.4e-4,.84:8.2e-3,1:5e-2" aria-labelledby="h-night">
+  <div class="run long"><div class="ask first">
+    <h1 id="h-night" data-t="after.h">Traces</h1>
+    <p class="sub" data-t="after.sub">What is left after us</p>
+    <p data-calm=".8" data-t="after.p">This is Hanoi, on the first evening with nobody in it. The lights are on as they always are. Scroll down and let time go by.</p>
+  </div></div>
+  <div class="say" data-at="night" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="water" data-size="0:5e-2,.4:.6,.78:4,1:8" aria-labelledby="h-water">
+  <div class="run long"><div class="ask">
+    <h2 id="h-water" data-calm=".7" data-t="water.h">Water finds its old place.</h2>
+    <p data-calm=".85" data-t="water.p">The streets are dry only because of pumps. The pumps stop, and the rain stays. Then one flood season the Red River comes over the dyke, and it comes in by the very streets we opened.</p>
+  </div></div>
+  <div class="say" data-at="water" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="wood" data-size="0:8,1:30" aria-labelledby="h-wood">
+  <div class="run act-run"><div class="act-stage game talks" id="wood" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-wood" data-t="wood.h">The forest comes back through a crack.</h2>
+      <p data-t="wood.p">A bird sits on a roof and drops the seed of a fig between two bricks. The root works its way down, thickens, and the wall comes apart from the inside. Touch the city to sow. Wherever you do, the forest spreads from there.</p>
+      <p class="opts"><button class="btn" type="button" data-t="wood.b">Sow</button></p></div>
+    <div class="table"><h2 data-calm=".7" data-t="wood.end">The streets are all under leaves.</h2><p class="said" data-calm=".8" data-t="wood.end2">Figs have always grown on the walls of old houses in Hanoi. Every year somebody climbs up and pulls them out. The forest never went far. It is only waiting for the day when nobody pulls it out.</p><p class="opts"><button class="btn" type="button" data-t="wood.again">Sow again from the start</button></p></div>
+  </div></div>
+  <div class="say low" data-at="wood" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="fall" data-size="0:30,.1:31,.3:103,.5:265,.7:397,.9:500,1:500" aria-labelledby="h-fall">
+  <div class="run act-run"><div class="act-stage game talks" id="fall" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-fall" data-t="fall.h">What falls first?</h2>
+      <p data-t="fall.p">Wood and tiled roofs go first. Concrete stands longer, but the steel inside it rusts, swells, and breaks it from within. Move your hand from left to right to wind through a thousand years. Nobody knows which year exactly, so these are estimates.</p>
+      <p class="opts"><button class="btn" type="button" data-t="fall.b">Wind the years</button></p></div>
+    <div class="table"><h2 data-calm=".7" data-t="fall.end">An empty house falls sooner.</h2><p class="said" data-calm=".8" data-t="fall.end2">Everybody in the countryside knows this. A house does not stand on brick and steel alone. It stands because every day somebody sweeps it, mends the leak, and shuts the window when it rains.</p><p class="opts"><button class="btn" type="button" data-t="fall.again">Wind them again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="fall" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="scan" data-size="0:500,.1:3000,1:3000" aria-labelledby="h-scan">
+  <div class="run long"><div class="ask">
+    <h2 id="h-scan" data-calm=".7" data-t="scan.h">Three thousand years later, somebody passes by.</h2>
+    <p data-calm=".85" data-t="scan.p">From above it sees only forest. It sends light down between the leaves, and the ground beneath appears. Not many years ago we found old cities under the forest at Angkor in this same way. From here on, the one passing by is you.</p>
+  </div></div>
+  <div class="say" data-at="scan" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="hen" data-size="0:3000,1:3000" aria-labelledby="h-hen">
+  <div class="run act-run deep"><div class="act-stage game talks find" id="hen" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".62"><h2 id="h-hen" data-t="hen.h">Object 2.</h2>
+      <p data-t="hen.p">The bones of this kind are everywhere. Wherever I dig I find them, more than those of any other bird. With so many of them, they must have been the masters of this city. Pull each piece to its place, and let us see what it looked like.</p>
+      <p class="opts"><button class="btn" type="button" data-t="hen.b">Put it together</button></p></div>
+    <div class="table"><div class="ask-it"><h2 data-calm=".62" data-t="hen.q">So this was the master.</h2><p class="said" data-calm=".62" data-t="hen.q2">All round it are traces of another kind, two-legged, without wings. What were they to it?</p><p class="opts picks"><button class="btn" type="button" data-think="1" data-t="hen.a1">Its servants</button><button class="btn" type="button" data-think="2" data-t="hen.a2">Its worshippers</button><button class="btn" type="button" data-think="3" data-t="hen.a3">Its friends</button></p></div>
+      <div class="think" data-calm=".62" aria-live="polite"><p class="said now"></p><p class="opts"><button class="btn" type="button" data-think="0" data-t="think.again">Think again</button></p></div></div>
+    <div class="fin" data-calm=".5" aria-live="polite"><h2 data-t="hen.but">One thing I still do not understand.</h2><p data-t="hen.but2">Most of them died at about six weeks old.</p></div>
+  </div></div>
+  <div class="say low" data-at="hen" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="watch" data-size="0:3000,1:3000" aria-labelledby="h-watch">
+  <div class="run act-run"><div class="act-stage game talks find" id="watch" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-watch" data-t="watch.h">Object 5.</h2>
+      <p data-t="watch.p">A small animal made of metal. This is where the chain went. They had to chain it to themselves, so it must have been fond of running off. It has been lying still for three thousand years. Move your hand round it in circles, and see whether it wakes.</p>
+      <p class="opts"><button class="btn" type="button" data-t="watch.b">Wake it</button></p></div>
+    <div class="table"><div class="ask-it"><h2 data-calm=".7" data-t="watch.q">Its heart is still good.</h2><p class="said" data-calm=".8" data-t="watch.q2">Every two beats this heart lets go of exactly one tooth, and it has not missed yet. Why did they carry it with them all their lives?</p><p class="opts picks"><button class="btn" type="button" data-think="1" data-t="watch.a1">It was afraid to be alone</button><button class="btn" type="button" data-think="2" data-t="watch.a2">It showed them the way</button><button class="btn" type="button" data-think="3" data-t="watch.a3">They owed it something</button></p></div>
+      <div class="think" data-calm=".8" aria-live="polite"><p class="said now"></p><p class="opts"><button class="btn" type="button" data-think="0" data-t="think.again">Think again</button></p></div></div>
+  </div></div>
+  <div class="say low" data-at="watch" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="phone" data-size="0:3000,1:3000" aria-labelledby="h-phone">
+  <div class="run act-run"><div class="act-stage game talks find" id="phone" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-phone" data-t="phone.h">Object 9.</h2>
+      <p data-t="phone.p">Every one of them lies next to a pane of black glass, just the size of a hand. All black, no writing, no picture. Only the marks of fingers, laid one over another many times. Keep scrolling and I will open it.</p>
+      </div>
+    <div class="table"><div class="ask-it"><h2 data-calm=".7" data-t="phone.q">Why touch it so often?</h2><p class="said" data-calm=".8" data-t="phone.q2">I have touched it in every way I know. It does not answer.</p><p class="opts picks"><button class="btn" type="button" data-think="1" data-t="phone.a1">To pray</button><button class="btn" type="button" data-think="2" data-t="phone.a2">To keep those who were far away</button><button class="btn" type="button" data-think="3" data-t="phone.a3">To see themselves</button></p></div>
+      <div class="think" data-calm=".8" aria-live="polite"><p class="said now"></p><p class="opts"><button class="btn" type="button" data-think="0" data-t="think.again">Think again</button></p></div></div>
+  </div></div>
+  <div class="say low" data-at="phone" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+  <div class="turn rest last" data-calm=".8">
+    <p class="mark-is" data-t="end.h">There is much more down here.</p>
+    <p data-t="end.p">A toy, half of a letter, and a vault where somebody left a message for me. I will go on digging.</p>
+    <p class="opts"><button class="btn" type="button" id="up" data-t="end.up">Back to the first evening</button> <a class="lt" href="../life/"><span class="tx" data-t="end.home">Back to Life</span></a></p>
+  </div>
+</section>
+</main>
+<div class="scale" id="scale" aria-hidden="true"></div>
+</body>
+</html>

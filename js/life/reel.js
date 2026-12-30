@@ -1,11 +1,11 @@
-// For machines that cannot draw the worlds: the same worlds filmed beforehand (img/v/life-*.webm), wound forwards and back by the scroll.
-export function createReel(before, wake, ok) {
+// For machines that cannot draw the worlds: the same worlds filmed beforehand (img/v/life-*.webm, and after-* for the page after this one), wound forwards and back by the scroll.
+export function createReel(before, wake, ok, page = 'life') {
   const box = document.createElement('div'), reels = new Map(); box.className = 'film'; box.setAttribute('aria-hidden', 'true'); before.after(box);
   const reel = (id) => {
     const tall = innerHeight > innerWidth * 1.05 ? '-tall' : '', key = id + tall; if (reels.has(key)) return reels.get(key);
     const v = document.createElement('video'), r = { v, ready: false }; v.muted = v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1; v.style.opacity = 0; box.append(v); reels.set(key, r);
     // the whole film first: winding back and forth over a network is slow
-    fetch(new URL(`../../img/v/life-${key}.webm`, import.meta.url)).then((x) => (x.ok ? x.blob() : Promise.reject(new Error(key)))).then((b) => { v.src = URL.createObjectURL(b); v.onloadeddata = () => { r.ready = true; ok(); wake(); }; }).catch((e) => { console.warn(e); r.gone = true; });
+    fetch(new URL(`../../img/v/${page}-${key}.webm`, import.meta.url)).then((x) => (x.ok ? x.blob() : Promise.reject(new Error(key)))).then((b) => { v.src = URL.createObjectURL(b); v.onloadeddata = () => { r.ready = true; ok(); wake(); }; }).catch((e) => { console.warn(e); r.gone = true; });
     return r;
   };
   return { load: reel, get busy() { return [...reels.values()].some((r) => r.v.seeking); },

@@ -23,9 +23,9 @@ void main(){vec3 c=texture(uS,v).rgb*.25;vec2 e=uPx;
   if(uCut>0.){float l=max(c.r,max(c.g,c.b));c=min(c,vec3(8.))*smoothstep(uCut*.6,uCut*1.7,l);}o=vec4(c,1.);}`;
 export const UP = `${F}uniform sampler2D uS;uniform vec2 uPx;uniform float uAmt;
 void main(){vec3 c=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(uS,v+vec2(x,y)*uPx*1.2).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(c/16.*uAmt,1.);}`;
-const CALM = `uniform vec4 uCalm[4],uHush;
+const CALM = `uniform vec4 uCalm[4],uHush;uniform float uWide; // in a bright world the clearing has to be wide, or one sees where it ends
 // where there are words the world lowers its voice: a soft, uneven clearing, never a box
-float calm(vec2 a){float q=0.,n=(n2(v*a*2.6+uT*.05)-.5)*.16+(n2(v*a*7.-uT*.04)-.5)*.05;for(int i=0;i<4;i++){if(uHush[i]<.01)continue;vec2 d=max(uCalm[i].xy-v,v-uCalm[i].zw)*a;float e=length(max(d,0.))+min(max(d.x,d.y),0.);q=max(q,uHush[i]*smoothstep(.17,-.03,e+n));}return q;}
+float calm(vec2 a){float q=0.,n=(n2(v*a*2.6+uT*.05)-.5)*.16+(n2(v*a*7.-uT*.04)-.5)*.05;for(int i=0;i<4;i++){if(uHush[i]<.01)continue;vec2 d=max(uCalm[i].xy-v,v-uCalm[i].zw)*a;float e=length(max(d,0.))+min(max(d.x,d.y),0.);q=max(q,uHush[i]*smoothstep(.17+.42*uWide,-.03-.05*uWide,e+n));}return q;}
 `;
 export const COMPOSE = `${F}${NOISE}
 uniform sampler2D uS,uDust,uBloom,uPrev,uSmear;uniform vec2 uRes,uLens;uniform vec4 uVeil[3];uniform float uGlow,uEcho,uExpo,uWarm,uVel,uT,uFlash,uPull,uTrip;
@@ -47,7 +47,7 @@ void main(){
   vec3 glo=texture(uBloom,uv).rgb;
   // whoever steps forward brings their own darkness with them
   float veil=0.;for(int i=0;i<3;i++){vec2 q=(v-uVeil[i].xy)*asp/max(uVeil[i].z,.01);q.x*=1.25;veil=max(veil,uVeil[i].w*smoothstep(.72,.18,length(q)));}c=mix(c,min(c,vec3(.9)),veil)*(1.-.93*veil);glo*=1.-.45*veil;
-  c+=texture(uDust,uv).rgb;float hu=calm(asp);c=mix(c,min(glo,vec3(1.))*.020+min(c,vec3(1.))*.030,hu);c+=glo*uGlow*(1.-.93*hu);
+  vec4 du=texture(uDust,uv);c*=exp(-1.7*du.a);c+=du.rgb*(du.a<.01?1.:(1.-exp(-1.7*du.a))/du.a);float hu=calm(asp);c=mix(c,min(glo,vec3(1.))*.020+min(c,vec3(1.))*.030,hu);c+=glo*uGlow*(1.-.93*hu);
   c*=uExpo;c=mix(c,vec3(1.35,1.28,1.18),uFlash);
   c=max(c,0.);vec3 t=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=t;c=mix(c,c*c*(3.-2.*c),.22);c*=mix(vec3(1),vec3(1.06,1.,.90),uWarm);
   // what you just saw has not quite left
