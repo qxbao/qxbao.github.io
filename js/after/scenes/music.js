@@ -36,6 +36,6 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 M=uPart[1];vec3 c=heaven(rd);float t=80
       if(r<3.2){vec3 lb=mix(vec3(.30,.050,.030),vec3(.46,.12,.05),n2(q*3.));float rr=abs(fract(r*2.2)-.5);lb*=.7+.5*smoothstep(.03,.07,rr)*n2(q*vec2(9.,9.));lb+=vec3(.9,.65,.3)*(smoothstep(.05,.0,abs(r-2.9))+smoothstep(.03,.0,abs(r-1.1)))*.5;c=lb*(.45+.5*n2(q*1.3+5.))+heaven(fl)*.10;}
       c=mix(c,vec3(.55,.20,.20),(1.-exp(-g*.012)));t=g;}
     else{c=mix(vec3(.020,.012,.030),vec3(.42,.15,.18),1.-exp(-g*.02));c+=vec3(1.,.5,.3)*exp(-(r-RD)*2.)*.3;t=g;}}
-  return vec4(c*(1.-.4*uPart[0].w),t);}
+  c=mix(c,heaven(normalize(vec3(rd.x,.025,rd.z))),.80*exp(-abs(rd.y+.006)*42.)*(.75+.5*n2(vec2(rd.x*6.+uT*.03,3.))));return vec4(c*(1.-.4*uPart[0].w),t);}
 `,
 };

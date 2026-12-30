@@ -41,15 +41,17 @@ export default {
     seat: `
 float wave(vec2 p){return .10*sin(p.x*1.1+uT*.9+.5*sin(p.y*.7))+.07*sin(p.y*1.3-uT*1.1);}
 vec3 mine(vec4 h,vec2 gid,out float lum){float L=uK.x;vec4 g=more4(gid,5.);vec3 n,p;vec3 sun=normalize(vec3(.05,.55,1.));
-  if(h.w<.70){float N=9.,i=floor(fract(h.w*97.3)*N),r=h1(i*3.1+.4),q=h1(i*5.7+1.);vec4 a=pick(0,2,g.xy,n);p=a.xyz;
+  if(h.w<.70){float N=7.,i=floor(fract(h.w*97.3)*N),r=h1(i*3.1+.4),q=h1(i*5.7+1.);vec4 a=pick(0,2,g.xy,n);p=a.xyz;
     // the scan had no wheels to speak of, and a rag of floor between them
     bool wh=g.w<.34;if(wh){float c_=g.x*6.28318,m_=fract(g.w*53.),tb=g.y*6.28318;vec2 e=vec2(cos(c_),sin(c_));vec3 o=vec3(fract(g.w*211.)<.5?vec2(-.64,.275):vec2(.71,.275),-.03);if(m_<.62){n=vec3(e*cos(tb),sin(tb));p=o+vec3(e*(.245+.038*cos(tb)),.045*sin(tb));}else if(m_<.86){float sp=floor(g.x*18.)/18.*6.28318;p=o+vec3(vec2(cos(sp),sin(sp))*.22*g.y,.02);n=vec3(0.,0.,1.);}else{n=vec3(e*.4,.9);p=o+vec3(e*.075*sqrt(g.y),.05*(g.z-.5));}}
     else if((p.x>-.73&&p.x<-.10&&p.y<.30)||(p.x>.0&&p.x<.18&&p.y>1.03&&p.y<1.2)||(p.x>.76&&p.y>.80)||p.y<.05){lum=0.;return vec3(0.,-9.,0.);}
     // standing until the water is at the seat, then it lets go
-    float zz=12.6+i*2.9+1.2*r,side=mod(i,2.)<.5?-1.:1.,up=smoothstep(.55,1.25,L+.25*q);vec2 at=vec2(side*(2.75+.5*q),zz);at.x=mix(at.x,at.x*.78+.6*sin(uT*.10+i*2.)+.35,up);at.y+=up*sin(uT*.07+i)*1.6;
+    float zz=12.6+i*2.9+1.2*r,side=mod(i,2.)<.5?-1.:1.,up=smoothstep(.55,1.25,L+.25*q);vec2 at=vec2(side*(2.75+.5*q),zz);at.x=mix(at.x,at.x*.80+.6*sin(uT*.10+i*2.)+(uTall>.5?0.:1.1),up);at.y+=up*sin(uT*.07+i)*1.6;
     float yaw=mix(side*1.25+(r-.5)*.4,(r-.5)*1.3+(q<.5?0.:3.1416)+.25*sin(uT*.13+i),up),tilt=up*(.16+.30*q)*(r>.5?1.:-1.)+.12*up*sin(uT*.8+i),pit=up*.20*sin(uT*.6+i*3.);
-    p.y-=.35*up;p.yz=trn(p.yz,tilt);n.yz=trn(n.yz,tilt);p.xy=trn(p.xy,pit);n.xy=trn(n.xy,pit);p.xz=trn(p.xz,yaw);n.xz=trn(n.xz,yaw);float y=mix(0.,min(L-.25+wave(at),1.0+2.7*fract(i*.618+.2)+.3*sin(uT*.23+i*2.)),up);p+=vec3(at.x,y,at.y);
-    vec2 l=lit2(p,n,sun);float hue=q<.32?0.:q<.62?1.:q<.85?2.:3.,low=smoothstep(.62,.40,a.y)+smoothstep(.85,1.,a.y)*step(.35,abs(a.x-.45)*0.+fract(g.z*3.));float dark=wh?1.:step(fract(g.w*7.3),low*.92);bool ed=g.z*.55<l.y*(1.-smoothstep(14.,40.,zz)*.8);float nv=1.-abs(dot(n,normalize(uRo-p))),ri=pow(nv,2.2);float un=smoothstep(L+.2,L-.6,uRo.y),lx=mix(l.x,.25+.75*sat_(n.y*.6+.4),un);lum=nv>.80&&g.z<.75?80.+.35+.9*ri:dark>.5?40.+.08+.45*lx:hue*10.+.10+1.05*lx;return p;}
+    p.y-=.35*up;p.yz=trn(p.yz,tilt);n.yz=trn(n.yz,tilt);p.xy=trn(p.xy,pit);n.xy=trn(n.xy,pit);p.xz=trn(p.xz,yaw);n.xz=trn(n.xz,yaw);float y=mix(0.,min(L-.25+wave(at),1.7+2.1*fract(i*.618+.2)+.3*sin(uT*.23+i*2.)),up);p+=vec3(at.x,y,at.y);
+    vec2 l=lit2(p,n,sun);float hue=q<.32?0.:q<.62?1.:q<.85?2.:3.,low=smoothstep(.62,.40,a.y)+smoothstep(.85,1.,a.y)*step(.35,abs(a.x-.45)*0.+fract(g.z*3.));float dark=wh?1.:step(fract(g.w*7.3),low*.92);
+    // what everybody here would know it by: the black seat, the white shield before the knees, the round lamp under the bars
+    float lamp=0.;if(!wh){vec2 b=a.xy;float seat_=smoothstep(.70,.74,b.y)*step(b.x,.02),leg=smoothstep(.10,.16,b.x)*step(b.x,.50)*step(b.y,.90)*step(.12,b.y);if(seat_>.5||b.y>.93)dark=1.;else if(leg>.5){hue=2.;dark=0.;}else if(b.y>.30)dark*=step(b.y,.40);lamp=step(length(b-vec2(.50,.98)),.085);}bool ed=g.z*.55<l.y*(1.-smoothstep(14.,40.,zz)*.8);float nv=1.-abs(dot(n,normalize(uRo-p))),ri=pow(nv,2.2);float un=smoothstep(L+.2,L-.6,uRo.y),lx=mix(l.x,.25+.75*sat_(n.y*.6+.4),un);lum=lamp>.5?90.+1.1:nv>.80&&g.z<.75?80.+.35+.9*ri:dark>.5?40.+.08+.45*lx:hue*10.+.10+1.05*lx;return p;}
   if(h.w<.86){float N=26.,i=floor(fract(h.w*131.7)*N),r=h1(i*2.3+.7),q=h1(i*6.1);vec4 a=pick(1,2,vec2(g.x,g.y),n);float k=floor(mod(a.w+.5,20.));float want=mod(i,3.);if(k!=want){lum=0.;return vec3(0.,-9.,0.);}
     float sc=k<.5?.45:k<1.5?.17:.24,up=smoothstep(.2,.6,L);p=a.xyz*sc;float tl=(r-.5)*5.+.3*sin(uT*.9+i);p.xy=trn(p.xy,tl);n.xy=trn(n.xy,tl);p.xz=trn(p.xz,q*6.+uT*.1);n.xz=trn(n.xz,q*6.+uT*.1);vec2 at=vec2((r*2.-1.)*3.7,mod(q*40.+uT*(.25+.3*r),34.)+7.);at.x+=.5*sin(uT*.2+i);p+=vec3(at.x,L+wave(at)-.05,at.y);vec2 l=lit2(p,n,sun);lum=up<.5?0.:(k<.5?(q<.5?50.:10.):k<1.5?60.:0.)+.2+1.3*l.x+.4*l.y;return p;}
   if(uRo.y<L+.4&&h.w<.955){ // a shoal, going up the street as if it had always been a river

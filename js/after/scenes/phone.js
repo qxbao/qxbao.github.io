@@ -47,6 +47,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec4 R=uPart[0],M=uPart[1];float wave=R.x*30
     if(R.z>.01){vec2 e=vec2(n2(q*vec2(1.2,3.)+uT*.2)-.5,n2(q*vec2(1.3,3.2)-uT*.17)-.5)*.018;vec3 r=reflect(rd,normalize(vec3(e.x,1.,e.y)));vec3 f=heaven(r,0.)*(.35+.65*pow(1.-sat(-rd.y),2.))+vec3(.0,.004,.012);float m=smoothstep(.35,.65,R.z*1.6-.3+.4*(n2(q*.5)-.5));c=mix(c,f,m);if(m>.5)t=80.;}}
   // light standing in the air over all of them
   if(R.x>.01){float h=0.;for(int i=0;i<4;i++){float z=3.+5.*float(i),g=(z-ro.z)/rd.z;vec2 q=ro.xy+rd.xy*g;h+=exp(-max(q.y,0.)*.8)*step(0.,q.y)*(.4+.8*n2(vec2(q.x*1.3+float(i)*7.,uT*.1)));}c+=vec3(.12,.24,.52)*h*.09*R.x*(1.-R.w);}
+  c+=vec3(.085,.090,.185)*exp(-abs(rd.y+.012)*34.)*(.45+.35*n2(vec2(rd.x*5.+uT*.03,rd.y*40.)));
   if(R.y>.01)c+=vec3(.42,.19,.06)*exp(-abs(rd.y-.10)*4.)*.16*R.y*(1.-R.w);
   return vec4(c,t);}
 `,

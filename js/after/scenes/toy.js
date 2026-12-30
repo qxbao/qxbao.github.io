@@ -14,11 +14,11 @@ vec3 mine(vec4 h,vec2 gid,out float lum){vec4 R=uPart[0],M=uPart[1],g=more4(gid,
   float pe=R.z*.16+R.x*.20;if(h.w>1.-pe){if(R.z>R.x){ // under the surface: a child, going up
       vec3 q=body(uFolk1,uTri1,uKeys.y,g,uT*.35,6.,n);q=q*1.5-vec3(0.,1.2,0.);float a=1.05+.12*sin(uT*.6);q.xy=trn(q.xy,a);n.xy=trn(n.xy,a);p=q+vec3(-.9,-2.7+.18*sin(uT*.5),.2);vec2 l=lit2(p,n,vec3(.1,1.,.1));lum=g.z*.7<l.y?20.+.5+1.3*l.y:30.+.10+.55*sat_(n.y);if(g.w>R.z*(1.-R.w)*1.3)lum=0.;return p;}
     // on the shallows before the great one: some of them, small and close together
-    float j=fract(h.w*197.7),N=26.,i=floor(j*N);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.10+i*.3,i,n);float yw=1.5708+(h1(i*3.)-.5)*.5;bow(q,n,.35*step(.4,h1(i*7.)));q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.78+vec3((h1(i*5.)*2.-1.)*5.5,-.05,2.+7.*h1(i*9.));vec2 l=lit2(p,n,vec3(0.,.4,1.));lum=g.z*.8<l.y?40.+.4+l.y:50.+.10+.35*sat_(n.y+.3)+.30*smoothstep(.9,0.,q.y);if(g.w>R.x*(1.-R.w)*1.3)lum=0.;return p;}
+    float j=fract(h.w*197.7),N=26.,i=floor(j*N);vec3 q=body(uFolk0,uTri0,uKeys.x,g,uT*.10+i*.3,i,n);float yw=1.5708+(h1(i*3.)-.5)*.5;bow(q,n,.35*step(.4,h1(i*7.)));q.xz=trn(q.xz,yw);n.xz=trn(n.xz,yw);p=q*.78+vec3(uTall>.5?(h1(i*5.)*2.-1.)*4.:-1.2+6.*h1(i*5.),-.05,3.5+6.*h1(i*9.));vec2 l=lit2(p,n,vec3(0.,.4,1.));lum=g.z*.8<l.y?40.+.4+l.y:50.+.10+.35*sat_(n.y+.3)+.30*smoothstep(.9,0.,q.y);if(g.w>R.x*(1.-R.w)*1.3)lum=0.;return p;}
   if(h.w<.84){float w=h.w/.84,N=44.,i=w<.30?0.:1.+floor((w-.30)/.70*N);vec4 a=pick(0,1,g.xy,n);p=a.xyz;float s=1.25,yw=.5+.15*sin(uT*.3);vec3 c=vec3(0.,0.,1.6);float gone=0.;
     if(i>.5){float r=fract(i*.61803+.1),q=(i-.5)/N,z=1.+pow(q,1.5)*40.;c=vec3((r*2.-1.)*(3.6+z*.95),0.,1.5+z);if(abs(c.x)<1.9&&c.z<7.)c.x+=sign(c.x+.01)*2.2;yw=h1(i*7.)*6.28+.1*uT*(h1(i*9.)-.5);s=.62+.25*h1(i*5.);gone=step(.10+.95*k,h1(i*11.));if(R.x>.25&&abs(c.x)<8.5&&c.z>5.)gone=1.;
       // none of them behind the one we are looking at, and none under the words
-      if(R.y<.5){vec2 e=(c.xz-uRo.xz),b=vec2(0.,1.6)-uRo.xz;float an=atan(e.x,e.y)-atan(b.x,b.y),wd=1.35/max(length(b),1.);if(abs(an)<wd+.5/length(e)&&e.y>0.)gone=1.;if(uTall<.5&&atan(e.x,e.y)<-.10&&c.z<26.)gone=1.;}
+      if(R.y<.5){vec2 e=(c.xz-uRo.xz),b=vec2(0.,1.6)-uRo.xz;float an=atan(e.x,e.y)-atan(b.x,b.y),wd=1.35/max(length(b),1.);if(abs(an)<wd+.5/length(e)&&e.y>0.)gone=1.;if(uTall<.5&&atan(e.x,e.y)<mix(-.02,.10,R.x)&&(c.z<30.||R.x>.25))gone=1.;}
       // or in one line, every one of them looking the same way
       float m=R.y,u=mod(i*1.55+uT*.35,68.);vec3 e=vec3(2.6*sin(u*.17)*(1.-u/90.)-.3,0.,-2.+u);c=mix(c,e,m);yw=mix(yw,-1.35+.35*cos(u*.17),m);s=mix(s,.55,m);gone*=1.-m;}
     else{c.y+=R.x*1.2;s=mix(s,8.6,R.x);c.z+=17.*R.x;yw=mix(yw,2.55+.05*sin(uT*.2),R.x);c=mix(c,vec3(-.2,0.,2.6),R.y);}
