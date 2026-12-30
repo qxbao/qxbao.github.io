@@ -19,12 +19,12 @@ void main(){vec4 p=textureLod(uPos,v,0.),w=textureLod(uVel,v,0.);
   w.xyz+=a*uDt;w.xyz*=min(1.,22./(length(w.xyz)+1e-3));oP=vec4(p.xyz+w.xyz*uDt,p.w);oV=vec4(w.xyz,l);}`;
 const DRAW_V = (n, TONE) => `${HEAD}#define uShape ${n}
 ${NOISE}
-uniform sampler2D uPos,uVel,uDepth;uniform int uN;uniform vec3 uRo;uniform mat3 uCam;uniform float uF,uSize,uT,uP,uGain,uLoop,uStir,uFirm;uniform vec4 uK;uniform vec2 uRes;out vec4 vC;
+uniform sampler2D uPos,uVel,uDepth;uniform int uN;uniform vec3 uRo;uniform mat3 uCam;uniform float uF,uSize,uT,uP,uGain,uLoop,uStir,uFirm;uniform vec4 uK,uJ;uniform vec2 uRes;out vec4 vC;
 void main(){ivec2 id=ivec2(gl_VertexID%uN,gl_VertexID/uN);vec4 P=texelFetch(uPos,id,0),V=texelFetch(uVel,id,0);vec2 v=(vec2(id)+.5)/float(uN);
   vec4 h=vec4(h33(vec3(v*713.,1.)),h2(v*917.+3.));vec3 e=(P.xyz-uRo)*uCam;float z=length(P.xyz-uRo);
-  vec2 s=e.xy*uF*2.*min(uRes.x,uRes.y)/uRes/max(e.z,.01);gl_Position=vec4(s,0.,1.);
+  vec2 s=e.xy*uF/max(e.z,.01);float jz=1.;if(dot(uJ,uJ)>0.){vec2 q=s-uJ.zw,j=vec2(1.+uJ.x,uJ.y);float d=dot(j,j);s=vec2(q.x*j.x+q.y*j.y,q.y*j.x-q.x*j.y)/d;jz=1./sqrt(d);}s*=2.*min(uRes.x,uRes.y)/uRes;gl_Position=vec4(s,0.,1.);
   float sc=texture(uDepth,s*.5+.5).a;if(e.z<.15||sc<z-.05||any(greaterThan(abs(s),vec2(1.05)))){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=1.;vC=vec4(0);return;}
-  bool firm=uFirm>.5;float big=pow(fract(h.w*7.77),12.),px=min(uRes.x,uRes.y)*uF*uSize*(firm?.0062:.0042)*(1.+big*(firm?1.:1.6))/z;float fade=min(px*px,1.);gl_PointSize=clamp(px,1.,firm?5.:9.);
+  bool firm=uFirm>.5;float big=pow(fract(h.w*7.77),12.),px=min(uRes.x,uRes.y)*uF*uSize*(firm?.0062:.0042)*(1.+big*(firm?1.:1.6))/z*jz;float fade=min(px*px,1.);gl_PointSize=clamp(px,1.,firm?5.:9.);
   float tone=floor(V.w*.1);float lm=V.w-tone*10.;vec3 c=vec3(1);float sp=min(length(V.xyz)*.12,1.),ink=0.,thin=1.; // ink: a grain that hides what is behind it, for worlds with daylight in them
 ${TONE}
   float tw=.75+.25*sin(uT*(1.+h.z*3.)+h.x*60.);if(firm)tw=.85+.15*tw;

@@ -17,4 +17,5 @@ import night from './night.js';
 import dusk from './dusk.js';
 import deep from './depths.js';
 import lethe from './lethe.js';
-export const SCENES = Object.fromEntries([rocken, clockwork, dusk.doubt, cave, tragedy, night.shadow, sils, god, vacuum, deep.shards, dusk.others, rope, ...absurd.slice(0, 3), night.snake, ...absurd.slice(3), deep.sums, dusk.dream, abyss, deep.veil, hammer, deep.village, night.trial, dusk.stone, deep.desk, turin, night.letters, white, night.why, deep.unborn, night.demon, lethe].map((s) => [s.id, s]));
+import { walked } from './walks.js';
+export const SCENES = Object.fromEntries([rocken, clockwork, dusk.doubt, cave, tragedy, night.shadow, sils, god, vacuum, deep.shards, dusk.others, rope, ...absurd.slice(0, 3), night.snake, ...absurd.slice(3), deep.sums, dusk.dream, abyss, deep.veil, hammer, deep.village, night.trial, dusk.stone, deep.desk, turin, night.letters, white, night.why, deep.unborn, night.demon, lethe].map((s) => [s.id, walked(s)]));

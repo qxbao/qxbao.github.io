@@ -31,7 +31,7 @@ export function createGames({ t, mine, keep, isStill, sound, S, wake, clashes, t
     G.reset = () => { G.far(); G.set('wait'); rules.rest(G); };
     G.retext = () => { if (G.line) { G.line.s = G.line.f(); G.line.n = G.line.s.length; if (G.line.name) who.textContent = t(`who.${G.line.name}`); paint(); } if (G.choices) G.ask(G.choices); if (G.state === 'told') G.titled(); rules.retext?.(G); };
     G.step = (dt, W, H, me) => {
-      const r = run.getBoundingClientRect(); G.on = r.top < H * .7 && r.bottom > H * .3; G.near = r.top < H * .35 && r.bottom > H * .65; if (!G.on && me !== id) return;
+      const r = run.getBoundingClientRect(); { const w = G.state === 'wait' ? 1 : 0; G.g.free = G.g.free === undefined ? w : G.g.free + (w - G.g.free) * (isStill() ? 1 : 1 - Math.exp(-dt * 4.5)); } G.on = r.top < H * .7 && r.bottom > H * .3; G.near = r.top < H * .35 && r.bottom > H * .65; if (!G.on && me !== id) return;
       let want = 0; const l = G.line; if (l && dt) { l.wait -= dt; if (l.wait <= 0 && l.n < l.s.length) { l.n = Math.min(l.s.length, l.n + dt * 46); const c = l.s[Math.floor(l.n) - 1] || ''; if (/[.?!,:]/.test(c)) l.wait = .2; want = VOWEL.test(c) ? .9 : .25; paint(); } }
       G.mouth += ((l?.name ? want : 0) - G.mouth) * (1 - Math.exp(-dt * 20)); G.wink -= dt; if (G.wink < -.18) G.wink = 2 + Math.random() * 4; const g = G.g; g.say = G.mouth; g.blink = G.wink < 0 ? Math.sin(-G.wink / .18 * Math.PI) : 0;
       rules.step(G, dt, W, H);

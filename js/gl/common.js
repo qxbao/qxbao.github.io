@@ -51,9 +51,9 @@ vec3 klu(vec2 q,float m){float r=length(q)+1e-3,a=atan(q.y,q.x);vec2 l=vec2(log(
   l+=.35*vec2(sin(l.y*1.5+uT*.5),sin(l.x*1.3-uT*.4))*m;vec3 c=vec3(0);float s=1.;
   for(int i=0;i<4;i++){l=abs(fract(l*.5+.25)*2.-1.)*1.35-.12;float f=float(i);l=l*rot(.55+.22*sin(uT*.09+f));float d=min(abs(l.x-l.y),abs(length(l)-.62))/s;float g=.030/(d+.030);c+=hue(f*.23+r*.16-uT*.05)*g*g*g*(1.2-.2*f);s*=1.6;l*=1.55;}
   return c;}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv);
+vec4 scene(vec3 ro,vec3 rd,vec2 uv);uniform vec4 uJ;
 void main(){vec2 uv=(gl_FragCoord.xy-.5*uRes)/min(uRes.x,uRes.y);
-  o=scene(uRo,uCam*normalize(vec3(uv,uF)),uv);
+  uv=vec2(uv.x*(1.+uJ.x)-uv.y*uJ.y,uv.x*uJ.y+uv.y*(1.+uJ.x))+uJ.zw;o=scene(uRo,uCam*normalize(vec3(uv,uF)),uv);
   if(!(o.r<1e4&&o.g<1e4&&o.b<1e4&&o.r>-1.))o.rgb=vec3(0);o.rgb=clamp(o.rgb,0.,40.);}
 `;
 // surface direction from any distance function called map()

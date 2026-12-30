@@ -131,12 +131,14 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   const Q = () => STEPS[step].q, LAMP = [1, .55, .20], half = (a) => { const m = Math.min(W, H); return [a[0] * .5 * W / m, a[1] * .5 * H / m]; };
   // the colour of the visitor's own sun, where it is, and what they have answered
   const extra = (S, s) => (S.idol && s.idol ? { uHand: half(s.idol.hand), uWho: [...half([s.idol.x * 2 - 1, s.idol.y * 2 - 1]), 0, 0] } : S.eye ? { uHand: s.eye?.look || [0, 0], uWho: s.who || [0, 0, 0, 0] } : S.more ? S.more(s) : {});
-  let tick = 0;
+  let tick = 0; const STAY = [0, 0, 0, 0];
+  // somebody who stands in a picture goes where the picture goes
+  const along = (c, J) => { if (J === STAY) return c; const m = Math.min(W, H), kx = m / W, ky = m / H, a = 1 + J[0], b = J[1], d = a * a + b * b, x = (c.x - .5) / kx - J[2], y = (c.y - .5) / ky - J[3], z = 1 / Math.sqrt(d); return { ...c, x: .5 + (x * a + y * b) / d * kx, y: .5 + (y * a - x * b) / d * ky, h: c.h * z }; };
   function world(out, id, p, s, aux) {
-    const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null;
+    const S = SCENES[id], e = live[id]; if (!e || !e.p.ready()) return null; const J = S.move?.(p, s) || STAY; if (S.as) s = S.as(p, s);
     const L = lens(S.cam(p, s)), k = S.knobs ? S.knobs(p, s) : [0, 0, 0, 0], uSheet = sheet(S, p, s, tick), skins = S.solid && solids ? solids.draw([W, H], S.solid(p, s), L) : {};
-    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...skins, ...e.own, ...extra(S, s) });
-    return { L, look: S.look(p, s), S, k, uSheet };
+    pass(e.p, out, { uNoise: noise, uRes: [W, H], uM: [s.mx, s.my], uT: s.t, uP: p, uF: L.f, uQ: Q(), uLoop: round, uRo: L.ro, uCam: L.m, uK: k, uJ: J, uSun: s.sun || LAMP, uMem: mem.t, uMemN: memo.length, uSheet, ...skins, ...e.own, ...extra(S, s) });
+    return { L, look: S.look(p, s), S, k, uSheet, J, s };
   }
 
   /* ---- wet paint ---- */
@@ -183,16 +185,16 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     if (S.words) dust.words(...S.words(s.tall));
     if (dust.ready(S.dust.a) && (!S.load || live[id].own)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
-      dust.draw(quad, T.dust.b, { ...live[id].own, ...(S.quiet ? extra(S, s) : {}), uSheet: main.uSheet, uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
+      dust.draw(quad, T.dust.b, { ...live[id].own, ...(S.quiet ? extra(S, main.s) : {}), uJ: main.J, uSheet: main.uSheet, uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }
-    const kin = S.cast ? S.cast(p, s) : []; for (const c of kin) { if (c.relic) relics.load(c.relic); if (c.id) faces.load(c.id); }
+    const kin = S.cast ? S.cast(p, s).map((c) => along(c, main.J)) : []; for (const c of kin) { if (c.relic) relics.load(c.relic); if (c.id) faces.load(c.id); }
     VEIL.fill(0); people?.slice(0, 3).forEach((f, i) => VEIL.set([f.x, f.y, f.h * H / m * 1.18, Math.min(1, f.here * 1.4) * f.gain ** .22], i * 4));
-    if (S.idol && s.idol) { const f = s.idol; VEIL.set([f.x, f.y, f.h * H / m * 1.02, f.here * (f.dead > 0 ? Math.max(0, 1 - f.dead * .7) : 1 - f.blow * .25) * (mixed ? 0 : .97)], 8); }
+    const stood = S.idol && s.idol ? along(s.idol, main.J) : null; if (stood) { const f = stood; VEIL.set([f.x, f.y, f.h * H / m * 1.02, f.here * (f.dead > 0 ? Math.max(0, 1 - f.dead * .7) : 1 - f.blow * .25) * (mixed ? 0 : .97)], 8); }
     if (!S.idol) kin.slice(0, 1).forEach((c) => VEIL.set([c.x + (c.off || 0), c.y, c.h * H / m * .9, c.here * .8 * (mixed ? 0 : 1)], 8));
     const all = [...(people || []), ...kin.map((c) => ({ ...c, gain: (c.gain ?? 1) * (mixed ? Math.abs(x - .5) * 2 : 1) }))];
     faces?.draw(T.dust.b, [W, H], all.filter((c) => !c.relic && !(c.bone >= 1)), s.t, tint, [240, 320, 420, 480, 560, 660, 760, 860, 960][step]);
     relics?.draw(T.dust.b, [W, H], all.flatMap((c) => c.relic ? [c] : c.bone > 0 ? [{ ...c, relic: 'skull', open: Math.max(c.open || 0, c.say * .5) }] : []), s.t, tint, [.12, .16, .24, .34, .46, .64, .8, 1, 1][step]);
-    if (S.idol) idol.draw(T.dust.b, [W, H], s.idol, s.t, tint, s.sun || LAMP, [240, 320, 420, 480, 560, 660, 760, 860, 960][step], mixed ? Math.abs(x - .5) * 2 : 1);
+    if (S.idol) idol.draw(T.dust.b, [W, H], stood || s.idol, s.t, tint, s.sun || LAMP, [240, 320, 420, 480, 560, 660, 760, 860, 960][step], mixed ? Math.abs(x - .5) * 2 : 1);
     let cut = 1.05, from = src; T.d.forEach((d, i) => { pass(pr.DOWN, d, { uS: from.t, uPx: [1 / from.w, 1 / from.h], uCut: i ? 0 : cut }); from = d; });
     if (dust.ready(S.dust.a)) { on(T.d[0]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pr.UP.use({ uS: T.dust.t, uPx: [1 / W, 1 / H], uAmt: .35 }); quad(); gl.disable(gl.BLEND); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 4; i >= 0; i--) pass(pr.UP, T.d[i], { uS: T.d[i + 1].t, uPx: [1 / T.d[i + 1].w, 1 / T.d[i + 1].h], uAmt: .82 }); gl.disable(gl.BLEND);
