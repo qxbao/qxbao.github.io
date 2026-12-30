@@ -49,3 +49,13 @@ export const CYTO = HEAD + each(3, 3.2, 2.6, `
     float fo=thr(abs(fract(v.x*13.+1.6*n2(v*6.+n)+.25*sin(v.y*30.))-.5),.13)*ss(R,R*.6,r);vec3 k=mix(mix(vec3(.05,.75,.70),vec3(1.,.42,.10),step(.55,h2(n+5.))),vec3(.90,.12,.60),step(.8,h2(n+6.)));lum=mix(lum,k*(.05+.42*fo*(.5+.7*n2(v*9.))),m)+k*thr(r-R,w*1.4)*.62;cover=max(cover,m);}
   vec2 z=u*.9+f*7.;z+=1.1*(vec2(n2(z*.5),n2(z*.5+7.))-.5);float th=abs(n2(z*vec2(.5,1.9))-.5);lum+=vec3(.10,.30,.75)*(thr(th,.010+w*.2)*.34+exp(-th*22.)*.05)*(1.-cover);
   o=o*(1.-.75*cover)+lum*fog*.62;`);
+
+/* Something one could hold: a chain of rods or beads met by one ray each, so that what matters in a room of grains has a body. Lit as an electron microscope lights things, brightest where a surface turns away */
+export const RODS = `
+struct Hit{float t;vec3 n;float id;};
+void rod(vec3 ro,vec3 rd,vec3 a,vec3 b,float r,float id,inout Hit H){vec3 ba=b-a,oa=ro-a;float bb=dot(ba,ba),bd=dot(ba,rd),bo=dot(ba,oa),ro_=dot(rd,oa),A=bb-bd*bd,B=bb*ro_-bo*bd,C=bb*dot(oa,oa)-bo*bo-r*r*bb,h=B*B-A*C;if(h<0.)return;float t=(-B-sqrt(h))/max(A,1e-6),y=bo+t*bd;if(y<=0.||y>=bb){vec3 oc=y<=0.?oa:ro-b;float e=dot(rd,oc),c=dot(oc,oc)-r*r;h=e*e-c;if(h<=0.)return;t=-e-sqrt(h);y=y<=0.?0.:bb;}if(t>.05&&t<H.t){H.t=t;H.n=(ro+rd*t-a-ba*(y/max(bb,1e-6)))/r;H.id=id;}}
+void bead(vec3 ro,vec3 rd,vec3 a,float r,float id,inout Hit H){vec3 oc=ro-a;float e=dot(rd,oc),h=e*e-dot(oc,oc)+r*r;if(h<=0.)return;float t=-e-sqrt(h);if(t>.05&&t<H.t){H.t=t;H.n=(ro+rd*t-a)/r;H.id=id;}}
+// one bend of a smooth thread, from b to c; most rays are told at once that they pass it by
+void bend(vec3 ro,vec3 rd,vec3 a,vec3 b,vec3 c,vec3 d,float r,float id,inout Hit H){vec3 m=(b+c)*.5-ro;float l=length(b-c)*.75+r;m-=rd*dot(m,rd);if(dot(m,m)>l*l)return;vec3 q=b;for(int i=1;i<=4;i++){float g=float(i)*.25;vec3 e=b+.5*g*(c-a+g*(2.*a-5.*b+4.*c-d+g*(3.*(b-c)+d-a)));rod(ro,rd,q,e,r,id+g,H);q=e;}}
+vec3 worn(Hit H,vec3 ro,vec3 rd,vec3 w){vec3 p=ro+rd*H.t;float g=n3(p*16.)*.6+n3(p*41.)*.4;vec3 n=normalize(H.n+(g-.5)*.35);float k=sat(dot(n,normalize(vec3(-.5,.75,-.6)))),ri=pow(1.-abs(dot(n,rd)),2.2);return w*(.035+.50*k*k+.75*ri)*(.62+.75*g);}
+`;
