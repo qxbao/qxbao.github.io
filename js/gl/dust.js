@@ -8,7 +8,7 @@ uniform sampler2D uPos,uVel;uniform float uDt,uKeep,uPush,uFirm;
 ${PLACE}
 void main(){vec4 p=textureLod(uPos,v,0.),w=textureLod(uVel,v,0.);
   vec4 h=vec4(h33(vec3(v*713.,1.)),h2(v*917.+3.));float l;vec3 g=seat(h,v,l);
-  vec3 d=g-p.xyz;float D=length(d);bool firm=uFirm>.5;float far=uShape>46&&uShape<51?6.:firm?90.:7.;
+  vec3 d=g-p.xyz;float D=length(d);bool firm=uFirm>.5;float far=(uShape>46&&uShape<51)||uShape==61?6.:firm?90.:7.;
   bool lost=(floatBitsToUint(D)&0x7f800000u)==0x7f800000u; // a grain sent nowhere, before its scene had arrived; asked in bits, since compilers drop the plain question
   if(uKeep<.5||lost||!(D<far)||p.w!=float(uShape+1)){oP=vec4(g,float(uShape+1));oV=vec4(0,0,0,l);return;}
   float k=firm?(uShape==3||uShape==10?26.:150.):14.;vec3 a=d*k-w.xyz*(firm?(uShape==3||uShape==10?7.:21.):6.);

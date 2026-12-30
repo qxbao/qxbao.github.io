@@ -101,7 +101,15 @@
   <div class="say" data-at="colour" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
 
-<section class="scene" data-scene="gate" data-size="0:2e-7,.6:9e-8,1:4e-8" aria-labelledby="h-gate">
+<section class="scene" data-scene="carry" data-size="0:2.1e-7,.35:1.8e-7,.75:1.7e-7,1:1.65e-7" aria-labelledby="h-carry">
+  <div class="run long"><div class="ask">
+    <h2 id="h-carry" data-calm=".7" data-t="carry.h">Down here, things are carried. On foot.</h2>
+    <p data-calm=".85" data-t="carry.p">Whatever a cell makes is packed in bags like this one. What pulls it is a single molecule of protein with two feet, walking along a track. Every step costs exactly one molecule of ATP, the fuel the mitochondria make. In life it takes about a hundred steps a second.</p>
+  </div></div>
+  <div class="say" data-at="carry" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="gate" data-size="0:1.6e-7,.6:9e-8,1:4e-8" aria-labelledby="h-gate">
   <div class="run long"><div class="ask">
     <h2 id="h-gate" data-calm=".7" data-t="gate.h">Small things pass. Large ones need papers.</h2>
     <p data-calm=".85" data-t="gate.p">The door to the nucleus is built from about a thousand proteins. Every second something like a thousand things go through it, in both directions, without a queue.</p>
@@ -173,12 +181,13 @@
 </section>
 
 <section class="scene" data-scene="herd" data-size="0:4e-7,.25:1e-6,.8:1.4e-6,1:3e-6" aria-labelledby="h-herd">
-  <div class="run act-run"><div class="act-stage game talks" id="herd" data-state="wait">
+  <div class="run act-run"><div class="act-stage game talks" id="herd" data-state="wait" data-round="1">
     <div class="pad"></div>
     <div class="act-text" data-calm=".8"><h2 id="h-herd" data-t="herd.h">The neighbours.</h2>
-      <p data-t="herd.p">There are about as many bacteria on you and in you as there are cells of your own. Drop some sugar where you like. They will find it.</p>
+      <p data-t="herd.p">There are about as many bacteria on you and in you as there are cells of your own. Here are two kinds of them. Drop some sugar where you like, and see who gets it.</p>
       <p class="opts"><button class="btn" type="button" data-t="herd.b">Feed them</button></p></div>
-    <div class="table"><h2 data-t="herd.end" data-calm=".7">Five times as many.</h2><p class="said" data-calm=".8" data-t="herd.end2">Not one of them knows it lives on somebody.</p><p class="opts"><button class="btn" type="button" data-t="herd.again">Feed them again</button></p></div>
+    <div class="table r1"><h2 data-t="herd.end" data-calm=".7">One kind took nearly all of it.</h2><p class="said" data-calm=".8" data-t="herd.end2">Both live on sugar, but the violet ones eat faster. Now try fibre. Only the green ones can cut it. The violet ones have to wait for what falls off.</p><p class="opts"><button class="btn" type="button" data-t="herd.fibre" data-fibre>Give them fibre</button></p></div>
+    <div class="table r2"><h2 data-t="herd.fend" data-calm=".7">This time there is room for both.</h2><p class="said" data-calm=".8" data-t="herd.fend2">The same two kinds, and only the food has changed. It goes on like this in your gut every day. What you eat decides who gets to stay.</p><p class="opts"><button class="btn" type="button" data-t="herd.again">From the start</button></p></div>
   </div></div>
   <div class="say low" data-at="herd" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
@@ -192,6 +201,17 @@
     <div class="table"><h2 data-t="breed.end" data-calm=".7">Nothing works any more.</h2><p class="said" data-calm=".8" data-t="breed.end2">The drug made none of them stronger. It only took away the weak. The next time these make you ill, it will not help.</p><p class="opts"><button class="btn" type="button" data-t="breed.again">Begin again</button></p></div>
   </div></div>
   <div class="say low" data-at="breed" aria-live="polite"><p class="name"></p><p class="said"></p></div>
+</section>
+
+<section class="scene" data-scene="egg" data-size="0:1.3e-4,.3:1.5e-4,1:1.9e-4" aria-labelledby="h-egg">
+  <div class="run act-run"><div class="act-stage game talks" id="one" data-state="wait">
+    <div class="pad"></div>
+    <div class="act-text" data-calm=".8"><h2 id="h-egg" data-t="egg.h">You were a single cell once.</h2>
+      <p data-t="egg.p">It was smaller than the full stop at the end of this sentence. Touch it and it splits in two. Then keep touching the new ones.</p>
+      <p class="opts"><button class="btn" type="button" data-t="egg.b">Touch it</button></p></div>
+    <div class="table"><h2 data-t="egg.end" data-calm=".7">All that differed was where they stood.</h2><p class="said" data-calm=".8" id="egg-end2"></p><p class="opts"><button class="btn" type="button" data-t="egg.again">From one again</button></p></div>
+  </div></div>
+  <div class="say low" data-at="egg" aria-live="polite"><p class="name"></p><p class="said"></p></div>
 </section>
 
 <section class="scene" data-scene="rules" data-size="0:2e-4,.3:8e-4,1:2e-3" aria-labelledby="h-rules">

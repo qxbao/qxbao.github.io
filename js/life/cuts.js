@@ -1,7 +1,7 @@
 // The way down from one size to the next. Every cut is a fall: the old world grows until it no longer fits, and the new one was inside it.
 import { wrap } from '../gl/cuts.js';
 // keyed by the world that is being entered
-export const CUT = { dead: 'slit', nerve: 'focus', blood: 'slit', hunt: 'focus', mito: 'dive', colour: 'focus', gate: 'dive', copy: 'focus', build: 'dive', fold: 'sift', chaos: 'sift', bottom: 'dark', self: 'lift', virus: 'lift', herd: 'lift', breed: 'focus', rules: 'sift', net: 'lift', mend: 'focus', beat: 'lift', hand: 'lift' };
+export const CUT = { dead: 'slit', nerve: 'focus', blood: 'slit', hunt: 'focus', mito: 'dive', colour: 'focus', carry: 'dive', gate: 'dive', copy: 'focus', build: 'dive', fold: 'sift', chaos: 'sift', bottom: 'dark', self: 'lift', virus: 'lift', herd: 'lift', breed: 'focus', egg: 'lift', rules: 'sift', net: 'lift', mend: 'focus', beat: 'lift', hand: 'lift' };
 const FALL = `
 vec3 rush(sampler2D t,vec2 p,float z,float k){vec3 c=vec3(0);float j=h2(gl_FragCoord.xy+fract(uT)*31.);for(int i=0;i<9;i++){float f=(float(i)+j)/9.;c+=one(t,p*z*(1.-k*f));}return c/9.;}`;
 const BODY = {
