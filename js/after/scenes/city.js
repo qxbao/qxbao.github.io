@@ -21,7 +21,7 @@ const FRAG = `${LAND}
 #define HAZE (mix(vec3(.004,.010,.026)+vec3(.21,.085,.060)*DUSK,vec3(.006,.034,.036)+vec3(.62,.36,.17)*DAWN,smoothstep(.0,.35,uK.z)))
 const vec3 SUN=vec3(.36,.10,.93);
 vec3 sky(vec3 d){float y=max(d.y,0.),k=DUSK,w=DAWN;vec3 c=vec3(.005,.010,.030)+vec3(.010,.014,.030)*exp(-y*5.);
-  vec2 q=d.xz/(y+.16);float cl=fbm2(q*vec2(.55,1.5)+vec2(uT*.006,0.)),st=smoothstep(.46,.80,cl)*smoothstep(.02,.16,y);
+  vec2 q=d.xz/(y+.16);float cl=fbm2(q*vec2(.55,1.5)+vec2(uT*.030,uT*.008)),st=smoothstep(.46,.80,cl)*smoothstep(.02,.16,y);
   if(k>.001){vec3 s=mix(vec3(.95,.34,.10),vec3(.40,.13,.20),smoothstep(0.,.13,y));s=mix(s,vec3(.075,.060,.18),smoothstep(.07,.38,y));s=mix(s,vec3(.55,.17,.12)*exp(-y*2.2)+.02,st*.62);s+=vec3(1.,.48,.16)*exp(-length((d-normalize(vec3(-.34,.0,.94)))*vec3(1.,2.4,1.))*2.6)*.55;c+=s*k*.62;}
   if(k<.98&&uK.z<.3){vec3 ax=normalize(vec3(.62,.60,-.32));float b=dot(d,ax),n=fbm2(vec2(b*3.,atan(d.x,d.z)*2.4)*1.7+3.),m=exp(-b*b*24.),dk=smoothstep(.45,.72,fbm2(vec2(b*7.,atan(d.x,d.z)*3.2)+9.))*exp(-b*b*90.);c+=(vec3(.20,.20,.34)*m*(.25+1.1*n)+vec3(.42,.26,.20)*exp(-b*b*70.)*n)*(1.-.75*dk)*(1.-k)*smoothstep(-.02,.20,y)*.85*(1.-smoothstep(.0,.3,uK.z));}
   if(w>.001){vec3 s=mix(vec3(1.05,.62,.29),vec3(.44,.42,.46),smoothstep(0.,.20,y));s=mix(s,vec3(.13,.24,.38),smoothstep(.12,.60,y));s=mix(s,vec3(1.,.66,.42)*.9,st*.45);s+=vec3(1.4,.85,.40)*exp(-length(d-normalize(SUN))*5.)+vec3(2.2,1.7,1.)*smoothstep(.052,.046,length(d-normalize(SUN)));c=mix(c,s*.95,w);}
@@ -59,13 +59,16 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec3 col=vec3(0);
       if(s>0.&&s<1.)col+=vec3(1.,.42,.14)*s*(1.-s)*1.6*(.3+n2(p*17.));}
     else{ // leaves, with their own light: each crown a little different, darkest where they meet
       float a=n2(p*5.3+3.),b=n2(p*30.),k=n2(p*1.1+5.);vec3 leaf=mix(vec3(.008,.15,.080),vec3(.070,.24,.030),k*k);leaf=mix(leaf,vec3(.02,.20,.20),smoothstep(.6,.85,n2(p*.7+11.)));
-      col=leaf*(.10+1.5*moon*moon+.9*pow(1.-abs(dot(n,rd)),2.5))*(.05+1.9*smoothstep(.04,.20,h))*(.6+.9*b);col+=vec3(.35,1.,.45)*pow(a*b,3.)*.35;float bk=pow(1.-abs(dot(n,rd)),2.)*(.4+.6*up);col=mix(col,leaf*vec3(.80,.70,.62)*(.06+1.1*smoothstep(.05,.20,h))*(.45+.9*b)+vec3(1.,.60,.22)*bk*.75*smoothstep(.07,.19,h),DAWN);}
+      float wv=pow(.5+.5*sin(p.x*1.1+p.y*.7-uT*1.1+2.*n2(p*.9)),5.);leaf*=.75+1.1*wv;col=leaf*(.10+1.5*moon*moon+.9*pow(1.-abs(dot(n,rd)),2.5))*(.05+1.9*smoothstep(.04,.20,h))*(.6+.9*b);col+=vec3(.35,1.,.45)*pow(a*b,3.)*.35;float bk=pow(1.-abs(dot(n,rd)),2.)*(.4+.6*up);col=mix(col,leaf*vec3(.80,.70,.62)*(.06+1.1*smoothstep(.05,.20,h))*(.45+.9*b)+vec3(1.,.60,.22)*bk*.75*smoothstep(.07,.19,h),DAWN);}
     // what the visitor's own light finds once the leaves are out of the way: the ground a hand's breadth higher where there were houses
-    if(uK.w>=3.&&sw>0.&&max(abs(p.x),abs(p.y))<15.3){float a=hgt(p+.03)-hgt(p-.03),k=textureLod(uCity,cu(p),0.).r,ed=abs(textureLod(uCity,cu(p+vec2(.02,0.)),0.).r-k)+abs(textureLod(uCity,cu(p+vec2(0.,.02)),0.).r-k);vec3 l=vec3(.05,.17,.24)*(.12+.9*moon)+vec3(.45,.92,1.)*smoothstep(.0,.12,ed)*.42+vec3(.10,.42,.52)*c.b*.40;col=mix(col,l,sw);}
+    if(uK.w>=3.&&sw>0.&&max(abs(p.x),abs(p.y))<15.3){float a=hgt(p+.03)-hgt(p-.03),k=textureLod(uCity,cu(p),0.).r,ed=abs(textureLod(uCity,cu(p+vec2(.02,0.)),0.).r-k)+abs(textureLod(uCity,cu(p+vec2(0.,.02)),0.).r-k);vec3 l=vec3(.05,.17,.24)*(.12+.9*moon)+vec3(.45,.92,1.)*smoothstep(.0,.12,ed)*.42+vec3(.10,.42,.52)*c.b*.40;float q=(uK.w-3.)*46.-(p.y*.86+p.x*.5+21.),pu=pow(.5+.5*sin(q*1.5+uT*2.2),10.);l+=vec3(.20,.85,1.)*(c.b*.9+smoothstep(.0,.12,ed)*.35)*pu*exp(-max(q,0.)*.05);l+=mix(vec3(.05,.55,.60),hue(.10+k*2.),.35)*thr(abs(fract(n2(p*.55)*7.+k*3.-uT*.10)-.5),.05)*(.10+.5*pu)*step(k,.01);col=mix(col,l,sw);}
   }
   if(uK.w>=3.){float q=(uK.w-3.)*46.-(p.y*.86+p.x*.5+21.);col+=vec3(.55,1.,.95)*exp(-abs(q)*3.2)*.55*step(.001,uK.w-3.)*step(uK.w,3.999);}
+  if(uK.w>=3.&&uK.w<3.999){vec2 n_=vec2(.5,.86);float Q=(uK.w-3.)*46.-21.,s=(Q-dot(ro.xz,n_))/dot(rd.xz,n_);if(s>0.&&s<t+.05){vec3 W=ro+rd*s;float al=dot(W.xz,vec2(.86,-.5)),y=max(W.y,0.);float ry=pow(n2(vec2(al*3.+.4*uT,uT*.7)),2.)*.8+pow(n2(vec2(al*11.-uT*.9,3.)),3.)*.9+.18;col+=mix(vec3(.30,1.,.85),hue(.05+al*.03),ss(0.,3.,y)*.6)*ry*exp(-y*.62)*.42*step(max(abs(W.x),abs(W.z)),16.);}}
   // far lights of what the map does not hold, then only haze
   if(edge<1.&&uK.x<1.){vec2 q=p*2.6,i_=floor(q);float r=h2(i_);vec2 f_=fract(q)-.2-.6*vec2(h2(i_+3.),h2(i_+7.));col+=(1.-edge)*step(.45,r)*power(p)*vec3(1.,.55,.22)*exp(-dot(f_,f_)*190.)*r*.9;}
+  // breath of the river going through the streets, with the last lamps in it
+  if(uK.w<.5&&rd.y<0.){float s=(.55-ro.y)/rd.y;if(s>0.){vec2 m=ro.xz+rd.xz*min(s,t);vec2 w=vec2(n2(m*.5+uT*.08),n2(m*.5+7.-uT*.07));float f=smoothstep(.50,.86,fbm2(m*.42+w*1.5-vec2(uT*.07,uT*.03)));col=mix(col,vec3(.030,.040,.085)+vec3(.95,.42,.16)*(1.-uK.x)*power(m)*.30+vec3(.35,.12,.14)*DUSK*.35,f*.42*exp(-max(t-14.,0.)*.05));}}
   float fog=1.-exp(-max(t-7.,0.)*.022)*(1.-.88*dust*(1.-exp(-t*.08)));if(uK.w>=3.)fog=max(fog*.6,dust*.9*(1.-DAWN));if(DAWN>.0){float lo=1.-smoothstep(.02,.24,P.y);fog=max(fog,(1.-exp(-max(t-3.,0.)*.030))*DAWN);fog=max(fog,DAWN*lo*(.25+.55*n2(p*.8+uT*.02)));}vec3 hz=sky(normalize(vec3(rd.x,.001,rd.z)));float far=smoothstep(9.,46.,t);col=mix(col,mix(HAZE*mix(1.,.55,DUSK),hz,max(far,DAWN*smoothstep(2.,20.,t))),sat(max(fog,far)));
   return vec4(col,t);}
 `;

@@ -15,15 +15,18 @@ vec3 facade(vec2 q,float s,float id,float h,float wet){float w=3.7,i=floor(q.x/w
   if(f>.5&&h1(i*9.1+f*1.7+s)>.45){vec2 a=vec2(x-.62,y-.55);float d=box2(a,vec2(.42,.27));c*=1.-.45*smoothstep(.10,.0,abs(a.x-.1))*step(a.y,-.27);c=mix(c,vec3(.62,.64,.60)*(.55+.45*smoothstep(.17,.20,length(a-vec2(-.12,0.))))*(.8+.2*step(.5,fract(length(a-vec2(-.12,0.))*26.))),step(d,0.));c*=1.-.5*step(0.,d)*exp(-d*18.);}
   c=mix(c,vec3(.16,.17,.16)*(.7+.8*smoothstep(.0,.05,x-w+.22)),step(abs(x-w+.17),.05));
   c*=1.-.35*step(y,.16);c*=.55+.45*smoothstep(0.,.25,min(x,w-x));c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.86)*vec3(.44,.52,.52);c*=.86;return c*(1.-.55*smoothstep(1.4,0.,q.y-wet))*(.40+.75*smoothstep(0.,60.,q.x));}
-vec3 sky(vec3 rd){float y=max(rd.y,0.);vec2 q=rd.xz/(rd.y+.22);float f=fbm2(q*.9+vec2(uT*.03,uT*.01));vec3 c=mix(vec3(.60,.70,.66),vec3(.07,.13,.17),smoothstep(0.,.62,y))*(.50+.95*f);vec2 e=rd.xy-vec2(.03,.05);return c+vec3(.95,.86,.58)*exp(-dot(e,e)*26.)*.75+vec3(.30,.30,.20)*exp(-dot(e,e)*5.);}
-vec3 mist(vec3 rd){vec2 e=rd.xy-vec2(.03,.04);return vec3(.34,.44,.43)+vec3(.62,.56,.36)*exp(-dot(e,e)*22.);}
+// a storm that is nearly over: folds of cloud with light still going about in them, and at the end of the street a strip of evening
+vec3 sky(vec3 rd){float y=max(rd.y,0.);vec2 u=vec2(rd.x*2.2,rd.y*3.4);vec2 w=vec2(fbm2(u*1.1+uT*.03),fbm2(u*1.1+vec2(5.2,1.3)-uT*.026))-.45;float n=fbm2(u*1.3+w*2.4),r=pow(1.-abs(n*2.-1.),7.);vec3 c=mix(vec3(.030,.085,.115),vec3(.006,.012,.035),smoothstep(0.,.6,y))+(mix(vec3(.05,.42,.50),hue(.02+w.x*.5),.5)*(ss(.40,.85,n)*.34+r*.44)+hue(.10+w.y*.4)*thr(abs(fract(n*11.+w.y*3.)-.5),.05)*.22);vec2 e=rd.xy-vec2(.03,.05);float g=exp(-dot(e*vec2(1.,1.5),e)*16.);return c+vec3(1.15,.50,.17)*g*.95+vec3(1.,.72,.40)*exp(-dot(e,e)*90.)*.9+vec3(.55,.12,.20)*exp(-dot(e,e)*4.)*.30;}
+vec3 mist(vec3 rd){vec2 e=rd.xy-vec2(.03,.04);return vec3(.022,.060,.080)+vec3(1.05,.46,.17)*exp(-dot(e,e)*14.)*.85+vec3(.30,.07,.14)*exp(-dot(e,e)*3.)*.35;}
+// the edges of things, wet, with that light on them
+vec3 wetedge(vec3 P,float h,float s){float y=P.y,pu=pow(.5+.5*sin(P.z*.5+uT*1.1+y*.3),4.);vec3 k=mix(vec3(1.,.55,.22),hue(.05+P.z*.012),ss(6.,40.,40.-P.z)*.75);return k*(thr(h-y,.05)*(.55+.6*pu)+thr(abs(mod(y,3.3)-.08),.025)*(.16+.35*pu)+thr(abs(fract((y+.35*n2(vec2(P.z*.6,3.)))*1.25-uT*.05)-.5),.035)*.12*smoothstep(7.,0.,y));}
 vec4 town(vec3 ro,vec3 rd,float wet,bool all){vec3 c=sky(rd),fog=mist(rd);float t=90.;
   // what closes the street, far off
   {float z=58.,g=(z-ro.z)/rd.z;if(g>0.){vec2 q=ro.xy+rd.xy*g;float id,h=house(q.x*1.2+80.,.3,id)*1.05;if(q.y<h){c=mix(facade(vec2(q.x*1.2+80.,q.y),.3,id,h,wet),fog,.80);t=g;}}}
-  float s=rd.x>0.?1.:-1.,g=(s*WD-ro.x)/rd.x;if(g>0.&&g<t){vec3 P=ro+rd*g;float id,h=house(P.z,s,id);if(P.y<h&&!open_(P.z)&&P.z<58.){c=facade(vec2(P.z,P.y),s,id,h,wet);c*=.80+.25*s*.5;c=mix(c,fog,1.-exp(-g*.034));t=g;}
+  float s=rd.x>0.?1.:-1.,g=(s*WD-ro.x)/rd.x;if(g>0.&&g<t){vec3 P=ro+rd*g;float id,h=house(P.z,s,id);if(P.y<h&&!open_(P.z)&&P.z<58.){c=facade(vec2(P.z,P.y),s,id,h,wet);c*=(.80+.25*s*.5)*(wet<-5.?1.:.80);if(wet>-5.)c+=wetedge(P,h,s);c=mix(c,fog,1.-exp(-g*.034));t=g;}
     else if(P.z>33.||P.z<25.){}}
   // the corner houses, seen from the crossing
-  {float gz=(33.-ro.z)/rd.z;vec3 P=ro+rd*gz;if(gz>0.&&gz<t&&abs(P.x)>WD){float id,h=house(33.5,s,id);if(P.y<h+2.){c=facade(vec2(P.x,P.y),s*.5,id,h,wet)*.8;c=mix(c,fog,1.-exp(-gz*.021));t=gz;}}}
+  {float gz=(33.-ro.z)/rd.z;vec3 P=ro+rd*gz;if(gz>0.&&gz<t&&abs(P.x)>WD){float id,h=house(33.5,s,id);if(P.y<h+2.){c=facade(vec2(P.x,P.y),s*.5,id,h,wet)*(wet<-5.?.8:.65);if(wet>-5.)c+=wetedge(vec3(P.x,P.y,34.),h,s);c=mix(c,fog,1.-exp(-gz*.021));t=gz;}}}
   // balconies, awnings and boards stand out into the street
   g=(s*(WD-.85)-ro.x)/rd.x;if(g>0.&&g<t){vec3 P=ro+rd*g;float id,h=house(P.z,s,id);if(!open_(P.z)&&P.z<58.&&P.y<h-1.){float w=3.7,i=floor(P.z/w+s*.37),x=(P.z/w+s*.37-i)*w,f=floor(P.y/3.3),y=P.y-f*3.3,b=h1(i*7.7+f*3.1+s);if(f>.5&&b>.42&&x>.2&&x<3.5){float d=min(abs(y-.05)-.07,abs(y-.98)-.028);d=min(d,max(abs(fract(x*7.5)-.5)/7.5-.012,abs(y-.5)-.5));if(b>.85)d=min(d,max(abs(y-.5)-.45,.02-abs(fract(x*2.+.25*sin(y*9.))-.5)*.1));
       if(d<0.){c=mix(vec3(.018,.026,.028),vec3(.075,.090,.088),step(y,.13))*(.7+.4*n2(P.zy*7.));c=mix(c,fog,1.-exp(-g*.021));t=g;}
@@ -31,7 +34,7 @@ vec4 town(vec3 ro,vec3 rd,float wet,bool all){vec3 c=sky(rd),fog=mist(rd);float 
       float gr=n2(P.zy*vec2(2.2,1.6)+id*7.)*.55+n2(P.zy*9.+id)*.30+n2(P.zy*27.)*.28;if(b>.55&&y>-.5&&y<1.5&&gr>.60+.12*abs(y-.7)){c=mix(vec3(.006,.022,.016),vec3(.050,.105,.050),n2(P.zy*31.)*n2(P.zy*12.)*2.);c=mix(c,fog,1.-exp(-g*.021));t=g;}}
     else if(f<.5&&b>.3&&y>2.55&&y<3.2){float e=y-2.55-.18*step(.5,fract(x*3.))*.4;if(e>0.){c=mix(vec3(.030,.048,.054),vec3(.050,.034,.030),step(.6,b))*(.6+.6*step(.5,fract(x*1.6)))*(.8+.3*n2(P.zy*9.));c=mix(c,fog,1.-exp(-g*.021));t=g;}}}}
   if(all){ // and over it, all the wires at once
-    for(int i=0;i<7;i++){float k=float(i),x=(mod(k,2.)*2.-1.)*(2.9-.24*k)+.2;g=(x-ro.x)/rd.x;if(g<0.||g>t)continue;vec3 P=ro+rd*g;float u=fract((P.z+k*1.3)/9.)-.5,y=5.2+.21*k+(u*u*4.-1.)*(.35+.10*h1(k)),d=abs(P.y-y);d=min(d,abs(P.y-y-.11-.05*sin(P.z*2.)));float px=.0013*g+.012;c=mix(c,vec3(.03,.035,.035),smoothstep(px*1.6,px*.4,d)*exp(-g*.02));}}
+    for(int i=0;i<7;i++){float k=float(i),x=(mod(k,2.)*2.-1.)*(2.9-.24*k)+.2;g=(x-ro.x)/rd.x;if(g<0.||g>t)continue;vec3 P=ro+rd*g;float u=fract((P.z+k*1.3)/9.)-.5,y=5.2+.21*k+(u*u*4.-1.)*(.35+.10*h1(k)),d=abs(P.y-y);d=min(d,abs(P.y-y-.11-.05*sin(P.z*2.)));float px=.0013*g+.012;c=mix(c,vec3(.010,.014,.020)+vec3(1.,.60,.28)*(.18+1.6*pow(.5+.5*sin(P.z*1.7-uT*2.4+k*2.),16.)),smoothstep(px*1.6,px*.4,d)*exp(-g*.02));}}
   return vec4(c,t);}
 `;
 // rafts of hyacinth going down the street on the water: where each one is, and how wide
@@ -40,7 +43,7 @@ const RAFT = `const float GAP=2.6;vec3 raft(float i){float a=h1(i*2.7+.3),k=mod(
 export default {
   id: 'water', quiet: 1,
   cam: (p, s) => { const T = s.tall, l = level(p), x = T ? 0 : -.9; return eye(path([[-.2, [x, 11, 1, x, 2.5, 20]], [.24, [x, 2.15, 5, x, T ? 1.5 : 2.2, 20]], [.62, [x + .2, 2.0, 7.4, x + .2, T ? 1.7 : 2.35, 22]], [1.1, [x + .5, 1.5, 12, x + .5, T ? 2.6 : 3.4, 24]]], p), s, .035, T ? .85 : .95); },
-  look: (p) => ({ bloom: .8, echo: 0, expo: 1.32, warm: 0, vig: .3, wide: 1 }),
+  look: (p) => ({ bloom: 1.0, echo: .12, expo: 1.25, warm: 0, vig: .38, wide: .7, trip: .06 }),
   knobs: (p) => [level(p), S(0, .15, p) * (1 - .8 * S(.8, 1, p)), 0, 0],
   dust: { a: 70, n: 1, size: 1.5, gain: 1, firm: 1 },
   grain: {
@@ -81,7 +84,7 @@ vec4 below(vec3 ro,vec3 rd,vec2 uv,float L){vec2 cq=vec2(0);vec3 cw=vec3(0);vec4
   if(rd.y>0.){float g=(L-ro.y)/rd.y;if(g<t){P=ro+rd*g;t=g;vec2 q=P.xz;float far=exp(-g*.07),e=.05;
     // the underside of the water: the sky in a window overhead, and a mirror of the street all round it
     float a=fbm2(q*vec2(1.5,1.1)+uT*.17),ax=fbm2((q+vec2(e,0.))*vec2(1.5,1.1)+uT*.17),az=fbm2((q+vec2(0.,e))*vec2(1.5,1.1)+uT*.17),b=n2(q*5.1-uT*.5),bx=n2((q+vec2(e,0.))*5.1-uT*.5);vec2 n=vec2(ax-a,az-a)/e*.42+vec2(bx-b)/e*.045*far;
-    float w=smoothstep(.36,.80,rd.y+n.x*.55+n.y*.65);vec3 up=mist(vec3(rd.x*.5,.4,rd.z))*1.35;vec3 mir=deep*(.62+.5*a)+vec3(.10,.26,.21)*smoothstep(.1,1.2,n.y+.5);
+    float w=smoothstep(.36,.80,rd.y+n.x*.55+n.y*.65);vec3 up=vec3(.46,.60,.58);vec3 mir=deep*(.62+.5*a)+vec3(.10,.26,.21)*smoothstep(.1,1.2,n.y+.5);
     c=mix(mir,up,w);cq=q*1.5+n*.25;cw=vec3(.80,1.,.80)*(.16+.42*sun)*(.4+.6*far);
     vec3 lf=LF;float sh=smoothstep(0.,.2,lf.x);cw*=1.-sh;c=mix(c,mix(vec3(.010,.040,.026),vec3(.13,.30,.09),lf.y*lf.y*(.35+.65*lf.z)*(.4+w)),sh*.94);}}
   c+=(t<38.&&dot(cw,cw)>1e-5?cw*caus(cq):vec3(0));c=mix(c,deep,1.-exp(-t*.066));
@@ -102,16 +105,17 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float L=uK.x,ln=ro.y+uv.y*.60+.011*sin(uv.x*
 vec4 above(vec3 ro,vec3 rd,vec2 uv){float L=uK.x;vec4 o=town(ro,rd,L,true);float tw=(max(L,0.)-ro.y)/rd.y;
   if(rd.y<0.&&tw<o.a){vec3 P=ro+rd*tw;float road=smoothstep(.10,-.05,L-.12*n2(P.xz*.6));vec2 q=P.xz;
     // rings of rain, and the slow heave under them
-    vec2 e=vec2(0.);for(int k=0;k<3;k++){vec2 w=q*(1.6+float(k)*1.1)+float(k)*7.,i=floor(w),f=fract(w)-.5;float r=h2(i+float(k)*19.),ph=fract(uT*(.9+.5*r)+r*7.);vec2 d=f-.5*(vec2(h2(i+3.),h2(i+8.))-.5);float l=length(d);e+=d/(l+.01)*cos((l-ph*.45)*46.)*exp(-pow((l-ph*.45)*17.,2.))*(1.-ph)*.10;}
+    vec2 e=vec2(0.);vec3 rng=vec3(0);for(int k=0;k<3;k++){vec2 w=q*(1.6+float(k)*1.1)+float(k)*7.,i=floor(w),f=fract(w)-.5;float r=h2(i+float(k)*19.),ph=fract(uT*(.9+.5*r)+r*7.);vec2 d=f-.5*(vec2(h2(i+3.),h2(i+8.))-.5);float l=length(d);e+=d/(l+.01)*cos((l-ph*.45)*46.)*exp(-pow((l-ph*.45)*17.,2.))*(1.-ph)*.10;rng+=mix(vec3(.25,.85,1.),vec3(1.,.62,.28),r)*thr(l-ph*.45,.010+.0016*tw)*(1.-ph)*(1.-ph)*step(ph,.98);}
     float fa=exp(-tw*.05);vec2 hv=vec2(n2(q*.8+uT*.22)-n2(q*.8+vec2(.3,0.)+uT*.22),n2(q*.8+uT*.22)-n2(q*.8+vec2(0.,.3)+uT*.22));vec3 n=normalize(vec3(-e.x*uK.y*fa-hv.x*.16,1.,-e.y*uK.y*fa-hv.y*.16)),r=reflect(rd,n);r.y=abs(r.y)+.002;
-    float fr=.10+.90*pow(1.-sat(dot(n,-rd)),3.);vec3 ref=town(P+vec3(0.,.01,0.),r,L,false).rgb;float cl=fbm2(q*vec2(.5,.22)+vec2(0.,-uT*.10));vec3 mud=mix(vec3(.050,.026,.014),vec3(.150,.078,.040),cl);
+    float fr=.10+.90*pow(1.-sat(dot(n,-rd)),3.);vec3 ref=town(P+vec3(0.,.01,0.),r,L,false).rgb;float cl=fbm2(q*vec2(.5,.22)+vec2(0.,-uT*.10));vec3 mud=mix(vec3(.006,.012,.020),vec3(.030,.026,.034),cl);float lv=cl*5.+n2(q*vec2(.9,.5)+uT*.12)*2.;mud+=mix(vec3(.10,.70,.80),hue(.05+lv*.06),.45)*thr(abs(fract(lv)-.5),.04+.008*tw)*.30;
     vec3 c=mix(mud,ref*vec3(1.02,.96,.88),fr);c+=ref*vec3(.8,.7,.55)*smoothstep(.62,.78,n2(q*vec2(1.3,.35)+vec2(sin(q.y*.3),-uT*.16)))*smoothstep(.45,.7,n2(q*9.))*.22;
     // before it comes: the wet road, with its paint
     vec3 rdw=mix(vec3(.020,.026,.030),vec3(.050,.058,.060),n2(q*4.))*(.8+.3*n2(q*31.));rdw=mix(rdw,vec3(.17,.18,.17),step(abs(q.x),.07)*step(.4,fract(q.y*.25))*.7*step(.3,n2(q*8.)));float zb=step(22.,q.y)*step(q.y,24.6)*step(.5,fract(q.x*.9));rdw=mix(rdw,vec3(.18),zb*.6*step(.25,n2(q*7.)));rdw=mix(rdw,ref,.06+.8*fr*(.5+n2(q*1.7)));c=mix(c,rdw,road);
+    c+=rng*uK.y*1.1*fa*(.35+.65*(1.-road));
     if(L>.12){vec3 lf=LF;c=mix(c,mix(vec3(.020,.050,.028),vec3(.085,.170,.055),lf.y)*(.45+.75*lf.z),lf.x*smoothstep(.12,.4,L));}
     c=mix(c,mist(rd),1.-exp(-max(tw-9.,0.)*.018));o=vec4(c,tw);}
   // the rain itself, near and far
   float ra=0.;for(int k=0;k<4;k++){float f=float(k),s=5.+f*6.;vec2 w=uv*vec2(s*3.2,s*.42)+vec2(uv.y*s*.35+f*9.,uT*(4.6+f*.8)+f*3.);vec2 i=floor(w);w=fract(w);float r=h2(i+f*31.);ra+=step(.62,r)*smoothstep(.10+.03*f,.0,abs(w.x-.5+.3*(r-.8)))*smoothstep(0.,.4,w.y)*smoothstep(1.,.5,w.y)*(.32-.06*f);}
-  o.rgb+=mist(rd)*ra*uK.y*.34;return o;}
+  o.rgb+=(mist(rd)*1.4+vec3(.10,.20,.26))*ra*uK.y*.55;return o;}
 `,
 };

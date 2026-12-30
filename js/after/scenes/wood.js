@@ -3,7 +3,7 @@ import { clouds, eye, path, S, tell, AIR } from '../kit.js';
 export default {
   id: 'wood', load: clouds('banyan'), quiet: 1,
   cam: (p, s) => { const T = s.tall, x = T ? .3 : -3.1, k = s.wood?.on || 0; const c = path([[-.2, [x - 1.5, 1.2, -9, x, 4.6, 0]], [.22, [x + 6.5, 3.4, -9.2, x, 5.3, 0]], [.8, [x + 6.5, 3.6, -11, x, 5.9, 0]], [1.1, [x + 5, 9.5, -15, x, 8.6, 0]]], p); if (T) { c[2] *= 1.25; c[1] -= 1.2; c[4] -= 1.6; } c[2] -= 1.6 * k; return eye(c, s, .05); },
-  look: () => ({ bloom: .85, echo: 0, expo: 1.05, warm: .25, vig: .34, wide: 1 }),
+  look: () => ({ bloom: .95, echo: .12, expo: 1.0, warm: .1, vig: .40, wide: .6, trip: .07 }),
   knobs: (p, s) => [s.wood?.k ?? 0, s.wood?.on || 0, S(.72, 1, p), 0],
   more: tell('wood'),
   dust: { a: 71, n: 1, size: 2.1, gain: 1, firm: 1 },
@@ -34,7 +34,7 @@ vec3 wallc(vec2 q){float hs=floor((q.x+2.6)/6.6);float u=q.x+2.6-hs*6.6,id=h1(hs
   float f=floor((q.y+.1)/3.1),y=q.y+.1-f*3.1,m=(fract((u-.35)/5.9*2.)-.5)*2.95;float d=box2(vec2(m,y-1.65),vec2(.66,1.02));if(f>.5||hs!=0.){vec3 sh=vec3(.055,.135,.105)*(.45+.75*smoothstep(.2,.55,abs(fract(y*10.)-.5)*2.))*(.8+.4*n2(q*5.));float gone=step(.72,h1(f*3.+hs*7.+floor((u-.35)/2.95)));sh=mix(sh,vec3(.012,.016,.012),gone*step(0.,m));sh*=smoothstep(.0,.03,abs(m)-.004)*.8+.2;c=mix(c,sh,smoothstep(.01,-.01,d));c=mix(c,vec3(.52,.45,.33)*(.5+.6*n),smoothstep(.055,.040,abs(d-.055)));c*=1.-.45*smoothstep(.35,0.,-d*0.+abs(y-2.95))*step(abs(m),.95);}
   else{float e=box2(vec2(u-3.3,q.y-1.3),vec2(1.3,1.35));vec3 dr=vec3(.15,.085,.050)*(.5+.6*step(.06,abs(fract(u*2.2)-.5)))*(.7+.5*n2(q*vec2(9.,1.5)));c=mix(c,dr,smoothstep(.01,-.01,e));c=mix(c,vec3(.46,.39,.28),smoothstep(.07,.05,abs(e-.07)));}
   c=mix(c,vec3(.50,.42,.30)*(.5+.7*n),smoothstep(.02,0.,abs(y-.04)-.075));c*=1.-.5*smoothstep(0.,.05,.0-y+.0+3.1-.14)*0.;c*=1.-.55*smoothstep(-.42,-.06,y-3.1)*step(y,3.02);c*=1.-.5*smoothstep(.25,.0,y-.14)*step(.14,y)*0.;c*=.55+.45*smoothstep(0.,.10,min(u,6.6-u));return c;}
-vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(1.02,.44,.17),vec3(.42,.20,.30),smoothstep(.02,.34,y));c=mix(c,vec3(.055,.085,.20),smoothstep(.26,.80,y));vec2 q=rd.xz/(rd.y+.3);float f=fbm2(q*vec2(.8,1.7)+uT*.01),f2=fbm2(q*vec2(.8,1.7)+uT*.01+vec2(.10,-.12));c=mix(c,mix(vec3(.26,.13,.20),vec3(1.4,.62,.28),sat((f-f2)*6.+.4)),smoothstep(.42,.72,f)*.75);vec3 s=normalize(vec3(-.42,.30,1.));return c+vec3(1.3,.62,.22)*pow(max(dot(rd,s),0.),12.)*.8;}
+vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 c=mix(vec3(1.02,.44,.17),vec3(.42,.20,.30),smoothstep(.02,.34,y));c=mix(c,vec3(.055,.085,.20),smoothstep(.26,.80,y));vec2 q=rd.xz/(rd.y+.3);float f=fbm2(q*vec2(.8,1.7)+uT*.01),f2=fbm2(q*vec2(.8,1.7)+uT*.01+vec2(.10,-.12));c=mix(c,mix(vec3(.26,.13,.20),vec3(1.4,.62,.28),sat((f-f2)*6.+.4)),smoothstep(.42,.72,f)*.75);c*=vec3(.80,.66,.84);{float v=f*7.+f2*3.;c+=mix(vec3(1.,.42,.20),hue(.35+f*.6),.5)*thr(abs(fract(v-uT*.05)-.5),.05)*.24*smoothstep(.02,.2,y)+vec3(.45,.06,.32)*pow(1.-abs(f*2.-1.),6.)*.30;}vec3 s=normalize(vec3(-.42,.30,1.));return c+vec3(1.3,.62,.22)*pow(max(dot(rd,s),0.),12.)*.8;}
 // what comes through a window from the other side: all of it where a shutter is gone, a comb of it where one still hangs. d: how far to the frame
 float wnd(vec2 q,out float d){float hs=floor((q.x+2.6)/6.6),u=q.x+2.6-hs*6.6,f=floor((q.y+.1)/3.1),y=q.y+.1-f*3.1,m=(fract((u-.35)/5.9*2.)-.5)*2.95,w=floor((u-.35)/2.95);d=9.;if(f<.5&&hs==0.)return 0.;d=box2(vec2(m,y-1.65),vec2(.66,1.02));float gone=step(.72,h1(f*3.+hs*7.+w)),r=h1(f*5.+hs*3.+w+2.),sl=smoothstep(.33,.47,abs(fract(y*10.)-.5))*step(.03,abs(m))*step(.2,h2(vec2(floor(y*10.),w+f*7.+hs)));return smoothstep(.01,-.01,d)*mix(sl*(.25+.55*r),.95,max(gone*step(0.,m),step(.90,r)*step(m,0.)));}
 float leaf(vec2 q){float a=n2(q*1.1+vec2(uT*.05,0.)),b=n2(q*3.1+vec2(uT*.13,uT*.05)),e=n2(q*8.);return smoothstep(.40,.62,a*.5+b*.34+e*.2);}
@@ -50,13 +50,13 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,ON=uK.y,GR=uK.z;vec3 c=heaven(r
     vec3 m=pow(wallc(w),vec3(1.15))*(vec3(.115,.150,.215)+vec3(.95,.42,.17)*(.05+.10*beam+.55*exp(-max(wd,0.)*2.6)));float gr=(.5+.8*n2(q*47.))*(.6+.7*h2(floor(q*38.)));m*=.45+.6*gr;
     m+=GO*wl*(.75+.35*n2(q*2.+uT*.05))*(1.-.35*smoothstep(-.35,.0,wd));m*=1.-.5*smoothstep(.10,-.06,sh);
     // the evening finds its way out through whatever has opened
-    float cz=smoothstep(1.2,-.6,near)*smoothstep(.05,.4,K);m+=GO*(cr*1.35+cz*(.40*exp(-v.x*8.)+.10*exp(-v.x*2.5)))*(.75+.25*sin(uT*.6+v.y*3.));
+    float cz=smoothstep(1.2,-.6,near)*smoothstep(.05,.4,K);{float fl=pow(.5+.5*sin(near*2.4-uT*2.1+v.x*2.),5.);m+=mix(GO,vec3(.35,1.15,.45),.45*fl)*(cr*(.70+1.6*fl)+cz*(.40*exp(-v.x*8.)+.10*exp(-v.x*2.5))*(.6+.9*fl));}
     m+=vec3(1.4,.66,.26)*smoothstep(.09,.0,top-q.y)*.9;sun=.10+.9*exp(-max(wd,0.)*2.2)*step(.1,wl+.3)*.5+cz*.45*exp(-v.x*3.);
     if(fall>.5){ // a hole: the room inside, and the green already in it
       vec2 e=q+rd.xy/rd.z*3.;float fl=mod(e.y,3.1);vec3 in_=GO*(.55+.35*n2(e*1.3+uT*.03));in_=mix(in_,vec3(.045,.060,.020),smoothstep(.42,.60,n2(e*2.3)*.55+n2(e*9.)*.35+.25*smoothstep(1.9,.0,fl)));m=in_+vec3(1.5,.7,.25)*smoothstep(.10,.03,v.x)*.6;}
     // moss where the water stays
     m=mix(m,vec3(.085,.105,.045)*(.5+1.*n2(q*23.))*(.5+sun*.7),smoothstep(.62,.80,n2(q*1.7+4.)*.6+n2(q*7.)*.3)*.6);
-    if(R.x<0.){float b=sqrt(max(1.-R.y*R.y,0.)),ba=.7+.5*n2(vec2(R.y*3.,q.y*5.))+.2*n2(q*30.);m=mix(vec3(.030,.020,.026),vec3(.20,.12,.075),b)*ba*(.6+.8*sun);m+=vec3(1.45,.80,.34)*(pow(abs(R.y),5.)*.75+.10*smoothstep(.55,.9,n2(vec2(R.y*4.,q.y*3.-uT*.25))))*(.5+.5*K);}
+    if(R.x<0.){float b=sqrt(max(1.-R.y*R.y,0.)),ba=.7+.5*n2(vec2(R.y*3.,q.y*5.))+.2*n2(q*30.);m=mix(vec3(.030,.020,.026),vec3(.20,.12,.075),b)*ba*(.6+.8*sun);m+=vec3(1.45,.80,.34)*(pow(abs(R.y),5.)*.75+.10*smoothstep(.55,.9,n2(vec2(R.y*4.,q.y*3.-uT*.25))))*(.5+.5*K);m+=vec3(.50,1.25,.40)*(thr(R.y-.35*sin(q.y*5.),.10)*.35+thr(R.y+.45*sin(q.y*4.+1.),.08)*.25)*pow(.5+.5*sin(q.y*3.2+uT*2.4),5.)*(.4+.8*K);}
     // and finer ones, that take every crack there is
     {float rr=smoothstep(.045,.010,abs(v.x-.075-.05*n2(q*3.)))*smoothstep(.5,-1.,near)*smoothstep(.15,.7,K)*step(.35,h2(v.yz+20.));if(R.x>0.)m=mix(m,vec3(.10,.055,.035)+vec3(1.2,.65,.28)*.25*n2(q*19.),rr*.9);}
     // what has come up from the cracks: leaves, thickest where a seed has taken

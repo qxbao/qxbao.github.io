@@ -4,7 +4,7 @@ const age = (p, s) => { const f = s.fall || {}, m = f.mix || 0, a = .05 + .55 * 
 export default {
   id: 'fall', quiet: 1,
   cam: (p, s) => { const T = s.tall, c = path([[-.2, [-9, 13, -20, 6, 6, 30]], [.25, [-7, 2.6, -13, 7, 5.6, 22]], [.8, [-5, 2.2, -11, 8, 5.2, 22]], [1.1, [-6, 15, -26, 8, 3, 30]]], p); if (T) { c[0] += 6; c[3] -= 5.5; c[4] -= 1.5; } return eye(c, s, .035, T ? .95 : 1.05); },
-  look: () => ({ bloom: .9, echo: .04, expo: 1.05, warm: .1, vig: .36, wide: .8 }),
+  look: () => ({ bloom: 1.0, echo: .14, expo: 1.0, warm: 0, vig: .42, wide: .6, trip: .08 }),
   knobs: (p, s) => [age(p, s), S(.7, 1, p), 0, 0],
   dust: { a: 72, n: 1, size: 1.8, gain: 1, firm: 1 },
   get grain() { return { seat: `${SPAN}
@@ -25,8 +25,8 @@ void spanAt(int i,out float x0,out float l){float a=float(i);x0=-26.+a*9.2+(mod(
 float dies(float i){return i<.5?.62:i<1.5?.34:i<2.5?.80:i<3.5?.22:i<4.5?.50:i<5.5?.70:i<6.5?.40:i<7.5?.56:.30;}
 `;
 const FRAG = `${AIR}${SPAN}
-vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 s=normalize(vec3(.40,.085,1.));float d=max(dot(rd,s),0.);vec3 c=mix(vec3(1.02,.50,.34),vec3(.46,.27,.42),smoothstep(0.,.20,y));c=mix(c,vec3(.10,.13,.30),smoothstep(.12,.62,y));c+=vec3(1.2,.62,.25)*pow(d,22.)*.8+vec3(.5,.18,.10)*pow(d,4.)*.5;c+=vec3(3.4,1.7,.8)*smoothstep(.9988,.9991,d);
-  vec2 q=rd.xz/(rd.y+.16);float f=fbm2(q*vec2(.45,1.5)+vec2(uT*.01,2.)),f2=fbm2(q*vec2(.45,1.5)+vec2(uT*.01+.06,1.93));c=mix(c,mix(vec3(.24,.13,.24),vec3(1.5,.62,.36),sat((f-f2)*7.+.35)),smoothstep(.42,.74,f)*.72*smoothstep(.01,.12,y));return c;}
+vec3 heaven(vec3 rd){float y=max(rd.y,0.);vec3 s=normalize(vec3(.40,.085,1.));float d=max(dot(rd,s),0.);vec3 c=mix(vec3(1.02,.36,.22),vec3(.36,.10,.34),smoothstep(0.,.20,y));c=mix(c,vec3(.03,.05,.20),smoothstep(.12,.62,y));c+=vec3(1.2,.62,.25)*pow(d,22.)*.8+vec3(.5,.18,.10)*pow(d,4.)*.5;c+=vec3(3.4,1.7,.8)*smoothstep(.9988,.9991,d);
+  vec2 q=rd.xz/(rd.y+.16);float f=fbm2(q*vec2(.45,1.5)+vec2(uT*.035,2.)),f2=fbm2(q*vec2(.45,1.5)+vec2(uT*.035+.06,1.93));c=mix(c,mix(vec3(.24,.13,.24),vec3(1.5,.62,.36),sat((f-f2)*7.+.35)),smoothstep(.42,.74,f)*.72*smoothstep(.01,.12,y));c+=mix(vec3(1.,.5,.25),hue(.30+f*.8),.5)*thr(abs(fract(f*9.+f2*2.-uT*.03)-.5),.05)*.26*smoothstep(.02,.2,y);{float r=length((rd-s)*vec3(1.,1.6,1.));c+=vec3(1.,.55,.25)*thr(abs(fract(r*7.-uT*.12)-.5),.04)*exp(-r*2.6)*.30;}return c;}
 // one span of steel lace, before and after. >0 where there is steel
 float lace(vec2 q,float l,float big){if(q.x<0.||q.x>l)return 0.;float u=q.x/l,top=big>.5?2.0+2.2*pow(abs(u-.5)*2.,1.7):4.2-1.9*pow(1.-abs(u-.5)*2.,.8)*0.-1.5*(1.-pow(abs(u-.5)*2.,1.5)),w=.075;if(q.y<-.35||q.y>top+.12)return 0.;float n=floor(l/1.05+.5),s=q.x/l*n,i=floor(s),f=s-i,h=top;float d=min(abs(q.y-top)-.10,min(abs(q.y)-.11,abs(q.y+.28)-.05));d=min(d,abs(f-.5)*l/n<.52?min(abs(f)*l/n,abs(1.-f)*l/n)-.045:9.);float e=mod(i,2.)<.5?f:1.-f;d=min(d,abs(q.y-e*h)*.42-.035);d=min(d,abs(q.y-(1.-e)*h)*.42-.022);d=min(d,q.y>-.3&&q.y<.5?abs(q.y-.45)-.025:9.);return smoothstep(.03,-.01,d);}
 float steel(vec2 q,float A,out float glow){glow=0.;float o=0.;for(int i=0;i<NS;i++){float x0,l;spanAt(i,x0,l);if(q.x<x0-3.||q.x>x0+l+3.)continue;float a=float(i),at=dies(a),u=sat((A-at)*26.),s=a<4.5?1.:-1.;vec2 e=q-vec2(s>0.?x0:x0+l,5.);
@@ -38,12 +38,12 @@ vec4 bridge(vec3 ro,vec3 rd,float A){vec3 c=heaven(rd);float t=80.;vec3 hz=heave
   {float g=(75.-ro.z)/rd.z;vec2 q=ro.xy+rd.xy*g;float h=2.2+2.4*n2(vec2(q.x*.12,3.))+1.1*n2(vec2(q.x*.7,5.))+.4*n2(vec2(q.x*3.,8.)),b=floor(q.x/4.2),th=h1(b*3.7)*(1.-.75*A)*13.*step(.62,h1(b*1.3+2.));h=max(h,min(th,th*(.8+.2*step(.5,fract(q.x/4.2)))));if(q.y<h&&g>0.){c=mix(vec3(.105,.060,.105),hz,.52+.25*smoothstep(3.,0.,q.y));t=g;}}
   // two walls of lace, one behind the other
   for(int i=1;i>=0;i--){float z=ZB+3.2*float(i),g=(z-ro.z)/rd.z;if(g<0.)continue;vec2 q=ro.xy+rd.xy*g;float gl,k;float s=steel(q,A,gl),p=pier(q,k);vec3 m=mix(vec3(.060,.030,.045),vec3(.26,.095,.060),n2(q*vec2(2.,3.))*.7)*(1.-.35*float(i));vec3 st=vec3(.115,.070,.080)*(.6+.6*n2(q*vec2(5.,9.)))*(.8+.3*step(.08,fract(q.y*2.2)));st+=vec3(1.1,.52,.24)*pow(sat(k),5.)*.55;st=mix(st,vec3(.055,.085,.040)*(.5+n2(q*13.)),smoothstep(.42,.66,n2(q*1.4)+.55*A-.25));
-    m=mix(m,vec3(.045,.080,.035)*(.5+1.2*n2(q*11.)),smoothstep(.55,.8,n2(q*1.1+4.)+.45*A-.2));m+=vec3(1.3,.6,.25)*.10;float al=max(s,p);if(p>s*.99)m=st;c=mix(c,mix(m,hz,.10+.14*float(i)),al);if(al>.5)t=g;c+=vec3(1.,.42,.16)*gl*.02;}
+    m=mix(m,vec3(.045,.080,.035)*(.5+1.2*n2(q*11.)),smoothstep(.55,.8,n2(q*1.1+4.)+.45*A-.2));{float ln=pow(.5+.5*sin(q.x*.9-uT*1.3+q.y*.8),8.);m+=vec3(1.3,.6,.25)*(.08+.55*ln*s*(1.-.5*float(i)));}float al=max(s,p);if(p>s*.99)m=st;c=mix(c,mix(m,hz,.10+.14*float(i)),al);if(al>.5)t=g;c+=vec3(1.,.42,.16)*gl*.02;}
   return vec4(c,t);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float A=uK.x;vec4 o=bridge(ro,rd,A);float g=-ro.y/rd.y;if(rd.y<0.&&g<o.a){vec3 P=ro+rd*g;vec2 q=P.xz;float fa=exp(-g*.02);vec2 n=vec2(n2(q*vec2(.7,2.1)+uT*.25)-.5,n2(q*vec2(.6,1.9)-vec2(uT*.2,7.))-.5)*.10+vec2(n2(q*vec2(2.,6.)+uT*.5)-.5,n2(q*vec2(2.,7.)-uT*.4)-.5)*.055*fa;
     // rings where the last one went in
     for(int i=0;i<NS;i++){float x0,l;spanAt(i,x0,l);float u=(A-dies(float(i)))*22.-.3;if(u>0.&&u<4.){vec2 d=q-vec2(x0+l*.5,ZB);float r=length(d);n+=d/(r+.1)*sin(r*2.2-u*7.)*exp(-pow((r-u*5.5)*.35,2.))*.16*(1.-u*.25);}}
-    vec3 r=reflect(rd,normalize(vec3(n.x,1.,n.y)));r.y=abs(r.y)+.003;vec3 f=bridge(P+vec3(0.,.02,0.),r,A).rgb;float fr=.18+.82*pow(1.-sat(-rd.y),3.);vec3 mu=mix(vec3(.15,.060,.045),vec3(.24,.11,.075),fbm2(q*vec2(.15,.6)+vec2(uT*.05,0.)));o=vec4(mix(mu,f,fr),g);
+    vec3 r=reflect(rd,normalize(vec3(n.x,1.,n.y)));r.y=abs(r.y)+.003;vec3 f=bridge(P+vec3(0.,.02,0.),r,A).rgb;float fr=.18+.82*pow(1.-sat(-rd.y),3.);vec3 mu=mix(vec3(.15,.060,.045),vec3(.24,.11,.075),fbm2(q*vec2(.15,.6)+vec2(uT*.05,0.)));{float lv=n2(q*vec2(.22,.7)+vec2(uT*.06,0.))*5.+n2(q*vec2(.9,2.6)-uT*.16)*1.6;f+=mix(vec3(1.,.50,.22),hue(.86+lv*.05),.5)*thr(abs(fract(lv)-.5),.045+.006*g)*(.14+.55*pow(.5+.5*sin(g*.7-uT*1.2),5.))*fa;}o=vec4(mix(mu*.6,f,fr),g);
     float sb=smoothstep(.56,.66,fbm2(q*vec2(.07,.16)+3.))*smoothstep(4.,20.,g);o.rgb=mix(o.rgb,vec3(.30,.17,.13)*(.7+.5*n2(q*3.)),sb*.7);}
   // reeds close by, dark against it
   for(int i=0;i<2;i++){float z=-5.-3.*float(i),h=(z-ro.z)/rd.z;if(h<.3)continue;vec2 q=ro.xy+rd.xy*h;float x=q.x*(13.+5.*float(i)),k=floor(x),r=h1(k+float(i)*50.),hh=(.35+1.5*r*r*r)*(.15+1.1*smoothstep(.42,.75,n2(vec2(q.x*.45,float(i)*4.)))),be=(q.y/hh)*(q.y/hh)*(1.4*sin(uT*.9+q.x*.8)+2.6*(r-.4)),w=.17*(1.-q.y/hh);float d=abs(fract(x)-.5-be*.55)-w;if(r>.30&&q.y<hh&&d<0.&&q.y>-.2){o.rgb=vec3(.030,.018,.030)+vec3(.55,.22,.10)*smoothstep(.0,-.05,d+.05)*.15;o.a=h;}}
