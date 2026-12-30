@@ -3,7 +3,7 @@ import { points, S } from '../body.js';
 const none = new Float32Array(64);
 export default {
   id: 'net', quiet: 1, load: async (gl) => ({ uPts: await points(gl, 'cortex.body', 256, 4, 2000) }),
-  cam(p, s) { const w = s.tall, a = .16 * Math.sin(s.t * .07) + s.mx * .22 - .3 * (1 - S(0, .22, p)), d = (w ? 13.5 : 10.4) - 3.6 * (1 - S(0, .22, p)) + 4 * S(.86, 1, p), x = w ? .1 : -2.2; return { ro: [x + Math.sin(a) * d, .2 + s.my * .8, -Math.cos(a) * d], ta: [x, w ? -2.4 : -.25, 0], f: 1.05, roll: .02 * Math.sin(s.t * .09) }; },
+  cam(p, s) { const w = s.tall, a = .16 * Math.sin(s.t * .07) + s.mx * .22 - .3 * (1 - S(0, .22, p)), d = (w ? 11.2 : 10.4) - 3.6 * (1 - S(0, .22, p)) + 4 * S(.86, 1, p), x = w ? .1 : -2.2; return { ro: [x + Math.sin(a) * d, .2 + s.my * .8, -Math.cos(a) * d], ta: [x, w ? -2.0 : -.25, 0], f: 1.05, roll: .02 * Math.sin(s.t * .09) }; },
   look: (p, s) => ({ bloom: 1.05 + .35 * (s.net?.level || 0), echo: .26, expo: 1.08, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.net?.level || 0, s.net?.all || 0, 0, 0],
   more: (s) => ({ 'uSeq[0]': s.net?.cells || none }),

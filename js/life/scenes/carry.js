@@ -4,7 +4,7 @@ import { points, S } from '../body.js';
 export const step = (t) => t * .62;
 export default {
   id: 'carry', load: async (gl) => ({ uPts: await points(gl, 'kinesin.body', 128, 4, 100) }),
-  cam(p, s) { const w = s.tall, a = -.42 + .34 * p + .06 * Math.sin(s.t * .1) + s.mx * .18, d = (w ? 12.8 : 10.2) + 4 * (1 - S(0, .2, p)) - 4.4 * S(.80, 1, p), x = w ? .1 : -2.5, y = (w ? 1.5 : 2.35) - 1.2 * S(.80, 1, p); return { ro: [x + Math.sin(a) * d, y + .9 + s.my * .6, -Math.cos(a) * d], ta: [x + s.mx * .2, y, 0], f: 1.08, roll: .015 * Math.sin(s.t * .12) }; },
+  cam(p, s) { const w = s.tall, a = -.42 + .34 * p + .06 * Math.sin(s.t * .1) + s.mx * .18, d = (w ? 15.4 : 10.2) + 4 * (1 - S(0, .2, p)) - 4.4 * S(.80, 1, p), x = w ? .1 : -2.5, y = (w ? 1.75 : 2.35) - 1.2 * S(.80, 1, p); return { ro: [x + Math.sin(a) * d, y + .9 + s.my * .6, -Math.cos(a) * d], ta: [x + s.mx * .2, y, 0], f: 1.08, roll: .015 * Math.sin(s.t * .12) }; },
   look: () => ({ bloom: .85, echo: .16, expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p, s) => { const t = step(s.t), k = Math.floor(t), f = t - k, e = Math.min(1, f / .46), E = e * e * (3 - 2 * e), odd = k % 2; return [((k - .5 + E) * .4) % 24, E, odd, Math.sin(Math.PI * e)]; },
   dust: { a: 61, n: 1, size: 1.75, gain: .85, firm: 1 },

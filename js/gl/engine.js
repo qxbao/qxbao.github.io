@@ -180,7 +180,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     const S = main.S, L = main.L, m = Math.min(W, H), aim = norm([0, 1, 2].map((i) => L.m[i] * s.px * .5 * W / m + L.m[3 + i] * s.py * .5 * H / m + L.m[6 + i] * L.f));
     on(T.dust); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (S.words) dust.words(...S.words(s.tall));
-    if (dust.ready(S.dust.a)) { if (seenDust !== id) seenDust = id;
+    if (dust.ready(S.dust.a) && (!S.load || live[id].own)) { if (seenDust !== id) seenDust = id;
       const lamp = [0, 1, 2].map((i) => L.ro[i] + aim[i] * 4.4);
       dust.draw(quad, T.dust.b, { ...live[id].own, ...(S.quiet ? extra(S, s) : {}), uSheet: main.uSheet, uTall: s.tall ? 1 : 0, uShape: S.dust.a, uK: main.k, uFirm: S.dust.firm ? 1 : 0, uT: s.t, uP: p, uStir: S.dust.stir ? S.dust.stir(p, s) : 0, uRo: L.ro, uFw: L.fw, uCam: L.m, uF: L.f, uAim: aim, uPush: s.act ?? 0, uLamp: lamp, uDt: Math.min(dt, .033), uNoise: noise, uDepth: src.t, uSize: S.dust.size * (S.dust.firm ? 512 / STEPS[step].n * .5 + .5 : 1), uGain: S.dust.gain * (S.dust.firm ? (1024 / STEPS[step].n) ** 1.1 * .5 : 1) * (mixed ? Math.abs(x - .5) * 2 : 1) * (1 - .98 * Math.max(0, ...(people || []).map((f) => Math.max(0, f.gain - .42) / .58 * f.here * .8))) ** 2 }, S.dust.n, [W, H], folk(S));
     }

@@ -3,7 +3,7 @@ import { slate, S } from '../body.js';
 export const EGG = slate(64, 3);
 export default {
   id: 'egg', load: async (gl) => ({ uPts: EGG.make(gl) }),
-  cam(p, s) { const w = s.tall, a = .10 * Math.sin(s.t * .10) + s.mx * .22, d = (w ? 11.6 : 9.4) - 3 * (1 - S(0, .2, p)) + 3.5 * S(.86, 1, p), x = w ? 0 : -2.7; return { ro: [x + Math.sin(a) * d, .2 + s.my * .8, -Math.cos(a) * d], ta: [x, w ? -4.1 : -.05, 0], f: 1.05, roll: 0 }; },
+  cam(p, s) { const w = s.tall, a = .10 * Math.sin(s.t * .10) + s.mx * .22, d = (w ? 10.2 : 9.4) - 3 * (1 - S(0, .2, p)) + 3.5 * S(.86, 1, p), x = w ? 0 : -2.7; return { ro: [x + Math.sin(a) * d, .2 + s.my * .8, -Math.cos(a) * d], ta: [x, w ? -3.6 : -.05, 0], f: 1.05, roll: 0 }; },
   look: () => ({ bloom: 1.05, echo: .24, expo: 1.06, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.egg?.n || 1, s.egg?.wide || 2.9, s.egg?.open || 0, 0],
   dust: { a: 62, n: 1, size: 1.6, gain: 1.0, firm: 1 },
