@@ -1,9 +1,9 @@
 // What the visitor has made of us: one figure as tall as a tower, put together from everything that was dug up, and it walks. The things themselves go round it.
 import { eye, path, picture, S, tell, AIR, SKIN } from '../kit.js';
 import { frames } from '../film.js';
-const THINGS = [['key', 1.0], ['duck', .8], ['watch', .95], ['horn', 1.0], ['tin', .8], ['key', .8], ['skull', 1.2], ['duck', .6], ['horn', .8], ['watch', .75], ['tin', .65], ['key', .7]];
+const THINGS = [['key', 1.0], ['duck', .8], ['watch', .95], ['horn', 1.0], ['bust', 1.5], ['key', .8], ['skull', 1.2], ['duck', .6], ['horn', .8], ['watch', .75], ['voyager', .9], ['key', .7]];
 export default {
-  id: 'verdict', load: async (gl) => ({ uFilm: picture(gl, await frames()) }), bodies: ['@walk', 'key', 'duck', 'watch', 'horn', 'tin', 'skull'], quiet: 1,
+  id: 'verdict', load: async (gl) => ({ uFilm: picture(gl, await frames()) }), bodies: ['@walk', 'key', 'duck', 'watch', 'horn', 'bust', 'voyager', 'skull'], quiet: 1,
   solid(p, s) {
     const T = s.tall, k = S(-.05, .42, p), off = S(.82, 1.05, p), X = T ? 0 : 1.7, out = [{ of: '@walk', at: [X, .05, 6], big: 6.9 * (1 + .1 * off), turn: [-1.25 + .22 * Math.sin(s.t * .16)], step: .13 + s.t * .11, wide: 1.06 }];
     THINGS.forEach(([of, big], i) => { const u = i / THINGS.length, a = s.t * (.16 + .05 * (i % 3)) + u * 6.283 * 2.4, r = (T ? 2.6 : 4.1) + 1.5 * ((i * .618) % 1) + 5 * (1 - k) + 5 * off, y = 1.6 + 10.2 * u + .5 * Math.sin(s.t * .4 + i * 2); out.push({ of, who: 1 + i, at: [X + Math.cos(a) * r * (T ? .8 : 1), y, 6 + Math.sin(a) * r * .8], big: big * (T ? .75 : 1), turn: [s.t * .3 + i * 2, .5 * Math.sin(s.t * .23 + i), .6 * Math.sin(s.t * .19 + i * 3)] }); }); return out;
@@ -39,10 +39,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){float K=uK.x,off=uK.y,t=90.;vec3 C=vec3(uRes
   Skin k=skin();if(k.on>0.){vec3 b;vec3 L=normalize(vec3(-.70,.50,-.45));
     if(k.who==0){vec3 v=k.q*vec3(5.2,4.4,5.2);vec3 m=bit(v+.25*sin(v.yzx*1.7));float born=ss(k.q.y/1.8*.6+.15*m.x,k.q.y/1.8*.6+.2+.15*m.x,K*1.05)*(1.-ss(m.y*.7,m.y*.7+.25,off));
       // each piece is still what it was: glass, a groove, a page, a circuit, clockwork, the print of a hand
-      vec3 p=k.q*30.;float d=max(dot(k.n,L),0.),ri=pow(1.-abs(dot(k.n,rd)),2.2),T=m.x*6.;vec3 h,x;float ln;
-      if(T<1.){h=hue(m.y*3.);ln=.55+.45*n3(p*.5);x=h*(.35+.9*ln);}else if(T<2.){ln=thr(abs(fract(length(p.xy-m.y*20.)*.55-uT*.3)-.5),.16);x=vec3(1.,.42,.22)*(.10+1.2*ln);}else if(T<3.){ln=ss(.5,.62,n2(vec2(p.x*1.6+p.z,floor(p.y*1.3))))*step(.3,fract(p.y*1.3));x=vec3(1.,.82,.54)*(.55-.42*ln);}
-      else if(T<4.){vec3 g=abs(fract(p*.42)-.5);ln=max(thr(min(g.x,g.y),.05),step(.8,h3(floor(p*.42)))*.8);x=vec3(.18,.95,.75)*(.06+1.0*ln);}else if(T<5.){ln=thr(abs(fract(atan(p.y-m.y*40.,p.x)*3.)-.5),.12)+thr(abs(fract(length(p.xz)*.8)-.5),.12);x=gold*(.14+.75*ln);}else{x=vec3(.95,.20,.08)*(.35+.5*n3(p*.8));}
-      if(T>1.4){float nn=mod(floor(m.x*91.7),7.)+1.;vec2 fu=abs(fract(k.q.xy*vec2(1.55,1.75)+m.xy*9.)*2.-1.);vec3 im=textureLod(uFilm,(vec2(mod(nn,4.),floor(nn*.25))+.04+.92*vec2(fu.x,1.-fu.y))*vec2(.25,.5),0.).rgb;x=im*im*2.0*(.9+.35*ln);x=x/(1.+1.3*max(x.r,max(x.g,x.b)))*1.35+vec3(.03,.012,.02);}b=x*(.30+1.05*d*d+.35*max(dot(k.n,normalize(vec3(.8,.1,.3))),0.))*(.7+.55*h3(floor(k.q*260.)));float sm=thr(m.z,.030);b=mix(b,b*.15,ss(.16,.02,m.z)*.8);b+=gold*sm*(.55+.6*sin(k.q.y*7.-uT*1.6)*.5+.3)*1.15;b+=mix(gold,vec3(.55,.45,1.),ss(-.3,.5,k.n.x))*ri*1.1;
+      vec3 p=k.q*30.;float d=max(dot(k.n,L),0.),ri=pow(1.-abs(dot(k.n,rd)),2.2),T=m.x*6.,ln=fbm2(p.xy*.22+p.z*.17+m.y*9.),gl=26.;vec3 x;
+      if(T<2.2){x=vec3(.86,.80,.70)*(.62+.35*ln)-vec3(.22,.20,.15)*thr(abs(ln-.5),.022);gl=60.;}else if(T<3.3){x=mix(vec3(.34,.17,.06),vec3(.10,.42,.34),ss(.42,.62,ln));}else if(T<4.2){x=vec3(.055,.060,.095)*(.7+.8*ln);gl=90.;}else if(T<5.){float l=ss(.5,.62,n2(vec2(p.x*1.6+p.z,floor(p.y*1.3))))*step(.3,fract(p.y*1.3));x=vec3(.74,.58,.36)*(.80-.55*l);gl=8.;}
+      else{float nn=mod(floor(m.x*91.7),7.)+1.;vec2 fu=abs(fract(k.q.xy*vec2(1.55,1.75)+m.xy*9.)*2.-1.);vec3 im=textureLod(uFilm,(vec2(mod(nn,4.),floor(nn*.25))+.04+.92*vec2(fu.x,1.-fu.y))*vec2(.25,.5),0.).rgb;float g=dot(im,vec3(.33));x=mix(vec3(g),im,.45)*vec3(1.25,.98,.72);x=x/(1.+.9*g);}
+      // a bevel at every join, so that the pieces have a thickness
+      vec3 h=normalize(L-rd);float be=ss(.0,.13,m.z);b=x*(vec3(.10,.09,.16)+vec3(2.3,1.9,1.45)*pow(d,1.15)+vec3(1.2,.52,.18)*.85*max(dot(k.n,normalize(vec3(.8,.1,.3))),0.))*mix(.45,1.,be)*(.82+.30*h3(floor(k.q*260.)));b+=vec3(1.,.90,.74)*pow(max(dot(k.n,h),0.),gl)*(gl>20.?.65:.10);
+      float sm=thr(m.z,.030);b=mix(b,b*.25,ss(.09,.02,m.z)*.7);b+=gold*sm*(.75+.6*sin(k.q.y*7.-uT*1.6)*.5+.3)*1.15;b+=mix(gold,vec3(.55,.45,1.),ss(-.3,.5,k.n.x))*ri*.75;
       b+=vec3(1.,.9,.7)*born*(1.-born)*5.;b=mix(gold*(ri*.55+.03),b,born);c=mix(c,b,k.on*mix(ri*.8+.1,1.,born));if(k.on>.5&&born>.5)t=k.t;}
     else{int w_=(k.who-1);bool dk=w_==1||w_==7,wt=w_==2||w_==9,ho=w_==3||w_==8,ti=w_==4||w_==10,sk=w_==6;vec3 key=dk?vec3(1.,.84,.20):sk?vec3(1.,.95,.88):ti?vec3(.80,.90,1.):ho?vec3(1.,.74,.40):vec3(1.,.86,.52),film=dk?vec3(.95,.30,.04):wt?vec3(.20,.45,1.):sk?vec3(.25,.35,.9):ti?vec3(.15,.55,.8):vec3(.75,.22,.12);b=carve(k,rd,L,key,film,wt?90.:46.);
       vec3 to=normalize(C-(ro+rd*k.t));b+=gold*pow(max(dot(k.n,to),0.),1.5)*.30*K;c=mix(c,b*1.15,k.on);if(k.on>.5)t=k.t;}}
