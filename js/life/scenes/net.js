@@ -4,7 +4,7 @@ import { round } from '../around.js';
 const none = new Float32Array(64);
 export default {
   id: 'net', quiet: 1, load: async (gl) => ({ uPts: await points(gl, 'cortex.body', 256, 4, 2000) }),
-  cam(p, s) { const w = s.tall; return round(p, s, [[0.05, 0.9, -1.1, 1.5], [.29, 0.4, -0.9, 0.9], [.45, 1, 0, 0], [.63, 1, 0, 0], [.80, 0.4, 1.0, -0.7]], { d: w ? 11.2 : 8.6, x: w ? .1 : -2.0, y: w ? -2.0 : -.25, sway: .16, roll: .02 * Math.sin(s.t * .09) }); },
+  cam(p, s) { const w = s.tall; return round(p, s, [[0.05, 0.9, -1.1, 1.5], [.29, 0.4, -0.9, 0.9], [.45, .76, -.25, 0], [.63, .76, .25, 0], [.80, 0.4, 1.0, -0.7]], { d: w ? 11.2 : 8.6, x: w ? .1 : -2.0, y: w ? -2.0 : -.25, sway: .16, roll: .02 * Math.sin(s.t * .09) }); },
   look: (p, s) => ({ bloom: 1.05 + .35 * (s.net?.level || 0), echo: .26, expo: 1.08, warm: 0, vig: .5 }),
   knobs: (p, s) => [s.net?.level || 0, s.net?.all || 0, 0, 0],
   more: (s) => ({ 'uSeq[0]': s.net?.cells || none }),

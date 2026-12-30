@@ -31,8 +31,8 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
     vec3 q=near(h,vec3(24.,16.,14.),vec3(uT*.22+sin(uT*.3+h.w*30.)*.4,sin(uT*.24+h.x*30.)*.5,0.));lum=.42+.8*step(.95,h.z);return q;}
   if(uShape==44){ // along the fibres, thicker where the spark is
     if(h.w>.90){lum=20.+.10+.5*step(.93,h.z);return near(h,vec3(5.,4.,4.),vec3(.1*sin(uT*.2+h.x*30.),.12*uT,0.));}
-    vec4 a=pt(int(h.x*65535.),256);float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
-    vec3 b=ball(h.yzx);float r=.016+.026*h.z*h.z+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.34+.55*h.y*h.y+.30*bead*step(.5,h.z))*(1.-.35*step(.8,h.y));if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
+    int ai=int(h.x*65535.)*2;vec4 a=mix(pt(ai,256),pt(ai+1,256),fract(h.w*317.7));float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
+    vec3 b=ball(h.yzx);float r=.011+.013*h.z*h.z+.012*smoothstep(3.,0.,d)+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.42+.70*pow(1.-abs(dot(b,normalize(uRo-a.xyz))),2.)+.10*bead)*(.75+.25*h.y);if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
     vec3 p=a.xyz+b*r;p.x+=.03*sin(p.y*1.1+uT*.5+tr);p.z+=.03*cos(p.y*.9+uT*.4+tr*2.);return p;}
   if(uShape==45){vec3 q=near(h,vec3(1.6,1.6,7.),vec3(.1*sin(uT*.5+h.w*20.),.1*cos(uT*.4+h.x*20.),uT*(1.1+.5*h.y)));vec2 w=vec2(.55*sin(q.z*.21)+.30*sin(q.z*.087),.42*cos(q.z*.17));float r=length(q.xy-w);lum=(.35+.9*step(.92,h.z))*step(r,1.25);return q;}
   if(uShape==46){vec3 q=near(h,vec3(2.6,1.9,2.6),vec3(.07*sin(uT*.6+h.w*40.),.07*cos(uT*.5+h.w*60.),.05*sin(uT*.4+h.x*30.)));lum=.25+.9*step(.94,h.z);return q;}
@@ -89,7 +89,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
     float n=uK.x,N=floor(n+1e-3),u=clamp(n-N,0.,1.),come=uK.y;const vec3 F=vec3(1.,1.,-1.);
     if(h.w<.46){float s=h.x*2047.99;int i=int(s)*4;float g=fract(s);vec4 b_=pt(i+1,128);vec3 z=pt(i,128).xyz,a=b_.xyz,b=pt(i+2,128).xyz,y=pt(i+3,128).xyz;
       vec3 c=(a+.5*g*(b-z+g*(2.*z-5.*a+4.*b-y+g*(3.*(a-b)+y-z))))*F,t=normalize(b-z+1e-4)*F,l=normalize(c-uRo),s_=normalize(cross(t,vec3(.3,.8,.5)));vec2 o2=turn(vec2(1.,0.),h.y*6.28318);vec3 o=o2.x*s_+o2.y*cross(t,s_);float ri=1.-abs(dot(o,l)),d=length((c.xy-vec2(.5,.2))*vec2(1.,.8)),keep=smoothstep(-1.2,.8,c.z+.4*max(d-4.6,0.));
-      lum=10.+min((.10+4.6*ri*ri*ri)*keep*exp(-max(c.z,0.)*.20)*(.16+.84*smoothstep(1.6,5.2,d))*smoothstep(12.,7.,d),9.);return c+o*.17;}
+      lum=10.+min((.06+3.2*ri*ri*ri)*keep*smoothstep(2.4,.6,c.z)*exp(-max(c.z,0.)*.20)*(.16+.84*smoothstep(1.6,5.2,d))*smoothstep(12.,7.,d),9.);return c+o*.17;}
     vec3 e=ball(vec3(h.y,h.z,0.)),c;
     if(h.w<.78){float w=(h.w-.46)/.32,s=h.x*74.999;int i=int(s);float g=fract(s);bool base=fract(h.z*7.)>.66;vec3 q[2];vec3 t2=vec3(0.),mid=vec3(0.);vec4 tag=pt(8192+i*2,128);
       if(base){int r=int(h.x*75.999);tag=pt(8192+r*2,128);for(int m=0;m<2;m++)q[m]=mix(pt(8192+m*152+r*2,128).xyz,pt(8193+m*152+r*2,128).xyz,h.y);vec3 a=pt(8192+r*2,128).xyz,b=pt(8193+r*2,128).xyz;t2=b-a;}

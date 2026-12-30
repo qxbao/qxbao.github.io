@@ -3,7 +3,7 @@
 import { points, S } from '../body.js';
 export default {
   id: 'gate', load: async (gl) => ({ uPts: await points(gl, 'pore.body', 256, 3, 25 * 150) }),
-  cam(p, s) { const z = -11.5 + 5.2 * S(0, .45, p) + 13.5 * Math.pow(S(.40, 1, p), 1.25), o = 1 - S(.30, .66, p), x = (s.tall ? 0 : -2.5) * o * (1 - .3 * p); return { ro: [x + 3.4 * o + .25 * Math.sin(s.t * .13) + s.mx * .5, 2.6 * o + .2 * Math.cos(s.t * .11) + s.my * .4 - (s.tall ? 1.2 : .9) * o, z], ta: [x + s.mx * .3, (s.tall ? -1.2 : -.9) * o + s.my * .2, z + 6 + 4 * (1 - o) - 1.2 * o], f: s.tall ? .74 : .92, roll: .5 * p + .02 * s.t * .3 }; },
+  cam(p, s) { const z = -14.5 + 5.6 * S(0, .50, p) + 16.1 * Math.pow(S(.46, 1, p), 1.3), o = 1 - S(.30, .66, p), x = (s.tall ? 0 : -2.5) * o * (1 - .3 * p); return { ro: [x + 3.4 * o + .25 * Math.sin(s.t * .13) + s.mx * .5, 2.6 * o + .2 * Math.cos(s.t * .11) + s.my * .4 - (s.tall ? 1.2 : .9) * o, z], ta: [x + s.mx * .3, (s.tall ? -1.2 : -.9) * o + s.my * .2, z + 6 + 4 * (1 - o) - 1.2 * o], f: s.tall ? .74 : .92, roll: .5 * p + .02 * s.t * .3 }; },
   look: (p) => ({ bloom: .85, echo: .22 + .25 * S(.55, .8, p), expo: 1.06, warm: 0, vig: .55 }),
   knobs: (p) => [S(.45, .8, p), 0, 0, 0],
   dust: { a: 47, n: 1, size: 2.3, gain: 1.25, firm: 1 },
