@@ -31,8 +31,10 @@ vec3 seat(vec4 h,vec2 id,out float lum){lum=1.;
     vec3 q=near(h,vec3(24.,16.,14.),vec3(uT*.22+sin(uT*.3+h.w*30.)*.4,sin(uT*.24+h.x*30.)*.5,0.));lum=.42+.8*step(.95,h.z);return q;}
   if(uShape==44){ // along the fibres, thicker where the spark is
     if(h.w>.90){lum=20.+.10+.5*step(.93,h.z);return near(h,vec3(5.,4.,4.),vec3(.1*sin(uT*.2+h.x*30.),.12*uT,0.));}
-    int ai=int(h.x*65535.)*2;vec4 a=mix(pt(ai,256),pt(ai+1,256),fract(h.w*317.7));float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
-    vec3 b=ball(h.yzx);float r=.011+.013*h.z*h.z+.012*smoothstep(3.,0.,d)+.10*g*h.y;float bead=pow(.5+.5*sin(d*21.+tr*3.),4.);lum=(.42+.70*pow(1.-abs(dot(b,normalize(uRo-a.xyz))),2.)+.10*bead)*(.75+.25*h.y);if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
+    int ai=int(h.x*65535.)*2;vec4 a0=pt(ai,256),a1=pt(ai+1,256);vec2 en=step(vec2(a0.w,a1.w),vec2(0.));a0.w=abs(a0.w);a1.w=abs(a1.w);float u_=fract(h.w*317.7),tip=sqrt(clamp(mix(1.-en.x,1.-en.y,u_)+.0,0.,1.));vec4 a=mix(a0,a1,u_);float tr=floor(a.w*.01+.001),d=a.w-tr*100.,g=0.;for(int i=0;i<10;i++){vec4 f=uFire[i];if(f.w<=0.||abs(f.x-tr)>.5)continue;float e=d-f.y;g+=f.z*(e<0.?exp(e*5.):exp(-e*.95))*step(d,f.w+.3);}
+    // a tube: grains only round it, bright on the side the surface is, with a thin sheath of loose ones
+    vec3 ax=normalize(a1.xyz-a0.xyz+1e-5),e1=normalize(cross(ax,abs(ax.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),e2=cross(ax,e1),lk=normalize(uRo-a.xyz);float an=h.y*6.28318;vec3 b=cos(an)*e1+sin(an)*e2;float loose=step(.88,h.z),sw=.5+.5*sin(d*6.+tr*3.+sin(d*2.3));
+    float r=(.013+.014*smoothstep(3.4,0.,d)+.007*sw)*tip*(1.+loose*(.4+1.6*fract(h.z*57.)))+.10*g*fract(h.z*91.);float fa=dot(b,lk),ri=1.-abs(fa);lum=(.20+1.75*pow(max(dot(b,normalize(lk*.45+vec3(-.45,.8,0.))),0.),1.6)+.62*ri*ri)*step(-.15,fa)*(.75+.35*n3(a.xyz*vec3(26.)+b*1.5));lum=mix(lum,.22,loose);if(g>.02)lum=10.+min(g*3.2,8.9)*(.3+h.y);
     vec3 p=a.xyz+b*r;p.x+=.03*sin(p.y*1.1+uT*.5+tr);p.z+=.03*cos(p.y*.9+uT*.4+tr*2.);return p;}
   if(uShape==45){vec3 q=near(h,vec3(1.6,1.6,7.),vec3(.1*sin(uT*.5+h.w*20.),.1*cos(uT*.4+h.x*20.),uT*(1.1+.5*h.y)));vec2 w=vec2(.55*sin(q.z*.21)+.30*sin(q.z*.087),.42*cos(q.z*.17));float r=length(q.xy-w);lum=(.35+.9*step(.92,h.z))*step(r,1.25);return q;}
   if(uShape==46){vec3 q=near(h,vec3(2.6,1.9,2.6),vec3(.07*sin(uT*.6+h.w*40.),.07*cos(uT*.5+h.w*60.),.05*sin(uT*.4+h.x*30.)));lum=.25+.9*step(.94,h.z);return q;}

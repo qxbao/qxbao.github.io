@@ -3,17 +3,21 @@
 import { points, get, S } from '../body.js';
 import { stroll } from '../around.js';
 export const FIRES = 10;
-// every point beside the one it grew from, so that a fibre can be drawn as a fibre and not as a string of beads
+// the tracing comes as loose points that lie in clumps. Here they are thinned, joined to the one they grew from, smoothed, and dealt out again evenly along the length: so a fibre is a fibre and not a string of beads
 async function threads(gl) {
-  const a = await get('nerve.body'), n = a.length / 5, o = new Float32Array(n * 8), trees = new Map(); for (let i = 0; i < n; i++) { const t = Math.round(a[i * 5 + 4] / 100); (trees.get(t) || trees.set(t, []).get(t)).push(i); }
-  let j = 0; for (const [t, l] of trees) {
-    l.sort((p, q) => a[p * 5 + 3] - a[q * 5 + 3]);
-    l.forEach((p, k) => {
-      const at = p * 5; let best = p, near = 260 * 260; for (let m = k - 1; m >= 0 && a[at + 3] - a[l[m] * 5 + 3] < 260; m--) { const q = l[m] * 5, x = a[at] - a[q], y = a[at + 1] - a[q + 1], z = a[at + 2] - a[q + 2], d = x * x + y * y + z * z; if (d > 25 && d < near) { near = d; best = l[m]; } }
-      for (const [w, q] of [[0, at], [4, best * 5]]) { for (let c = 0; c < 4; c++) o[j * 8 + w + c] = a[q + c] / 1000; o[j * 8 + w + 3] += 100 * t; } j++;
-    }); await new Promise((k) => setTimeout(k));
+  const a = await get('nerve.body'), n = a.length / 5, o = new Float32Array(65536 * 8), trees = new Map(), segs = []; for (let i = 0; i < n; i++) { const t = Math.round(a[i * 5 + 4] / 100); (trees.get(t) || trees.set(t, []).get(t)).push(i * 5); }
+  let long = 0; for (const [t, l] of trees) {
+    l.sort((p, q) => a[p + 3] - a[q + 3]); const P = [], D = [], up = [], kids = [];
+    for (const i of l) {
+      let best = -1, near = 1e9; const x = a[i], y = a[i + 1], z = a[i + 2];
+      for (let m = P.length - 1; m >= 0 && a[i + 3] - D[m] < 320; m--) { const q = P[m], d = (x - q[0]) ** 2 + (y - q[1]) ** 2 + (z - q[2]) ** 2; if (d < near) { near = d; best = m; } }
+      if (near < 38 * 38) continue; if (near > 280 * 280) best = -1; const k = P.length; P.push([x, y, z]); D.push(a[i + 3]); up.push(best); kids.push(0); if (best >= 0) kids[best]++;
+    }
+    let Q = P; for (let r = 0; r < 5; r++) { const s = Q.map((q) => [...q, 1]); up.forEach((u, k) => { if (u < 0) return; for (let c = 0; c < 3; c++) { s[k][c] += Q[u][c]; s[u][c] += Q[k][c]; } s[k][3]++; s[u][3]++; }); Q = Q.map((q, k) => s[k][3] < 3 ? q : s[k].slice(0, 3).map((v) => v / s[k][3])); }
+    up.forEach((u, k) => { if (u < 0) return; const d = Math.hypot(...Q[k].map((v, c) => v - Q[u][c])); if (d < 1) return; long += d; segs.push([d, [...Q[k], D[k], kids[k] ? 1 : -1], [...Q[u], D[u], up[u] < 0 ? -1 : 1], t]); }); await new Promise((k) => setTimeout(k));
   }
-  const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 256, n * 2 / 256, 0, gl.RGBA, gl.FLOAT, o); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return tex;
+  let j = 0, run = 0; for (const [d, p, q, t] of segs) { run += d; const to = Math.round(run / long * 65536); for (; j < to; j++) for (const [w, e] of [[0, p], [4, q]]) { for (let c = 0; c < 4; c++) o[j * 8 + w + c] = e[c] / 1000; o[j * 8 + w + 3] = (o[j * 8 + w + 3] + 100 * t + .001) * e[4]; } } // below nothing: here a fibre ends, and is drawn to a point
+  const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 256, 512, 0, gl.RGBA, gl.FLOAT, o); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return tex;
 }
 const none = new Float32Array(FIRES * 4);
 export default {
