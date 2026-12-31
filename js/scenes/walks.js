@@ -6,7 +6,7 @@ const bump = (a, b, c, d, x) => S(a, b, x) * (1 - S(c, d, x));
 const pick = (id) => (s) => { const k = s.picks?.[id]; return k ? 1 - Math.min(1, Math.max(k[0], k[1])) : 1; };
 const W = {
   // everything that can be doubted goes, one thing after another, and what is left is a light
-  doubt: { at: [[.28, .03], [0, .27]], path: [[0, 2.3, -.02, -.10, -.06], [.30, 1, 0, 0, 0], [.70, 1.05, 0, 0, .03], [1, 1.12, 0, .02, .02]],
+  doubt: { at: [[.28, .03], [0, .27]], path: [[0, 2.4, -.05, -.16, -.03], [.30, 1.02, 0, 0, 0], [.70, 1.22, .06, .05, .05], [1, 1, 0, 0, 0]],
     // one thing after another goes; then all of it is believed again, and is there
     tale: (q) => { const back = S(.83, .97, q), off = (a, b) => Math.max(back, 1 - S(a, b, q)); return { more: full(off(.52, .66), off(.40, .54), off(.33, .44), off(.32, .42), off(.46, .62), 1, (.45 + .4 * bump(.1, .4, .7, 1, q)) * (1 - back)) }; } },
   shadow: { at: [[.16, .06], [.02, .14]], path: [[0, 1.30, -.02, -.06, .03], [.35, 1.03, 0, 0, 0], [1, .94, .02, .01, -.02]],

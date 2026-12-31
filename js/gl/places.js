@@ -93,9 +93,9 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
   vec4 g=vec4(h33(h.xyz*83.3),fract(h.w*27.1));bool UP=uTall>.5;
 #if uShape==11
   { // sparks out of the fire, dust in the light of five candles; and when everything has been taken away, what goes round whoever took it
-    vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float z=UP?.667:1.,left=(uMore[0].x+uMore[0].y+uMore[0].z+uMore[0].w+uMore[1].x+uMore[1].y)/6.,al=max(1.-left,0.);al=al*al*al;vec2 q;
-    if(h.w<.34){float l=fract(h.x+uT*(.06+.09*g.x)),s=.06+.12*l;q=vec2(-.143+.10*(g.y-.5)*(1.-l*.4)+s*.5*sin(l*9.+g.z*30.+uT*.6),-.30+l*(.18+.50*g.w*g.w));lum=pow(1.-l,1.6)*(.3+2.2*pow(g.z,7.))*uMore[1].x;}
-    else if(h.w<.60){q=vec2((g.x-.5)*1.1+.10,(g.y-.5)*.8)+.02*sin(uT*vec2(.21,.17)+g.zw*30.);lum=(.05+.28*exp(-length(q-vec2(.20,-.14))*6.))*uMore[0].w*(.3+pow(g.z,5.)*3.)+10.*step(.35,q.x);}
+    vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float z=UP?.70:1.,left=(uMore[0].x+uMore[0].y+uMore[0].z+uMore[0].w+uMore[1].x+uMore[1].y)/6.,al=max(1.-left,0.);al=al*al*al;vec2 q;
+    if(h.w<.34){float l=fract(h.x+uT*(.06+.09*g.x)),s=.06+.12*l;q=vec2((UP?.51:.605)+.05*(g.y-.5)*(1.-l*.4)-.10*l*g.z+s*.5*sin(l*9.+g.z*30.+uT*.6),(UP?-.34:-.385)+l*(.18+.50*g.w*g.w));lum=pow(1.-l,1.6)*(.08+1.3*pow(g.z,9.))*uMore[1].x;}
+    else if(h.w<.60){q=vec2((g.x-.5)*.62-.12,(g.y-.5)*.75)+.02*sin(uT*vec2(.21,.17)+g.zw*30.);lum=(.05+.28*exp(-length(q-vec2(-.17,.02))*6.))*uMore[0].w*(.3+pow(g.z,5.)*3.)+10.*step(.35,q.x);}
     else{float R=.03+.62*pow(g.x,1.6),o=g.y*6.283+uT*.22/(R+.25)+log(R)*2.2;q=vec2(cos(o),sin(o))*R*(1.+.04*sin(uT+g.z*9.))/z;lum=(.15+1.6*pow(g.w,7.))*exp(-R*2.2)*al*(1.-step(abs(uWho.x-3.),.5)*uK.z);lum+=10.*step(.55,h.y);}
     lum=min(mod(lum,10.),9.)+10.*floor(lum/10.);return AT(C+q*z)+vec3(0.,0.,(g.z-.5)*.4);}
 #elif uShape==12
