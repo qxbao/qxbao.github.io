@@ -6,8 +6,9 @@ const bump = (a, b, c, d, x) => S(a, b, x) * (1 - S(c, d, x));
 const pick = (id) => (s) => { const k = s.picks?.[id]; return k ? 1 - Math.min(1, Math.max(k[0], k[1])) : 1; };
 const W = {
   // everything that can be doubted goes, one thing after another, and what is left is a light
-  doubt: { at: [[.28, .03], [0, .27]], path: [[0, 1.9, .04, .02, -.10], [.30, 1, 0, 0, 0], [.70, 1.05, 0, 0, .03], [1, 1.5, -.02, .03, .12]],
-    tale: (q) => ({ more: full(1 - S(.62, .86, q), 1 - S(.48, .72, q), 1 - S(.34, .52, q), 1 - S(.20, .38, q), 1 - S(.55, .7, q), 1, .5 + .4 * bump(.1, .4, .7, 1, q)) }) },
+  doubt: { at: [[.28, .03], [0, .27]], path: [[0, 2.3, -.02, -.10, -.06], [.30, 1, 0, 0, 0], [.70, 1.05, 0, 0, .03], [1, 1.12, 0, .02, .02]],
+    // one thing after another goes; then all of it is believed again, and is there
+    tale: (q) => { const back = S(.83, .97, q), off = (a, b) => Math.max(back, 1 - S(a, b, q)); return { more: full(off(.52, .66), off(.40, .54), off(.33, .44), off(.32, .42), off(.46, .62), 1, (.45 + .4 * bump(.1, .4, .7, 1, q)) * (1 - back)) }; } },
   shadow: { at: [[.16, .06], [.02, .14]], path: [[0, 1.30, -.02, -.06, .03], [.35, 1.03, 0, 0, 0], [1, .94, .02, .01, -.02]],
     tale: (q, s) => { return { k: [.05 + .9 * S(.1, .9, q), .5 * S(.6, 1, q), 0, 0], hand: s.tall ? [.10 + .06 * q, .1] : [.36 + .07 * sin(q * 5), .0] }; } },
   // it looks in, comes over the teeth, is face to face for a moment, and goes by; then the jaw makes up its mind
@@ -23,7 +24,7 @@ const W = {
   sums: { at: [[.30, .03], [0, .25]], path: [[0, 1.8, 0, 0, -.2], [.3, 1.05, 0, 0, 0], [1, .86, 0, 0, .35]],
     tale: (q) => { const x = .04 + .92 * S(.08, .95, q); return { k: [x, 1 - .9 * x, 0, .4], who: [0, x] }; } },
   // the dream turns inside out once, and is back before one can be sure
-  dream: { at: [[.24, .06], [0, .26]], path: [[0, 1.7, -.06, -.08, .05], [.3, 1, 0, 0, 0], [.75, 1, 0, 0, 0], [1, 1.5, .02, .02, -.08]],
+  dream: { at: [[.13, .13], [-.03, .30]], path: [[0, 2.7, -.02, -.03, .10], [.24, 1.15, 0, .02, 0], [.46, 1, 0, -.02, 0], [.75, 1, 0, 0, 0], [1, 1.35, .02, .02, -.08]],
     tale: (q, s) => ({ k: [s.t * 5, bump(.46, .72, .86, 1.0, q), 0, S(.1, .5, q)] }) },
   veil: { at: [[.30, .02], [0, .26]], path: [[0, .82, 0, 0, 0], [.35, 1, 0, 0, .05], [.75, 1.18, .05, 0, .10], [1, 1.5, .09, 0, .2]],
     tale: (q) => { const m = [.12, .32, .52, .72].map((a, i) => 1 - (i < 3 ? 1 : .75) * S(a, a + .18, q)); return { k: [1 - m.reduce((a, b) => a + b) / 4, 0, 0, 0], more: full(...m) }; } },
@@ -38,11 +39,11 @@ const W = {
     tale: (q, s) => { const up = S(0, .66, q) * .97, dn = q > .68 ? ((q - .68) / .26) ** 2 : 0, h = Math.max(0, up - dn); return { k: [h, .25 + .6 * h * (q < .68 ? 1 : 0), 0, h * (s.tall ? 4.25 : 3.8)], who: [0, 1 + Math.floor(q * 3.2), q > .68 && h > 0 ? 1 : 0] }; }, hold: [0, 1, 2] },
   // file after file is signed. Only at the end does one see how many desks there are
   desk: { at: [[.29, -.02], [0, .22]], path: [[0, 2.1, -.04, .07, .08], [.22, 1.75, .07, -.09, -.05], [.46, 1.22, .06, -.03, .03], [.68, .98, 0, .02, 0], [1, 1, 0, 0, -.03]],
-    tale: (q) => { const n = Math.min(8, S(.04, .74, q) * 8); return { k: [.60 * S(.66, 1, q), 1, 0, n < 8 ? Math.max(0, 1 - n % 1 * 1.6) * S(.05, .12, q) : 0], who: [0, Math.floor(n)] }; }, hold: [0, 1] },
+    tale: (q) => { const n = Math.min(8, S(.04, .74, q) * 8); return { k: [.60 * S(.66, 1, q), 1, 0, n < 8 ? Math.max(0, 1 - n % 1 * 1.6) * S(.05, .12, q) : 0], who: [0, Math.floor(n), 0, Math.min(7, Math.floor(n))] }; }, hold: [0, 1, 3] },
   // down the arcade towards a candle that is burning out
   letters: { at: [[.30, .02], [0, .30]], path: [[0, .86, 0, 0, 0], [.4, 1.25, 0, 0, .03], [1, 2.5, 0, .01, -.10]],
     tale: (q) => ({ k: [.06 + .62 * S(.1, .95, q), 1 - .72 * S(.25, 1, q), 0, 0] }) },
-  unborn: { at: [[.38, .06], [.02, .36]], path: [[0, 1.6, .16, -.03, .05], [.42, 1.06, .04, 0, 0], [.6, 1.04, .0, 0, 0], [1, 1.35, -.02, .01, -.05]],
+  unborn: { at: [[.38, .06], [.0, .50]], path: [[0, 1.6, .16, -.03, .05], [.42, 1.06, .04, 0, 0], [.6, 1.04, .0, 0, 0], [1, 1.35, -.02, .01, -.05]],
     tale: (q) => { const a = .5 + .5 * cos(q * PI); return { k: [a, 1 - a, 0, 0], who: [0, q < .3 ? 1 : 2, Math.abs(sin(q / .3 * PI)) * (q < .6 ? .9 : 0)] }; }, hold: [0, 1] },
   // down the well, tighter and tighter, and he is nearer each time
   demon: { seen: [.17, .66], at: [[.29, .02], [0, .30]], path: [[0, .85, 0, 0, -.3], [.5, 1.05, 0, 0, 0], [1, 1.5, 0, 0, .5]], hold: [],

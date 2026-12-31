@@ -10,38 +10,71 @@ const more = (...a) => { const m = new Float32Array(32); a.flat().forEach((v, i)
 const doubt = act('doubt', { k: [0, 0, 0, 0], who: [0, 0, 0, 0], hand: [.3, .05], more: more(1, 1, 1, 1, 1, 1, .5) }, (k, w) => ({ echo: .24 + .3 * k[2], trip: .26 + .5 * k[2] * (w[0] === 4 ? .3 : 1) }),
   (q, t) => { const n = q < .5 ? q / .5 * 6 : q < .75 ? 6 : 0, e = q < .52 ? 0 : S(0, .20, (q - .52) % .24), c = q < .52 ? 0 : q < .76 ? 1 : 3; return { k: [0, 0, e, 0], who: [c, 0, 0, 0], hand: [.3 + .2 * sin(t * .5), .1 * cos(t * .4)], more: more([0, 1, 2, 3, 4, 5].map((i) => 1 - S(i, i + 1, n)), .6), here: 0 }; }, `
 float pres(float a,vec2 q){return ss(0.,.22,a*1.24-n2(q*7.+3.)*.6-n2(q*19.)*.4);}
-// a solid that keeps turning into the next one: folded space, so only its edges have to be followed
-vec3 gem(vec2 q,float t){vec3 nc=vec3(-.5,-.809017,.309017),pb=vec3(.309017,0.,.5),pc=vec3(0.,.309017,.809017);vec3 bc=normalize(vec3(.5+.5*sin(t*.31),.5+.5*sin(t*.23+2.),.5+.5*sin(t*.27+4.))+.04);vec3 v0=normalize(vec3(0,0,1)*bc.x*.6+pb*bc.y+pc*bc.z),c=vec3(0);
-  if(dot(q,q)>1.7)return c;float dt=dither();for(int i=0;i<34;i++){vec3 p=vec3(q,-1.05+(float(i)+dt)*.062);p.xz*=rot(t*.23);p.yz*=rot(t*.17+.4);float L=length(p);for(int k=0;k<2;k++){float s=k==0?1.:.52;vec3 u=p/s;if(k==1)u.xy*=rot(-t*.4);
-      for(int m=0;m<5;m++){u.xy=abs(u.xy);u-=2.*min(0.,dot(u,nc))*nc;}vec3 w=u-v0*.92;float a=length(w-min(0.,w.x)*vec3(1,0,0)),b=length(w-min(0.,w.y)*vec3(0,1,0)),e=length(w-min(0.,dot(w,nc))*nc);
-      c+=(vec3(1.,.70,.32)*.00030/(a*a+.00030)+hue(.90+L*.25)*.00030/(b*b+.00030)+hue(.48+L*.2)*.00030/(e*e+.00030)+vec3(1.,.95,.85)*.0001/(dot(w,w)+.0004))*(k==0?.26:.13);}}return c;}
 // a moon that is light with weather in it, not a ball with a picture on
 vec4 lune(vec2 q,float R){float d=length(q)/R;if(d>1.)return vec4(0);float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(q/R,z),m=n;m.xz*=rot(uT*.04);float a=fbm(m*1.3+3.),b=fbm(m*2.6+a*1.6+vec3(0,uT*.015,0));float l=ss(-.55,1.,dot(n,normalize(vec3(-.55,.42,.55))));
   // a million grains, crowded where the light falls
   float g=h2(floor(q*1500.)+floor(uT*3.)*0.),sea=ss(.38,.58,b);vec3 k=mix(mix(hue(.03),vec3(.55,.68,1.),.55),vec3(1.,.94,.84),l);
   vec3 c=k*(.05+l*l*(1.15-.42*sea))*(.45+1.1*step(1.-.78*l-.10,g)*(.4+.6*g))+k*thr(abs(fract(b*7.)-.5),.045)*.16*l;c+=mix(vec3(.45,.60,1.),k,l)*pow(1.-z,2.6)*(.45+1.2*l);return vec4(c,ss(1.,.93,d)*.96);}
-// weather: sheets of it, one behind the other, that pull each other along
-vec3 heaven(vec2 p,float hz){float y=p.y-hz;vec3 c=vec3(0);vec2 q=vec2(p.x/(1.+y*.5),y*(1.6-y*.5));for(int j=0;j<3;j++){float f=float(j);vec2 u=q*(2.+f*1.1)+vec2(uT*(.030+.018*f),f*7.);vec2 w=vec2(fbm2(u+uT*.02),fbm2(u+vec2(5.2,1.3)-uT*.017));float n=fbm2(u+2.6*w);
-    float r=pow(1.-abs(n*2.-1.),7.);vec3 h=mix(hue(.50+w.x*.62+f*.10),vec3(1.,.62,.38),ss(.55,.0,y)*.40);c+=h*(ss(.30,.78,n)*.26+r*.62+thr(abs(fract(n*13.+w.y*3.)-.5),.06)*.20)*(1.-.22*f);}
-  return c*(.55+.7*exp(-y*2.2))+vec3(1.,.42,.26)*exp(-y*9.)*.42;}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float e=uK.z,n=uWho.x,e1=e*step(n,2.5)*step(.5,n),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),lie=uMore[1].z*(1.-e);
-  vec2 p=uv-C;float away=ss(.10,.55,length(uv-uHand));
+// the room with the stove, one night of the winter of 1619. World: x across, y up, z away; the back wall is at 2.2
+const vec3 FI=vec3(-.30,-.56,2.10),TB=vec3(.33,-.40,1.42);
+float bx(vec3 p,vec3 b,float r){p=abs(p)-b+r;return length(max(p,0.))+min(max(p.x,max(p.y,p.z)),0.)-r;}
+// two, and three
+vec3 can(int i){float f=float(i);return TB+(i<2?vec3(-.235+.085*f,.115+.035*f,.03-.05*f):vec3(.035+.085*(f-2.),.095+.045*abs(f-3.)+.02,-.02+.045*mod(f,2.)));}
+float mt;
+float things(vec3 p){vec3 q=p-TB;float d=bx(q-vec3(0.,-.018,0.),vec3(.40,.018,.19),.006);mt=1.;vec3 a=vec3(abs(q.x)-.35,q.y+.21,abs(q.z)-.15);d=min(d,max(length(a.xz)-.016-.006*sin(q.y*38.)*ss(.0,.1,.17-abs(q.y+.21)),abs(q.y+.21)-.20));
+  float c=9.;for(int i=0;i<5;i++){vec3 k=can(i),v=p-k;float h=k.y-TB.y;v.y+=h*.5;float r=.0125+.0015*sin(atan(v.z,v.x)*5.+float(i))*ss(-.02,.04,v.y)+.003*ss(.0,-.1,v.y);c=min(c,max(length(v.xz)-r,abs(v.y)-h*.5));c=min(c,length(vec2(max(length(v.xz)-.030,0.),v.y+h*.5-.006))-.004);}if(c<d){d=c;mt=2.;}
+  // an open book, and the thing he melted to see whether it was still the same thing
+  vec3 b=q-vec3(.245,.010,.045);b.xz*=rot(.35);float s=abs(b.x),bk=bx(vec3(s-.062,b.y-.010*sin(sat(s/.125)*2.6),b.z),vec3(.062,.008,.080),.003);if(bk<d){d=bk;mt=3.;}
+  float w=length((q-vec3(-.075,.006,.095))*vec3(1.,2.2,1.))-.026-.004*n2(q.xz*70.);if(w<d){d=w;mt=2.;}return d;}
+float pane(vec2 w){vec2 a=abs(w);float in_=ss(.004,-.004,max(a.x-.255,a.y-.44));vec2 g=vec2(w.x+w.y*.62,w.x-w.y*.62)/.105;float l=min(abs(fract(g.x)-.5),abs(fract(g.y)-.5))*.105*.8;l=max(.0,min(l,abs(a.x)));return in_*ss(.0025,.0055,l)*ss(.010,.016,min(a.x,abs(w.y-.12)));}
+vec4 scene(vec3 ro_,vec3 rd_,vec2 uv){vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float e=uK.z,n=uWho.x,e1=e*step(n,2.5)*step(.5,n),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),lie=uMore[1].z*(1.-e);
+  vec2 p=uv-C;float away=ss(.12,.60,length(uv-uHand));
   // it is only steady where it is looked at
-  p+=lie*away*(.11*(vec2(n2(p*2.1+uT*.16),n2(p*2.1-uT*.14+5.))-.5)+.012*sin(p.yx*17.+uT*.7));if(e3>0.){float a=atan(p.y,p.x),r=length(p),k=PI/4.;a=abs(mod(a+uT*.05,2.*k)-k);p=mix(p,vec2(cos(a),sin(a))*r*(.92+.1*sin(uT*.2))-vec2(.12,.03),e3);}
-  float r=length(uv-C)+1e-4,hz=-.085;vec3 c=vec3(0),gold=vec3(1.,.76,.40),moon=vec3(.80,.87,1.);
-  vec2 M=vec2(.17,.20)+lie*away*.10*vec2(sin(floor(uT*.35)*7.),cos(floor(uT*.35)*5.));float sky=pres(uMore[0].x,p),gr=pres(uMore[0].y,p),mo=pres(uMore[0].z,p-M);
-  if(p.y>hz)c+=heaven(p,hz)*sky;
-  else{ // the ground is water, because it was never sure
-    float d0=hz-p.y,z=.20/(d0+.012);vec2 g=vec2(p.x*z*1.9,z*1.5+uT*.10);float h=0.;for(int i=0;i<3;i++){g+=.32*vec2(sin(g.y*1.3+uT*.4),cos(g.x*1.5-uT*.3));h+=n2(g*(1.3+float(i)))*.34;}
-    float sl=(n2(g*2.2+vec2(.3,0))-n2(g*2.2))*1.6;vec2 rf=vec2(p.x+sl*d0*.9,2.*hz-p.y+sl*d0*.6);vec3 R=heaven(rf,hz)*sky;R+=moon*exp(-pow((p.x-M.x+sl*.12)/(.030+d0*.20),2.))*mo*(1.1+thr(abs(fract(h*9.)-.5),.10)*2.2);
-    float li=thr(abs(fract(h*8.-uT*.05)-.5),.05+.012*z)*.8+thr(abs(fract(h*32.)-.5),.09)*.14;c+=(R*(.40+.60*exp(-d0*3.))+mix(hue(.62+h*.4),gold,.22)*li*(.20+.55*exp(-d0*2.)))*gr*ss(0.,.018,d0);c+=vec3(1.,.72,.50)*thr(d0,.0016)*gr*.9;}
-  {vec2 q=mix(uv-C,p,e3>0.?1.:.35)-M;float R=.105,d=length(q);if(p.y>hz-.0){vec4 lu=lune(q,R);float s=lu.a;c=mix(c,lu.rgb,s*mo);c+=moon*mo*(1.-s)*(.0042/(d*d+.010)*.42+exp(-(d-R)*17.)*.30+thr(d-R*1.5-.006*n2(vec2(atan(q.y,q.x)*2.,uT*.2)),.0014)*.25);}}
-  {vec2 q=(p-vec2(-.150,.085))/.150;float o=pres(uMore[0].w,q*.2);if(o>0.)c=c*(1.-.72*o*ss(1.12,.55,length(q)))+gem(q,uT*(1.+.0*lie)+lie*away*2.*sin(uT*.6))*o;}
-  // one's own eye, which is always in the picture and never seen: fibres all round, lit by whatever it is looking at
-  {float o=uMore[1].y;vec2 E=UP?vec2(.50,.40):vec2(.60,.44),q=(uv-C)/E;float a=atan(q.y,q.x);vec2 ca=vec2(cos(a),sin(a));float rr=length(q)+.030*n2(ca*3.+uT*.12)+.012*sin(uT*.8);float d=rr-1.;
-    if(d>-.06){float f=fbm2(ca*(5.+rr*.8)+vec2(rr*.55,uT*.02)),f2=n2(ca*42.+vec2(rr*1.3,0.)),f3=n2(ca*110.+rr*2.);float fi=pow(1.-abs(f*2.-1.),3.)*.75+pow(f2,2.4)*.95+pow(f3,3.)*.45;vec3 k=mix(mix(vec3(1.,.70,.26),vec3(1.,.22,.12),ss(.0,.42,d)),hue(.86-d*.30+f*.25),ss(.18,.9,d));
-      float ring=.6+.4*sin(d*26.-1.5*f-uT*.25);vec3 w=k*fi*(.40+.6*ring)*exp(-max(d,0.)*1.25)*1.45;w+=vec3(1.,.82,.52)*(thr(d,.010)*.9+exp(-abs(d)*16.)*.35);float in_=ss(-.02,.03,d),po=pres(o,q);c=mix(c,w,po*in_);c+=vec3(1.,.8,.5)*po*exp(-abs(d)*22.)*.25;}}
-  {float g=0.;for(int i=0;i<4;i++)g+=uMore[0][i];g=1.-g/4.;if(g>0.&&e4<1.)c+=heaven(vec2(uv.x-C.x,abs(uv.y-C.y))+vec2(0.,.05),0.)*g*.16*(1.-e4)*vec3(.75,.7,1.1);}
+  p+=lie*away*(.085*(vec2(n2(p*2.1+uT*.16),n2(p*2.1-uT*.14+5.))-.5)+.006*sin(p.yx*17.+uT*.7));if(e3>0.){float a=atan(p.y,p.x),r=length(p),k=PI/4.;a=abs(mod(a+uT*.05,2.*k)-k);p=mix(p,vec2(cos(a),sin(a))*r*(.92+.1*sin(uT*.2))-vec2(.12,.03),e3);}
+  float r=length(uv-C)+1e-4;vec3 c=vec3(0),gold=vec3(1.,.76,.40),moon=vec3(.80,.87,1.);float sky=pres(uMore[0].x,p),gr=pres(uMore[0].y,p),mo=pres(uMore[0].z,p*1.3),two=pres(uMore[0].w,p*1.6+2.),old=pres(uMore[1].x,p*.8+5.);
+  {vec3 ro=vec3(.03*sin(uT*.21),.02*sin(uT*.17),0.),rd=normalize(vec3(p*(UP?1.5:1.),1.));float fk=.80+.20*sin(uT*7.3+sin(uT*3.1)*2.)*sin(uT*4.7)+.12*n2(vec2(uT*3.,1.));vec3 fire=vec3(1.,.42,.13)*fk*old,wax=vec3(1.,.70,.36)*two*(.92+.08*sin(uT*9.));
+    float tb=(2.2-ro.z)/rd.z,tf=(-.80-ro.y)/min(rd.y,-1e-4),tc=(1.16-ro.y)/max(rd.y,1e-4),tl=(-1.75-ro.x)/min(rd.x,-1e-4),tr=(1.42-ro.x)/max(rd.x,1e-4);if(rd.y>=0.)tf=99.;if(rd.y<=0.)tc=99.;if(rd.x>=0.)tl=99.;if(rd.x<=0.)tr=99.;
+    // the chimney stands out from the wall
+    float th=(2.0-ro.z)/rd.z;vec3 h=ro+rd*th;bool br=abs(h.x+.30)<(h.y<.02?.50:.40)&&min(tf,tc)>th;vec2 hq=vec2(abs(h.x+.30),h.y);bool hole=br&&hq.x<.30&&h.y<-.16-.10*hq.x*hq.x*6.;if(hole)br=false;float t=min(min(tb,tf),min(tc,min(tl,tr)));if(br)t=th;
+    vec3 P=ro+rd*t,N=vec3(0.,0.,-1.),al=vec3(0.),em=vec3(0.);float pr=old;if(!br){if(t==tf)N=vec3(0.,1.,0.);else if(t==tc)N=vec3(0.,-1.,0.);else if(t==tl)N=vec3(1.,0.,0.);else if(t==tr)N=vec3(-1.,0.,0.);}
+    float g1=fbm2(vec2(P.x+P.z,P.y)*4.),g2=n2(vec2(P.x+P.z,P.y)*60.);
+    if(hole&&t>=th-.2){// inside the hearth: soot, two logs, and what they are turning into
+      vec3 b=ro+rd*((2.24-ro.z)/rd.z);vec2 f=b.xy-vec2(-.30,-.76);al=vec3(0.);float brick=ss(.0,.012,abs(fract(f.y/.07)-.5)*.07)*.6+.4;em=vec3(.55,.16,.05)*fk*brick*(.10+.5*exp(-length(f-vec2(0.,.1))*4.))*(.5+.8*fbm2(f*14.));
+      float k=f.y/.50,sw=.05*sin(f.y*13.-uT*4.)*k,u=(f.x+sw)/.235,n1=fbm2(vec2(f.x*8.,f.y*4.2-uT*1.5)),n3=fbm2(vec2(f.x*17.+n1*2.,f.y*8.-uT*2.7)),fl=1.05-k*1.25-u*u*(.7+k)+(n1-.5)*1.5+(n3-.5)*.7;fl*=ss(-.02,.05,f.y);float fs=ss(0.,.55,fl);em+=mix(vec3(1.,.16,.02),mix(vec3(1.,.50,.10),vec3(1.,.90,.55),ss(.55,1.15,fl)),ss(.05,.60,fl))*fs*(.5+1.5*fs)*fk;
+      for(int i=0;i<3;i++){vec2 v=f-vec2(i==2?.01:-.03+.06*float(i),i==2?.105:.045);v*=rot(i==0?.16:i==1?-.13:.05);float d=length(vec2(max(abs(v.x)-(i==2?.13:.20),0.),v.y))-.036;if(d<0.){float cr=fbm2(v*vec2(22.,50.)+float(i)*7.);em=vec3(.030,.015,.010)+vec3(1.,.30,.05)*pow(1.-abs(cr*2.-1.),7.)*(1.1+.5*sin(uT*1.7+v.x*20.))+vec3(.9,.35,.10)*ss(-.018,.0,d)*ss(.0,.03,v.y)*.7;}}em*=old;pr=1.;}
+    else if(br){// stone, and over it yesterday: books, a clock that has stopped, somebody's face
+      vec2 v=h.xy+vec2(.30,0.);if(h.y>.0||hq.y>.0){al=vec3(.40,.33,.27)*(.65+.6*g1);}vec2 st=vec2(v.x/.17,v.y/.105);st.x+=.5*mod(floor(st.y),2.);vec2 sf=abs(fract(st)-.5)*vec2(.17,.105);if(h.y<.0){float jo=min(.085-sf.x,.0525-sf.y);al=vec3(.36,.32,.29)*(.55+.45*h2(floor(st)))*(.6+.7*g1)*(.35+.65*ss(.002,.010,jo));float arch=hq.x-.30;al*=mix(.45,1.,ss(.0,.03,max(arch,h.y+.16+.6*hq.x*hq.x)));}
+      if(h.y>-.055&&h.y<.02){al=vec3(.26,.15,.08)*(.6+.8*n2(vec2(h.x*9.,h.y*90.)));al*=.6+.6*ss(-.055,.02,h.y);N=normalize(vec3(0.,.5,-1.));}
+      if(h.y>=.02&&h.y<.24&&v.x>-.38&&v.x<-.02){float k=floor((v.x+.38)/.034),bh=.13+.075*h1(k*3.7),f=fract((v.x+.38)/.034);if(h.y<.02+bh){al=mix(mix(vec3(.30,.09,.05),vec3(.10,.16,.13),h1(k)),vec3(.34,.25,.13),step(.6,h1(k+9.)))*(.35+.75*sin(f*3.14));al+=vec3(.55,.36,.12)*step(abs(abs(h.y-.02-bh*.5)-bh*.33),.0035)*sin(f*3.14);}else al*=.45;}
+      {vec2 w=v-vec2(.17,.145);float d=length(w);if(d<.095){al=vec3(.34,.22,.08)*(.5+.8*ss(-.09,.09,w.y));if(d<.078){al=vec3(.78,.70,.54)*(.8+.3*g1);float an=atan(w.x,w.y);al*=1.-.8*step(.062,d)*step(abs(fract(an/6.2832*12.+.5)-.5),.05);vec2 ha=rot(.9)*w,hb=rot(-2.2)*w;al*=1.-.85*max(step(abs(ha.x),.0028)*step(0.,ha.y)*step(ha.y,.058),step(abs(hb.x),.0038)*step(0.,hb.y)*step(hb.y,.040));}}}
+      {vec2 w=(v-vec2(0.,.62))/vec2(.20,.26);float d=length(w);if(d<1.){al=vec3(.44,.29,.10)*(.45+.8*pow(.5+.5*sin(d*46.),2.))*(.7+.5*w.y);if(d<.84){al=vec3(.050,.034,.026)*(1.+g1);float hd=length((w-vec2(.02,.16))*vec2(1.25,1.))-.26,sh=length((w-vec2(0.,-.75))*vec2(.85,1.))-.56;float lt=ss(-.3,.25,w.x+.12*n2(w*9.));al=mix(al,vec3(.40,.25,.16)*(.15+.85*lt)*(.8+.4*n2(w*14.)),ss(.03,-.05,hd));al=mix(al,vec3(.045,.035,.040),ss(.03,-.03,sh));al=mix(al,vec3(.62,.58,.50)*(.3+.7*lt),ss(.02,-.02,length((w-vec2(.01,-.22))*vec2(.85,2.6))-.17));}}}}
+    else if(t==tf){float b=floor(P.x/.17),u=fract(P.x/.17);al=vec3(.30,.17,.09)*(.55+.8*fbm2(vec2(P.x*20.+b*5.,P.z*2.+b)))*(.7+.6*h1(b+floor((P.z+h1(b)*2.)/1.1)*7.))*ss(0.,.03,u)*ss(1.,.97,u);pr=gr;}
+    else if(t==tc){float b=abs(fract(P.x/.62+.25)-.5)*.62;al=mix(vec3(.30,.25,.20)*(.6+.5*g1),vec3(.14,.08,.045)*(.5+.9*n2(vec2(P.x*50.,P.z*4.))),ss(.082,.076,b));al*=.45+.55*ss(.076,.11,b)+.5*step(b,.076);}
+    else{float X=N.z<-.5?P.x:P.z;al=vec3(.47,.38,.29)*(.55+.7*g1)*(.94+.10*g2);float be=min(abs(abs(P.x-.72)-.36),abs(P.y+.02+.02*n2(P.xx*3.)));if(N.z>-.5)be=abs(fract(P.z/.8)-.5)*.8;al=mix(al,vec3(.17,.095,.05)*(.5+.9*n2(vec2(P.x*60.,P.y*5.))),ss(.045,.040,be));al*=mix(1.,.55,ss(.062,.045,be)*ss(.040,.045,be));
+      if(P.y<-.70)al*=.55;
+      if(N.z<-.5){vec2 w=P.xy-vec2(.72,.30);vec2 a=abs(w);float fr=max(a.x-.255,a.y-.44);if(fr<.045){al=vec3(.22,.13,.07)*(.6+.7*n2(vec2(P.x*9.,P.y*70.)));N=normalize(vec3(sign(w.x)*.5*step(a.y-.44,a.x-.255),0.,-1.));if(w.y<-.44){al*=1.5;}}
+        if(fr<.0){float o=pane(w);vec2 y=w+rd.xy*.9;// roofs, and the snow that has kept him in
+          vec2 M=vec2(.33,.47)+lie*away*.13*vec2(sin(floor(uT*.35)*7.),cos(floor(uT*.35)*5.));vec3 sk=mix(vec3(.16,.24,.40),vec3(.020,.035,.10),ss(-.2,.75,y.y))*(.7+.7*fbm2(y*vec2(2.,4.)+uT*.02));vec2 g=y*60.;sk+=moon*step(.93,h2(floor(g)))*.006/(dot(fract(g)-.5,fract(g)-.5)+.012)*ss(.0,.3,y.y);sk*=sky;
+          {vec4 lu=lune(y-M,.090);float d=length(y-M);sk=mix(sk,lu.rgb*1.25,lu.a*mo);sk+=moon*mo*(.0040/(d*d+.012)*.5)*(1.-lu.a);}
+          for(int j=2;j>=0;j--){float f=float(j),x=y.x*(3.4+f)+f*3.7,i=floor(x),u=abs(fract(x)-.5),ho=-.32+.11*f+.10*h1(i+f*7.)+(.5-u)*.26*(.6+.8*h1(i*3.));float d=ho-y.y;if(d>0.){vec3 k=mix(vec3(.030,.040,.075),vec3(.10,.15,.26),f/2.);k=mix(k,vec3(.26,.34,.54)*(.55+.2*f)*(.7+.5*n2(y*40.)),ss(.115,.020,d)*.9);vec2 wq=vec2(fract(x)-.5,d-.17);k+=vec3(1.,.62,.24)*step(abs(wq.x-.1),.05)*step(abs(wq.y),.022)*step(.45,h1(i+f*3.+2.))*.9;sk=mix(sk,k,sky);}}
+          for(int j=0;j<3;j++){float f=float(j);vec2 q=y*(9.+7.*f)+vec2(.5*sin(uT*.4+f+y.y*3.),uT*(.9+.4*f)),i=floor(q);q=fract(q)-.5-.35*(vec2(h2(i),h2(i+9.))-.5);sk+=vec3(.8,.88,1.)*ss(.10,.02,length(q))*step(.45,h2(i+f*5.))*.55*sky;}
+          em=sk*o*1.15+vec3(1.,.55,.22)*.03*o*old;al*=1.-o;al*=.4;pr=max(old,.0);}}}
+    // three lights: the fire, the candles, the moon
+    vec3 v=FI-P;v.z-=.18;float d2=dot(v,v),nl=max(dot(N,v)/sqrt(d2),0.);vec3 lg=fire*(nl*.55+.10)/(d2+.10)*1.05;vec3 lc=TB+vec3(-.05,.22,0.)-P;float dc=dot(lc,lc);lg+=wax*(max(dot(N,lc)/sqrt(dc),0.)*.42+.05)/(dc+.16)*.95;
+    if(t==tf){vec3 dl=normalize(vec3(.30,.62,.80));vec2 w=(P+dl*((2.2-P.z)/dl.z)).xy-vec2(.72,.30);lg+=vec3(.42,.60,1.)*pane(w)*1.7*mo;vec2 sh=(P.xz-TB.xz)/vec2(.48,.28);lg*=1.-.55*exp(-dot(sh,sh)*1.2)*two;vec3 rf=reflect(rd,N);lg+=fire*pow(max(dot(rf,normalize(v)),0.),9.)*1.1/(d2+.3);}
+    lg+=vec3(.05,.07,.14)*(.35+mo*.5);c=(al*lg*2.5+em*(em.x+em.y+em.z>0.?1.:0.))*pr;
+    // on the table
+    if(two>0.){float tm=1.1;vec3 q;float d=1.;for(int i=0;i<44;i++){q=ro+rd*tm;d=things(q);if(d<.0009||tm>1.95)break;tm+=d*.9;}if(d<.0015&&tm<t){things(q);float m=mt;vec3 g=vec3(0.);for(int i=0;i<4;i++){vec3 k=.5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);g+=k*things(q+k*.0012);}vec3 n_=normalize(g),a=m<1.5?vec3(.27,.15,.08)*(.5+.9*n2(vec2(q.x*7.,q.z*70.))):m<2.5?vec3(.86,.76,.58):vec3(.80,.72,.56);
+        if(m>2.5){vec3 b=q-TB-vec3(.245,.010,.045);b.xz*=rot(.35);float ln=step(.45,fract(b.z*62.))*step(.25,n2(vec2(b.x*160.,floor(b.z*62.)*3.)))*step(.012,abs(b.x))*step(abs(b.x),.112)*step(abs(b.z),.068);a*=1.-.7*ln*step(.5,n_.y);}
+        vec3 L=vec3(0.);for(int i=0;i<5;i++){vec3 u=can(i)+vec3(0.,.035,0.)-q;float dd=dot(u,u);L+=wax*(max(dot(n_,u)/sqrt(dd),0.)*.9+.12)*.016/(dd+.0035);}vec3 fv=FI-q;L+=fire*(max(dot(n_,normalize(fv)),0.)*.9+.08)/(dot(fv,fv)+.2)*.9;L+=vec3(.35,.5,.9)*max(dot(n_,normalize(vec3(.4,.5,.8))),0.)*.30*mo;vec3 k=a*L*1.3;if(m>1.5&&m<2.5)for(int i=0;i<5;i++){vec3 o=can(i)-q;k+=vec3(1.,.45,.14)*exp(-abs(o.y)*26.)*step(length(o.xz),.03)*.9*two;}c=mix(c,k,two);t=tm;}
+      for(int i=0;i<5;i++){vec3 k=can(i)+vec3(0.,.012,0.);vec3 z=k-ro;vec2 v=(rd.xy/rd.z-z.xy/z.z)*z.z;v.x+=.006*sin(uT*3.1+float(i)*2.)*ss(0.,.05,v.y)+.003*sin(uT*11.+float(i));float y=v.y/.052,w=.0095*sqrt(max(y*(1.-y),0.))*(1.7-y);float f=ss(.0025,-.0025,abs(v.x)-w)*step(0.,y)*step(y,1.);c+=(mix(vec3(.35,.45,1.)*.5,mix(vec3(1.,.62,.20),vec3(1.,.95,.75),ss(.8,.3,y)),ss(.02,.28,y))*f*2.4+vec3(1.,.55,.20)*(.00016/(dot(v-vec2(0.,.022),v-vec2(0.,.022))+.0006)))*two;}}
+    // smoke-thin air with the fire in it
+    vec2 fs=FI.xy/FI.z-rd.xy/rd.z;c+=fire*.030/(dot(fs,fs)+.05)*.35;}
+  // one's own eye socket, which is always in the picture and never seen
+  {float o=uMore[1].y;vec2 E=UP?vec2(.50,.40):vec2(.62,.47),q=(uv-C)/E;q.y-=.06*sin(uT*.23);float a=atan(q.y,q.x);vec2 ca=vec2(cos(a),sin(a));float bl=pow(max(sin(uT*.41),0.),60.)*.5;float rr=length(q*vec2(1.,1.+bl*(q.y>0.?1.:.4)))+.025*n2(ca*3.);float d=rr-1.;float po=pres(o,q),in_=ss(-.05,.09,d);
+    float sk=fbm2(ca*6.+rr*2.),por=n2(ca*70.+rr*40.);vec3 w=vec3(.34,.115,.055)*(.30+.7*ss(.6,-.8,sin(a)+.3*cos(a)))*(.55+.6*sk+.25*por)*exp(-max(d,0.)*2.6);w+=vec3(1.,.24,.08)*exp(-abs(d-.03)*17.)*(.22+.25*ss(.2,-.9,sin(a)));
+    if(q.y>0.){float k=a*21.,ha=fract(k+.35*sin(k)*0.+d*2.4*ca.x)-.5,i=floor(k),ln=ss(.32,.05,abs(ha)*(1.+.3*h1(i)))*ss(-.20-.10*h1(i),-.02,d)*ss(.12,.0,d);c*=1.-.62*ln*po*ss(.0,.35,q.y);}
+    c=mix(c,w,in_*po);c*=mix(.10+.9*step(.62,h2(floor(uv*260.)+floor(uT*6.)))*exp(-r*2.),1.,ss(0.,.6,o));}
   // whoever is doing the doubting
   {float left=0.;for(int i=0;i<4;i++)left+=uMore[0][i];left+=uMore[1].x+uMore[1].y;float al=1.-left/6.;al=al*al*(1.-e3)*(1.-e4);float bt=.85+.15*sin(uT*1.7);vec2 q=uv-C,u=q/r;
     float lg=log(r+.015);vec2 tw=rot(lg*.9-uT*.07)*u;float ry=fbm2(tw*2.6+vec2(lg*.9-uT*.22,0.)),fil=pow(1.-abs(ry*2.-1.),9.);c+=mix(gold,hue(.98-r*.55+ry*.3),ss(.05,.5,r))*(fil*1.5+pow(n2(u*9.+uT*.1),4.)*.8)*exp(-r*(4.6-3.4*e1))*al*(.75+1.0*e1)*bt;
@@ -51,7 +84,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float e
   if(e4>0.){vec2 q=(uv-C)*2.;vec2 w=vec2(fbm2(q+uT*.05),fbm2(q+9.-uT*.04))-.47;vec2 w2=vec2(fbm2(q+3.*w+uT*.03),fbm2(q+3.*w+4.))-.47;float h=fbm2(q*.8+w2*3.6),rg=pow(1.-abs(h*2.-1.),6.);float hole=ss(.05,.26,r+.05*w2.x);
     float pu=pow(.5+.5*sin(h*34.-uT*1.6),14.);c+=(hue(.56+h*.55+w.x*.4+uT*.01)*(ss(.25,.8,h)*.34+rg*.85+thr(abs(fract(h*13.-uT*.08)-.5),.05)*.45)+vec3(.8,.92,1.)*pu*rg*1.1)*e4*hole;c+=hue(.62)*thr(r-.17-.05*w2.x,.004)*e4*.5;}
   return vec4(c,60.);}`, {
-  folk: ['walk'], dust: { a: 11, firm: 1, n: 1, size: .6, gain: 5 },
+  dust: { a: 11, firm: 1, n: 1, size: .6, gain: 5 },
   relics: ['skull'],
   // whoever has the floor: the one who doubts, or the one who lies
   cast(p, s) { const g = s.game?.doubt, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp; return [{ id: g?.face || 'descartes', x: .5 + (tall ? .30 : .60) * kx, y: .5 + (tall ? .07 : -.20) * ky, h: (tall ? .30 : .46) * ky, here: g?.here ?? 0, say: g?.say || 0, blink: g?.blink || 0, turn: [-.20 + s.mx * .2, .04], gain: 1, seed: 4,
@@ -96,41 +129,49 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.16):vec2(.35,-.12);vec2 p
   cast(p, s) { const g = s.game?.others, tall = s.tall, asp = (s.vw || 16) / (s.vh || 9), kx = asp > 1 ? 1 / asp : 1, ky = asp > 1 ? 1 : asp, sh = g?.who[2] || 0, up = g?.who[1] ?? -1, C = tall ? [0, .2] : [.355, -.1]; return SEAT(tall).map(([x, y, z], i) => ({ id: JURY[i], x: .5 + x * kx, y: .5 + y * ky, h: z * ky * (up === i ? 1.08 : 1), here: 1 - .55 * sh * (g?.who[3] || 0), say: up === i ? g?.say || 0 : 0, blink: Math.max(sh, up === i ? g?.blink || 0 : Math.max(0, sin(s.t * .9 + i * 2.3) - .985) * 60), turn: [(C[0] - x) * 1.5, (C[1] - y) * .45], gain: up === i || up < 0 ? .95 : .66, seed: i * 5 + 2 })); },
 });
 
+// a real one, from a drawer in Washington: one wing and the body
+const scales = async (gl) => { const i = new Image(); i.src = 'img/b/xuthus.webp'; await i.decode(); const t = gl.createTexture(), e = gl.CLAMP_TO_EDGE; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, i); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, e], [gl.TEXTURE_WRAP_T, e]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return { uFly: t }; };
 /* ---- 1885. Somebody asleep the size of a mountain range, and a butterfly. uK: the beat of its wings, how far the two have changed places, how far the end has gone, light gathered. uHand: the butterfly.
    uWho: you (a ring), how it ended, which way it leans. uMore: five flowers: where, how open, which ---- */
 const dream = act('dream', { k: [0, 0, 0, 0], who: [.02, .14, 0, 0], hand: [.02, .14], more: more() }, (k, w) => ({ echo: .26 + (w[2] === 4 ? .34 * (1 - k[2]) : .34) * k[1] - (w[2] === 4 ? .16 : -.2) * k[2], trip: .26 + .55 * k[1] + .3 * k[2] }),
   (q, t) => ({ k: [t * 5, S(.25, .6, q), 0, S(0, .5, q)], who: [9, 9, 0, 0], hand: [9, 9], more: more() }), `
-float ridge(float x){return .145*exp(-pow((x+.40)/.075,2.))+.030*exp(-pow((x+.455)/.016,2.))+.075*exp(-pow((x+.12)/.15,2.))+.050*exp(-pow((x-.10)/.10,2.))+.125*exp(-pow((x-.36)/.075,2.))+.05*exp(-pow((x-.62)/.06,2.));}
-float edge(float a){float up=ss(1.22,.86,a)*(.50+.50*ss(-.20,.80,a))*step(-.16,a)*ss(-.22,-.08,a),lo=ss(-1.52,-1.12,a)*(.55+.05*sin(a*19.)+.30*exp(-pow((a+1.08)/.085,2.)))*ss(.20,-.12,a);return max(up,lo);}
-// seen a little from the side, so that one wing is always nearer than the other
-vec4 wing(vec2 q,float sz,float beat,float sd){q=rot(.42)*q;float sg=q.x<0.?-1.:1.;q.x/=max(.16,abs(cos(beat+sg*.32)))*(1.-.16*sg);q.y+=abs(q.x)*.10*sin(beat);q/=sz;q.x=abs(q.x);float a=atan(q.y,q.x),r=length(q)+1e-4,R=edge(a),R2=edge(a+.02);float gr=h2(floor(q*sz*430.)),d=(r-R)/sqrt(1.+pow((R2-R)/.02/max(r,.2),2.))*sz+(gr-.35)*.016,in_=ss(.0015,-.0015,d),u=r/max(R,.05);
-  float n=a>-.10?9.:7.,v=abs(fract(a*n/1.5+.22*sin(r*5.))-.5);vec3 k=hue(.56+r*.34+a*.10+sd+uT*.02);vec3 c=k*(thr(v,.050)*(.30+.7*r)+thr(abs(fract((1.-u)*5.5+.10*cos(a*n*4.19))-.5),.085)*ss(.40,.75,u)*.75+.05);
-  // small lights along the hem
-  vec2 cell=vec2(fract(a*n/1.5)-.5,(u-.90)*4.2);c+=vec3(1.,.90,.74)*ss(.20,.08,length(cell*vec2(1.,1.4)))*.9;c+=k*thr(length(q-vec2(cos(.55),sin(.55))*.42)-.075*(1.+.3*sin(a*3.)),.016)*.5;
-  c+=mix(vec3(1.,.93,.82),k,.4)*thr(d/sz,.03)*.8;c*=.30+1.35*gr*gr+.25*step(.94,gr)*3.;float bd=length(vec2(q.x,(q.y+.08)*.13))-.030;in_=max(in_,ss(.008,-.008,bd));c=mix(c,vec3(1.,.86,.62)*(.10+thr(abs(fract(q.y*11.)-.5),.14)*.75),ss(.008,-.004,bd));
-  float an=thr(q.x-.03-.30*pow(max(q.y-.10,0.),1.5),.010)*step(.12,q.y)*step(q.y,.78)+ss(.030,.012,length(q-vec2(.198,.78)));an*=.25+1.1*gr;c+=vec3(1.,.86,.64)*an*(1.-in_);return vec4(c,max(in_,sat(an)*.7));}
+uniform sampler2D uFly;
+// someone asleep on their back, seen from the side: brow, nose, chin, chest, folded hands, a raised knee, toes
+float ridge(float x){float u=(UP?.27:.60)-x;u/=(UP?1.28:1.9);if(u<=0.||u>=1.)return -.3;const vec2 P[30]=vec2[30](vec2(0.,-.12),vec2(.005,.055),vec2(.017,.115),vec2(.038,.160),vec2(.066,.190),vec2(.084,.196),vec2(.094,.186),vec2(.104,.192),vec2(.119,.222),vec2(.128,.198),vec2(.135,.204),vec2(.141,.198),vec2(.148,.203),vec2(.156,.190),vec2(.169,.202),vec2(.184,.180),vec2(.200,.142),vec2(.225,.140),vec2(.27,.192),vec2(.33,.204),vec2(.40,.184),vec2(.455,.192),vec2(.49,.216),vec2(.54,.192),vec2(.60,.196),vec2(.715,.318),vec2(.76,.262),vec2(.86,.110),vec2(.945,.150),vec2(1.,-.02));
+  float h=0.;for(int i=0;i<29;i++)if(u>=P[i].x&&u<P[i+1].x){float k=(u-P[i].x)/(P[i+1].x-P[i].x);h=mix(P[i].y,P[i+1].y,mix(k,ss(0.,1.,k),.75));}return h*(UP?1.28:1.9)*.80;}
+// Papilio xuthus, the swallowtail of the country he lived in; each wing is a plane that turns on the body
+vec4 fly(vec2 q,float sz,float beat,float lean,vec3 back){q=rot(.38+lean)*q/sz;q.y/=.93;if(dot(q,q)>4.)return vec4(0);float fl=.42+.80*sin(beat);q.y-=.05*cos(beat);vec4 o=vec4(0);
+  for(int i=0;i<2;i++){float s=i==0?-1.:1.,an=fl+s*.30;if(q.x*s<0.&&cos(an)>0.)continue;float x=abs(q.x),d=x/max(cos(an)-x*.22*sin(an),.06),z=d*sin(an);vec2 t=vec2(d,q.y*(1.-.22*z));t.y+=.05*d*d*sin(beat-1.2);if(d>1.39||abs(t.y)>.99)continue;
+    vec4 k=texture(uFly,vec2(t.x/1.40*.8125,.5-.5*t.y));vec3 a=k.rgb*k.rgb;float l=dot(a,vec3(.33)),g=h2(floor(t*230.)),face=.55+.45*sin(an*1.3+1.1);
+    vec3 c=a*(vec3(.20,.26,.42)+back*(.35+1.10*face))+a*a*back*1.1;c+=mix(hue(.58+.10*t.x+.12*sin(an)),vec3(.5,.7,1.),.5)*pow(g,3.)*ss(.25,.02,l)*(.10+.30*pow(face,3.))*(.4+.6*n2(t*9.));
+    float e=k.a*(1.-k.a)*4.;c+=back*e*.35;o=mix(o,vec4(c,1.),k.a);}
+  if(abs(q.x)<.19&&abs(q.y)<.99){vec4 k=texture(uFly,vec2(.8125+(q.x+.2)/.4*.1875,.5-.5*q.y));vec3 a=k.rgb*k.rgb;o=mix(o,vec4(a*(vec3(.25,.3,.45)+back*1.1)+back*.10*ss(.0,.08,q.x)*k.a,1.),k.a);}
+  float ax=abs(q.x),ay=q.y-.36,an=thr(ax-.02-.27*pow(clamp(ay/.39,0.,1.),1.25),.007)*step(0.,ay)*step(ay,.39)+ss(.022,.008,length((vec2(ax,ay)-vec2(.285,.375))*vec2(1.3,.7)));o=mix(o,vec4(back*.40,1.),sat(an)*(1.-o.a)*.85);return o;}
 // a moon that is light with weather in it, not a ball with a picture on
 vec4 lune(vec2 q,float R){float d=length(q)/R;if(d>1.)return vec4(0);float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(q/R,z),m=n;m.xz*=rot(uT*.04);float a=fbm(m*1.3+3.),b=fbm(m*2.6+a*1.6+vec3(0,uT*.015,0));float l=ss(-.55,1.,dot(n,normalize(vec3(-.55,.42,.55))));
   // a million grains, crowded where the light falls
   float g=h2(floor(q*1500.)+floor(uT*3.)*0.),sea=ss(.38,.58,b);vec3 k=mix(mix(hue(.03),vec3(.55,.68,1.),.55),vec3(1.,.94,.84),l);
   vec3 c=k*(.05+l*l*(1.15-.42*sea))*(.45+1.1*step(1.-.78*l-.10,g)*(.4+.6*g))+k*thr(abs(fract(b*7.)-.5),.045)*.16*l;c+=mix(vec3(.45,.60,1.),k,l)*pow(1.-z,2.6)*(.45+1.2*l);return vec4(c,ss(1.,.93,d)*.96);}
-vec3 dusky(vec2 P,float S1){vec3 c=vec3(0);for(int j=0;j<3;j++){float f=float(j);vec2 q=P*vec2(1.,1.9)*(1.2+f*.8)+vec2(uT*(.018+.012*f),f*5.);vec2 w=vec2(fbm2(q+uT*.02),fbm2(q+3.7-uT*.016));float n=fbm2(q+2.3*w),rg=pow(1.-abs(n*2.-1.),7.);c+=hue(.56+w.x*.42+S1*.36+f*.07)*(ss(.32,.85,n)*.24+rg*.52)*(1.-.22*f);}
-  vec2 g=P*26.;vec2 id=floor(g);float s=h2(id);c+=vec3(.85,.92,1.)*step(.93,s)*.004/(dot(fract(g)-.5,fract(g)-.5)+.004)*(.5+.5*sin(uT*1.1+s*60.))*.35;return c;}
+// his night, and its morning: the same sky, dreamt from the other side
+vec3 dusky(vec2 P,float S1){float y=P.y;vec3 n=mix(vec3(.050,.17,.23),vec3(.010,.022,.070),ss(-.15,.42,y)),m=mix(vec3(.95,.46,.24),vec3(.22,.10,.30),ss(-.15,.50,y));vec2 q=P*vec2(1.6,3.4)+vec2(uT*.012,0.);float w=fbm2(q*.8+3.),f=fbm2(q+1.8*w),g=ss(.38,.80,f);vec3 c=mix(n,m*.75,S1);c+=mix(vec3(.10,.22,.30),vec3(.60,.28,.16),S1)*g*(.35+.65*f)*.75;
+  vec2 u=P*30.;vec2 id=floor(u);float s=h2(id);c+=vec3(.85,.92,1.)*step(.90,s)*.0022/(dot(fract(u)-.5,fract(u)-.5)+.004)*(.5+.5*sin(uT*1.1+s*60.))*.45*(1.-S1)*ss(.0,.2,y)*(1.-g);return c;}
 // flowers without number, small, asleep; each is a few petals of light on a stem that isn't there
 vec3 meadow(vec2 P,float top,float S1,float lit){vec3 c=vec3(0);for(int j=0;j<5;j++){float f=float(j),dp=.020+.055*f+.030*f*f*.5,sc=54./(1.+f*1.1);vec2 q=vec2(P.x,top-P.y);float row=(q.y-dp)*sc;if(abs(row)>1.6)continue;float x=P.x*sc*.72+f*17.3+.25*sin(uT*.6+P.x*5.+f*2.),id=floor(x);
-    for(int k=-1;k<2;k++){float i=id+float(k),h=h1(i*1.7+f*31.);vec2 u=vec2(x-i-.5-(h-.5)*.7,row+(h1(i+f*9.)-.5)*1.1);u.x+=.10*sin(uT*(.7+h)+i);float r=length(u*vec2(1.,1.35)),a=atan(u.y,u.x),pe=.30+.10*cos(a*5.+h*9.+uT*.2);float ve=.55+.45*cos(a*5.+h*9.+uT*.2);float n=.030*ve/(r*r*1.6+.030)*ss(.62,.05,r)*.9+.006/(r*r+.007);c+=mix(hue(h*.35+.60+S1*.3),vec3(1.,.80,.50),.25+.5*lit*h)*n*(.30+.24*f)*(.35+.65*h+.8*lit)*exp(-r*1.4);}}return c;}
+    for(int k=-1;k<2;k++){float i=id+float(k),h=h1(i*1.7+f*31.);vec2 u=vec2(x-i-.5-(h-.5)*.7,row+(h1(i+f*9.)-.5)*1.1);u.x+=.10*sin(uT*(.7+h)+i);float r=length(u*vec2(1.,1.35)),a=atan(u.y,u.x),pe=.30+.10*cos(a*5.+h*9.+uT*.2);float ve=.78+.22*cos(a*5.+h*9.+uT*.2);float n=.030*ve/(r*r*1.6+.030)*ss(.62,.05,r)*.9+.006/(r*r+.007);c+=mix(hue(h*.35+.60+S1*.3),vec3(1.,.80,.50),.25+.5*lit*h)*n*(.30+.24*f)*(.35+.65*h+.8*lit)*exp(-r*1.4);}}return c;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.24):vec2(.24,.0);float s=uK.y,e=uK.z,n=uWho.z,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);vec2 p=uv-C;float r=length(p)+1e-4;
   // the two change places by turning the plane inside out: what was far is in the middle
   float S1=mix(s,ss(-.06,.06,p.x+.03*sin(p.y*9.+uT*.4)),e3)*(1.-e1);vec2 P=mix(p,p*.105/(r*r+.004),S1);P=rot(S1*.5*sin(uT*.11))*P;float R=length(P);vec3 moon=vec3(.78,.86,1.),gold=vec3(1.,.76,.42),c=dusky(P,S1);float lk=exp(-S1*max(R-1.2,0.)*.6);c*=lk;
-  vec2 M=vec2(.23,.25);{vec2 q=P-M;float R0=.085,d=length(q);vec4 lu=lune(q,R0);float in_=lu.a;c=mix(c,lu.rgb,in_*(1.-ss(.0,.35,S1)));c+=moon*(1.-S1*.8)*(1.-in_)*(.0030/(d*d+.012)*.5+exp(-(d-R0)*12.)*.26);
-    float ry=pow(n2(normalize(q)*5.+uT*.05),3.);c+=moon*ry*exp(-d*3.4)*.55*(1.-in_)*(1.-S1*.8);}
-  // the ranges, with mist lying between them. The nearest breathes, because it is somebody
-  for(int j=3;j>=0;j--){float f=float(j),x=P.x*(1.+.22*f)+f*.37,br=.012*sin(uT*.55)*exp(-pow((x+.05)/.22,2.))*step(f,.5),yb=-.115+.050*f+(j==0?ridge(x)+br:.15*fbm2(vec2(x*2.4+f*9.,1.))-.02),d=yb-P.y;if(d>0.){float hh=fbm2(vec2(x*4.,d*6.+f*3.)),g=d*(30.-5.*f)+2.0*hh+.12*sin(uT*.3+x*7.);vec3 k=mix(hue(.60+.09*f+.34*S1+d*.45+hh*.12),mix(moon,gold,S1),.18);float dx=n2(vec2(x*9.,d*5.))-n2(vec2(x*9.+.3,d*5.));
-      vec3 b=k*(.055+.26*ss(.35,.75,hh)*(.4+dx*1.8))*exp(-d*2.6)+k*(thr(abs(fract(g)-.5),.065)*.85+thr(abs(fract(g*4.)-.5),.10)*.09)*exp(-d*(2.3+1.4*f))*(.55+.8*hh);float ms=fbm2(vec2(x*2.2-uT*.05*(1.+f),d*7.+f*4.));b+=mix(moon,hue(.72+S1*.3),.45)*ms*ms*exp(-pow((d-.10-.03*f)/.07,2.))*.62;c=b*(.55+.45*exp(-f*.2));}
-    c+=mix(moon,gold,S1)*(thr(d,.0016)*(.95-.18*f)+exp(-abs(d)*42.)*.18);}
-  c+=meadow(P,-.150,S1,uK.w)*(1.-.75*S1);
+  vec2 M=UP?vec2(.09,.21):vec2(.20,.235);{vec2 q=P-M;float R0=UP?.105:.135,d=length(q);vec4 lu=lune(q,R0);float in_=lu.a;c=mix(c,lu.rgb,in_*(1.-ss(.0,.35,S1)));c+=mix(moon,gold,S1)*(1.-in_)*(.0030/(d*d+.012)*.4+exp(-(d-R0)*9.)*.20);
+    c+=mix(moon,gold,S1)*exp(-pow((d-R0*1.75-.004*n2(q*9.))/.012,2.))*.07;}
+  // ink on wet silk: every range is darkest along its top and runs out into mist. The nearest one breathes, because it is somebody
+  for(int j=5;j>=0;j--){float f=float(j),x=P.x*(1.+.10*f)+f*1.37,yb;if(j==0){yb=-.33+ridge(P.x)+.007*sin(uT*.8)*exp(-pow((P.x-.10)/.16,2.));yb+=.0030*n2(vec2(x*140.,1.))+.0025*n2(vec2(x*37.,4.));}else{float pk=n2(vec2(x*(3.4-.25*f),f*7.)),q2=n2(vec2(x*9.,f*3.));yb=-.195+.034*f+(.17+.018*f)*pow(pk,1.6)+.045*q2*pk+.010*n2(vec2(x*31.,f))+.004*n2(vec2(x*110.,f+2.));}
+    float d=yb-P.y;if(d>0.){float far=f/5.;vec2 q=vec2(x*17.+d*13.*(n2(vec2(x*5.,f))-.5),d*8.+f);float st=fbm2(q),cu=pow(1.-abs(st*2.-1.),3.),wash=fbm2(vec2(x*3.,d*4.+f*5.)),dens=j==0?1.:exp(-d*(9.-1.0*f))*(.80+.35*wash);
+      vec3 ink=mix(mix(vec3(.006,.012,.022),vec3(.050,.020,.030),S1),mix(vec3(.045,.13,.19),vec3(.72,.34,.26),S1),far*.62),mist=mix(mix(vec3(.13,.27,.34),vec3(.075,.17,.24),far),mix(vec3(1.,.55,.32),vec3(.75,.36,.30),far),S1)*(.72+.6*fbm2(vec2(x*2.-uT*.04*(1.+.4*f),d*9.-f)));
+      vec3 lit=mix(moon,gold,S1);float side=n2(vec2(x*24.,d*15.+f))-n2(vec2(x*24.+.5,d*15.+f));vec3 b=mix(mist,ink+lit*(cu*.055+max(side,0.)*.26*exp(-d*7.))*(1.-.6*far),sat(dens));if(j==0){b=ink+lit*(max(side,0.)*.20+cu*.05)*exp(-d*9.)*(.4+.6*wash);b=mix(b,mist*.75,ss(-.13,-.27,P.y)*(.30+.5*wash));}c=b;}
+    c+=mix(moon,gold,S1)*(thr(d,.0012)*(j==0?1.1:.20)*(.4+.8*n2(vec2(x*23.,f)))+exp(-max(-d,0.)*60.)*step(d,0.)*(j==0?.05:.02));}
+  c+=meadow(P,-.215,S1,uK.w)*(1.-.75*S1)*.55;
   // when it wakes the mountain opens an eye
-  {vec2 E=vec2(-.385,-.055),q=(P-E)/vec2(.050,.021);float o=e1,y=abs(q.y)-o*(1.-q.x*q.x),in_=ss(.08,-.10,y)*step(abs(q.x),1.);c=mix(c,gold*(exp(-dot(q*vec2(2.2,.9),q*vec2(2.2,.9)))*1.5+pow(n2(vec2(q.x*9.,q.y*3.)),2.)*.5),in_*o);c+=gold*thr(y*.02,.0011)*step(abs(q.x),1.05)*(.30+.5*o)*ss(.25,.6,n2(vec2(q.x*4.,uT*.2)));
+  {vec2 E=UP?vec2(.148,-.147):vec2(.419,-.058),q=(P-E)/vec2(.018,.006);float o=e1,y=abs(q.y)-o*(1.-q.x*q.x),in_=ss(.08,-.10,y)*step(abs(q.x),1.);c=mix(c,gold*(exp(-dot(q*vec2(2.2,.9),q*vec2(2.2,.9)))*1.5+pow(n2(vec2(q.x*9.,q.y*3.)),2.)*.5),in_*o);
     if(e1>0.){vec2 v=P-E;float d=length(v)+1e-4;float ry=pow(n2(v/d*7.+uT*.06),3.);c+=gold*e1*(.0042/(d*d+.010)+ry*exp(-d*1.3)*1.35+thr(abs(fract(d*6.-uT*.25+.6*n2(v*4.))-.5),.05)*exp(-d*1.5)*.45);}}
   // five that can be opened
   for(int i=0;i<5;i++){vec4 m=uMore[i];if(m.w<=0.)continue;vec2 q=uv-m.xy;float d=length(q);if(d>.36)continue;float a=atan(q.y,q.x),o=m.z,f0=float(i);for(int j=0;j<6;j++){float f=float(j),op=ss(f*.12,f*.12+.42,o);vec2 v=rot(f*.63+f0+uT*.05*(1.-.4*f))*q;float an=atan(v.y,v.x),N=5.+mod(f0,2.),pt=abs(fract(an/6.28318*N)-.5)*2.;float L=(.020+.021*f)*(.42+.58*op)*(1.+.05*sin(uT*.7+f+f0));float ed=L*(.40+.60*pow(1.-pt*pt,.62));float g=(ed-d);float in_=ss(-.001,.004,g);
@@ -139,9 +180,12 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.24):vec2(.24,.0);float s=
   // a thread between what moves and what thinks it is moving
   if(uWho.x<4.){vec2 A=uWho.xy,B=uHand,b=B-A,q=uv-A;float h=sat(dot(q,b)/(dot(b,b)+1e-5)),d=length(q-b*h-vec2(-b.y,b.x)*.22*sin(h*PI)*sin(uT*.7));vec3 k=mix(moon,gold,s);c+=k*(thr(d,.0009)*.8+exp(-d*90.)*.10)*(.40+1.1*exp(-pow((h-fract(uT*.6)*(1.-2.*step(.5,s))-step(.5,s))*7.,2.)));float g=length(q);c+=k*(thr(g-.016,.0013)+thr(g-.024-.003*sin(uT*2.),.0009)*.5+.00009/(g*g+.0001));}
   if(uHand.x<4.){vec2 q=uv-uHand;float d=dot(q,q);c=mix(c,c*.35,exp(-d*42.)*.75*(1.-e2));c+=mix(hue(.68),gold,uK.w)*(.0022+.002*uK.w)/(d+.018)*(1.-e2);}
-  if(e2>0.){vec4 w=wing(rot(uWho.w*.3)*(uv-mix(uHand,C,e2)),.10+1.6*e2*e2,.35*e2*sin(uT*.6),.0);vec2 sc=(uv-C)*vec2(70.,46.);sc.y+=.5*mod(floor(sc.x),2.);vec2 id=floor(sc),f=fract(sc)-.5;float sd=length(f*vec2(1.,.8)-vec2(0.,.18));float sh=h2(id);vec3 k=w.rgb*(.62+.75*ss(.55,.10,sd)*(.45+.8*sh))+w.rgb*thr(sd-.46,.05)*.35;c=mix(c,k*1.25,w.a*ss(.0,.5,e2));}
+  vec3 bk=mix(vec3(.80,.95,1.25),vec3(1.5,.95,.55),S1);
+  // one, or in the last answer ten; a single loop, so that the wing is only built once
+  for(int i=e4>0.?0:9;i<10;i++){float f=float(i),o=f*2.4+uT*(.10+.10*h1(f+4.)),R=.16+.62*h1(f+9.);bool me=i==9;if(me&&uHand.x>4.)break;vec2 w0=me?mix(uHand,C,e2):vec2(UP?0.:.16,UP?.18:.02)+vec2(cos(o)*R*(UP?.6:1.15),sin(o*1.3+f)*R*.62);float z=me?(UP?.105:.155)*(1.+.2*s)+1.5*e2*e2:(.030+.045*h1(f+2.))*(UP?.8:1.);
+    vec4 w=fly(uv-w0,z,me?mix(uK.x,.3*sin(uT*.6),e2):uK.x*(.6+.5*h1(f+7.))+f,me?uWho.w*.4*(1.-e2):sin(o)*.6,bk);if(me&&e2>0.){vec2 sc=(uv-C)*vec2(110.,72.);sc.y+=.5*mod(floor(sc.x),2.);vec2 id=floor(sc),q=fract(sc)-.5;float sd=length(q*vec2(1.,.8)-vec2(0.,.18));w.rgb*=mix(1.,(.55+.8*ss(.55,.10,sd)*(.45+.8*h2(id))),ss(.2,.8,e2));}w.rgb*=1.-.80*(me?e2:0.)*(UP?ss(.02,-.22,uv.y):ss(.12,-.30,uv.x)*ss(.16,-.02,uv.y));c=mix(c,w.rgb,w.a*(me?1.:e4));}
   return vec4(c,60.);}`, {
-  folk: ['walk'], dust: { a: 13, firm: 1, n: 1, size: .6, gain: 5 },
+  load: scales, folk: ['walk'], dust: { a: 13, firm: 1, n: 1, size: .6, gain: 5 },
 });
 
 /* ---- 1888. A slope, a stone, and a light that pushes. uK: how high, how hard it is, how far the end has gone, how far the stone has turned. uWho: how it ended, how often it has fallen, falling now ---- */

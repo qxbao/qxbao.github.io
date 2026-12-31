@@ -18,16 +18,24 @@ vec4 one(vec2 p){return textureLod(uPlate,p/HS*.5+.5,0.);}
 vec4 at(vec2 p){const float e=.045;return (one(p)*2.+one(p+vec2(e,e*.5))+one(p+vec2(-e*.5,e))+one(p-vec2(e,e*.5))+one(p-vec2(-e*.5,e)))/6.;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){float t=-ro.z/rd.z;if(t<0.)return vec4(0.,0.,0.,60.);vec2 P=(ro+rd*t).xy;vec2 w=P+.055*(vec2(n2(P*3.1),n2(P*3.1+9.))-.5)*2.+.022*(vec2(n2(P*11.),n2(P*11.+5.))-.5)*2.;vec2 b_=smoothstep(HS,HS-vec2(1.6,1.2),abs(P));float e_=b_.x*b_.y*ss(1.14,.50,length(P/HS));
   vec4 c=at(w);float d=ss(.18,.75,c.r);vec3 k=kin(c.g),col=k*d*d*.030;
-  // at this size every one of them can be told apart: rods, lying the way their neighbours lie, some about to split
-  float top=-1.;vec3 rod=vec3(0.);float in_=0.;vec2 g0=floor(P/.40);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 i=g0+vec2(x,y),h=vec2(h2(i+3.1),h2(i+47.7));vec2 o=(i+.5+(h-.5)*.55)*.40;vec4 s=one(o);float up=h2(i+91.3),big=ss(.16,.62,s.r);if(big<.05||up<top)continue;
-    float a=3.6*n2(o*.42+3.)+1.3*n2(o*1.3+11.)+(h.x-.5)*.7+.05*sin(uT*.7+h.y*40.);vec2 q=rot(a)*(P-o);float L=(.17+.12*h.y)*big,R=.118*(.5+.5*big),split=step(.72,h.y);q.y*=1.+.55*split*exp(-pow(q.x/.055,2.));float e=length(vec2(max(abs(q.x)-L,0.),q.y))-R;if(e>.03)continue;
-    float z=sqrt(max(1.-pow(max(e+R,0.)/R,2.),0.)),dna=exp(-pow(q.y/.034,2.)*1.2)*ss(L+.02,L-.09,abs(q.x))*(.75+.25*sin(q.x*26.+h.x*20.))*(1.-split*exp(-pow(q.x/.06,2.)));vec3 kk=kin(one(o).g);top=e<0.?up:top;
-    // a skin with light on it, and something clear inside
-    vec2 ax=vec2(clamp(q.x,-L,L),0.),nq=(q-ax)/R;nq=nq*rot(a);float hd=h2(i+7.7);vec3 N=normalize(vec3(nq,.15+z));float df=pow(sat(dot(N,normalize(vec3(-.45,.60,.66)))),1.7),sp=pow(sat(dot(N,normalize(vec3(-.32,.42,.85)))),46.);
-    vec3 v=(kk*(.05+.50*df)*(.75+.5*n2(q*vec2(22.,40.)+h*9.))*mix(.65,1.25,hd)+mix(kk,vec3(1.),.6)*sp*.75+mix(kk,vec3(.55,.75,1.),.5)*pow(1.-z,2.5)*.30)*ss(.0,-.012,e);v+=kk*(exp(-pow((e+.012)/.013,2.))*.45*(.40+.50*ss(-.1,.1,q.y))*(.55+.75*h2(i+23.))+(.055+.14*(1.-z)*(1.-z)+.10*n2(q*55.+h*9.)*z)*ss(.0,-.02,e))+mix(kk,vec3(1.,.9,.7),.45)*dna*.16;rod=mix(rod,v,ss(.012,-.004,e))+v*ss(-.004,.012,e)*(1.-in_);if(e<0.)in_=1.;}
-  // the jelly they live on
-  {float j=fbm2(P*.55+vec2(uT*.01,3.)),j2=fbm2(P*2.3+j*3.);col+=mix(vec3(.010,.030,.050),vec3(.035,.065,.085),j)*(.5+.9*j2)+vec3(.05,.14,.17)*pow(1.-abs(j2*2.-1.),8.)*.35;}
-  col=mix(col,col*.25,in_)+rod*(.80+.45*n2(P*.5+c.a*3.));
+  // at this size every one of them can be told apart, the way an electron beam shows them: a skin that is wrinkled and dull, brightest where it turns away, hairs, a waist where one is becoming two
+  float top=-1.,in_=0.,sh=0.,ed=0.;vec3 rod=vec3(0.);vec2 g0=floor(P/.40);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 i=g0+vec2(x,y),h=vec2(h2(i+3.1),h2(i+47.7));vec2 o=(i+.5+(h-.5)*.62)*.40;vec4 s=one(o);float up=h2(i+91.3),big=ss(.16,.62,s.r),dr_=s.b;bool husk=big<.35&&dr_>.12&&h2(i+5.3)>.35;if(big<.05&&!husk)continue;if(husk)big=1.;
+    float a=3.6*n2(o*.42+3.)+1.3*n2(o*1.3+11.)+(h.x-.5)*.9+.03*sin(uT*.7+h.y*40.);vec2 q=rot(a)*(P-o);float L=(.15+.13*h.y)*big,R=.104*(.55+.45*big)*(husk?.92:1.),split=husk?0.:step(.66,h.y);q.y+=(h.x-.5)*.9*q.x*q.x*2.2;float wa=n2(vec2(q.x*26.+h.x*50.,q.y*9.))-.5;q.y*=1.+.75*split*exp(-pow(q.x/.040,2.));float e=length(vec2(max(abs(q.x)-L,0.),q.y))-R+wa*(husk?.034:.010);
+    // its shadow on whatever is lower
+    vec2 qs=rot(a)*(P-o-vec2(.035,-.045));qs.y+=(h.x-.5)*.9*qs.x*qs.x*2.2;float es=length(vec2(max(abs(qs.x)-L,0.),qs.y))-R;if(up>top)sh=max(sh,ss(.07,-.03,es)*(husk?.4:1.));
+    // hairs, and at one end the thing it swims with
+    if(!husk&&e>0.&&up>top-.3){vec2 ax=vec2(clamp(q.x,-L,L),0.),d=q-ax;float an=atan(d.y,d.x),lon=q.x*70.+an*7.,hr=ss(.30,.06,abs(fract(lon+3.*n2(vec2(lon*.3,e*40.)))-.5))*ss(.065*h2(vec2(floor(lon),h.x*99.)),.0,e);ed=max(ed,hr*.50);float fx=-q.x-L-R;if(fx>-.02&&h.x>.35){float fy=q.y-.030*sin(fx*38.-uT*7.+h.y*30.)*ss(.0,.05,fx);ed=max(ed,ss(.0055,.0015,abs(fy))*ss(.24,.05,fx)*.85);}}
+    if(e>.012||up<top)continue;float z=sqrt(max(1.-pow(max(e+R,0.)/R,2.),0.)),in2=ss(.006,-.004,e);vec3 kk=kin(one(o).g);
+    vec2 ax=vec2(clamp(q.x,-L,L),0.),nq=(q-ax)/R;nq=nq*rot(a);
+    // folds that run round it, and pits
+    vec2 w2=vec2(q.x*30.,q.y*17.)+h*50.;float b0=fbm2(w2),bx=fbm2(w2+vec2(.35,0.))-b0,by=fbm2(w2+vec2(0.,.35))-b0;vec2 bn=vec2(bx,by)*rot(a);vec3 N=normalize(vec3(nq-bn*(husk?5.0:1.7),.22+z*(husk?.55:1.)));
+    float df=sat(dot(N,normalize(vec3(-.50,.62,.55)))),rim=pow(1.-sat(N.z),1.7),g=h2(floor(P*330.));vec3 k=mix(vec3(dot(kk,vec3(.33))),kk,.62);
+    vec3 v=k*(.06+.90*df*df+.14*df)+mix(k,vec3(.95,1.,1.),.45)*rim*(.20+.55*df)+k*.10*b0;v*=(.70+.55*h2(i+7.7))*(.80+.40*g)*mix(1.,.62,ss(.02,-.35,q.y/R)*.6);if(split>.5)v*=1.-.55*exp(-pow(q.x/.018,2.));
+    if(husk){float hole=ss(.52,.66,fbm2(w2*.35+9.));v=mix(v*vec3(.62,.50,.80)*.50,vec3(.006,.004,.014),hole*.9);}
+    rod=mix(rod,v,in2);in_=max(in_*(1.-in2),in2);if(e<0.){top=up;ed*=.0;}}
+  // the ground: slime that has dried into threads and sheets
+  {vec2 u=P*1.6;vec2 w3=vec2(fbm2(u+3.),fbm2(u+9.));float f=fbm2(u*1.3+2.2*w3),t1=pow(1.-abs(f*2.-1.),9.),f2=fbm2(u*4.2+3.*w3.yx),t2=pow(1.-abs(f2*2.-1.),10.),gx=fbm2(u*4.2+3.*w3.yx+vec2(.12,-.1))-f2;vec3 gd=mix(vec3(.010,.022,.034),vec3(.040,.075,.090),f);col+=gd*(.55+3.2*max(gx,0.)*4.)+vec3(.16,.27,.30)*(t1*.55+t2*.30)*(.5+.7*n2(P*3.));}
+  col*=1.-.80*sh;col=mix(col,vec3(.55,.80,.82)*.55,ed*(1.-in_)*.8);col=mix(col,rod,in_)*(.80+.40*n2(P*.5+c.a*3.));
   // the drug
   float dr=c.b*(.55+.75*n2(P*1.7+vec2(uT*.05,-uT*.03)));vec3 V=mix(vec3(.34,.16,1.),vec3(.85,.20,1.),uK.y);col+=V*dr*(.20+.24*pow(.5*n3(vec3(rot(.6)*P*1.9+w,uT*.12))+.5*n3(vec3(rot(1.9)*P*4.3-w*1.7,uT*.17+4.)),2.)*1.5);float front=length(vec2(at(P+vec2(.12,0)).b-at(P-vec2(.12,0)).b,at(P+vec2(0,.12)).b-at(P-vec2(0,.12)).b));float wisp=n3(vec3(rot(.8)*P*5.,uT*.25))*.6+n3(vec3(P*17.,uT*.4))*.4;col+=V*ss(.05,.9,front)*wisp*wisp*1.5*(.5+.9*step(.80,h2(floor(P*90.))));
   col=col*e_+vec3(.02,.05,.10)*(1.-e_)*.4*n2(P*2.);return vec4(col,t);}

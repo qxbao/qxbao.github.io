@@ -92,10 +92,12 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
 #define AT(q) vec3((q)*8.,8.)
   vec4 g=vec4(h33(h.xyz*83.3),fract(h.w*27.1));bool UP=uTall>.5;
 #if uShape==11
-  { // 1866: everybody who was here yesterday, walking away over the water, each with a reflection
-    vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float hz=C.y-.085,k=floor(h.w*9.),z=5.+mod(k*2.6+uT*.42,23.4),on=clamp(uMore[1].x,0.,1.);gWho=k+1.;vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.62+k*.37,.3);lum=rim(vec3(1,0,0))*2.6*smoothstep(28.,19.,z)*smoothstep(5.,6.6,z);
-    float X=(h1(k+3.)-.5)*5.2+.4*sin(z*.4+k);vec3 q=vec3(m.z*1.1+X,m.y*1.15,z+m.x);if(g.w>.72){q.y=-q.y*.9;q.x+=.16*sin(q.y*9.+uT*1.7+k)+(h.x-.5)*.35*max(-q.y,0.);lum*=.16;lum+=10.;}else{float dn=smoothstep(.55,.0,m.y)*h.z;q.x+=dn*.5*sin(h.x*30.+uT*.6);lum*=1.-.7*dn;}
-    float go=1.-on,l=clamp(go*1.7-h.y*.7,0.,1.);q+=vec3(sin(h.x*40.+l*5.)*2.4,2.6*h.z+1.4,cos(h.z*30.+l*4.)*2.)*l*l;lum*=1.-l;return vec3(C.x*q.z+q.x-.2,hz*q.z-1.05+q.y,q.z);}
+  { // sparks out of the fire, dust in the light of five candles; and when everything has been taken away, what goes round whoever took it
+    vec2 C=UP?vec2(0.,.27):vec2(.28,.03);float z=UP?.667:1.,left=(uMore[0].x+uMore[0].y+uMore[0].z+uMore[0].w+uMore[1].x+uMore[1].y)/6.,al=max(1.-left,0.);al=al*al*al;vec2 q;
+    if(h.w<.34){float l=fract(h.x+uT*(.06+.09*g.x)),s=.06+.12*l;q=vec2(-.143+.10*(g.y-.5)*(1.-l*.4)+s*.5*sin(l*9.+g.z*30.+uT*.6),-.30+l*(.18+.50*g.w*g.w));lum=pow(1.-l,1.6)*(.3+2.2*pow(g.z,7.))*uMore[1].x;}
+    else if(h.w<.60){q=vec2((g.x-.5)*1.1+.10,(g.y-.5)*.8)+.02*sin(uT*vec2(.21,.17)+g.zw*30.);lum=(.05+.28*exp(-length(q-vec2(.20,-.14))*6.))*uMore[0].w*(.3+pow(g.z,5.)*3.)+10.*step(.35,q.x);}
+    else{float R=.03+.62*pow(g.x,1.6),o=g.y*6.283+uT*.22/(R+.25)+log(R)*2.2;q=vec2(cos(o),sin(o))*R*(1.+.04*sin(uT+g.z*9.))/z;lum=(.15+1.6*pow(g.w,7.))*exp(-R*2.2)*al*(1.-step(abs(uWho.x-3.),.5)*uK.z);lum+=10.*step(.55,h.y);}
+    lum=min(mod(lum,10.),9.)+10.*floor(lum/10.);return AT(C+q*z)+vec3(0.,0.,(g.z-.5)*.4);}
 #elif uShape==12
   { // 1882: you, as three people see you. Red pushes thorns through the skin, gold hangs a wheel of light behind it, blue lets it run down
     vec2 C=UP?vec2(0.,-.06):vec2(.35,-.44);float sc=(UP?.42:.54)*8./1.8,sh=uWho.z,dr=uWho.w;vec3 W=uK.xyz;float A=W.x+W.y+W.z+1e-3,pick=h.z*A;float t=pick<W.x?1.:pick<W.x+W.y?2.:3.;
@@ -120,7 +122,7 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     if(h.z>.93){float y=g.x;q=vec3((g.y-.5)*.055*sin(y*3.),-.42+y*.62,(g.z-.5)*.06);lum=.6+1.4*step(.6,fract(y*13.));tone=8.;if(g.w>.80){float k=g.x;q=vec3(s*(.02+.24*pow(k,1.6)),.20+k*.52,-.1*k);lum=1.6+2.*step(.93,k);}}
     float ca=.91,sa=.41;q.xy=mat2(ca,-sa,sa,ca)*q.xy;float tl=uWho.w*.7;q.xy=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*q.xy;q.yz=mat2(.92,.39,-.39,.92)*q.yz;q*=sz;
     if(h.z<.17){float l=fract(h.z*41.+uT*(.13+.10*g.x));q+=vec3(uWho.w*l*2.6+.5*sin(l*6.+g.y*9.)*l,-l*l*2.1+.25*l,.6*l*sin(l*5.+g.z*8.));lum*=(1.-l)*(1.-l)*.8;}
-    if(at.x>4.)lum=0.;lum=min(lum*.62*(1.-.85*e2)*(more?2.4:1.),9.)+10.*tone;return AT(at)+q;}
+    if(at.x>4.)lum=0.;lum=min(lum*(h.z<.17?.62:more?.9:0.)*(1.-.85*e2),9.)+10.*tone;return AT(at)+q;}
 #elif uShape==14
   { // 1888: a stone with fire in it, whoever is behind it, and what falls off
     float H=uK.x,e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5),R=UP?.098:.140;
@@ -179,9 +181,9 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     float tone=it>.5&&uK.w>.05?2.:un>.45&&h.z<un*.8?1.:uWho.z>.3?3.:0.;lum=min(lum*(it>.5?1.+uK.w:1.),9.)+10.*tone;return AT(C)+vec3((at+v.xy*s)*8.,v.z*s*4.);}
 #elif uShape==19
   { // dust in the light of a lamp; and further back, everyone the papers were about
-    vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float R=uK.x;if(h.w<.12){vec3 q=vec3((g.x-.5)*.62,g.y*.55-.18,(g.z-.5)*.3)+.02*sin(uT*vec3(.3,.23,.27)+g.zxy*30.);float co=smoothstep(.55,.10,abs(q.x)/(.10+.95*(.36-q.y)));lum=co*.55*(1.-R);return AT(C)+q*8.;}
+    vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float R=uK.x;if(h.w<.12){vec3 q=vec3((g.x-.5)*.62,g.y*.55-.18,(g.z-.5)*.3)+.02*sin(uT*vec3(.3,.23,.27)+g.zxy*30.);float co=smoothstep(.55,.10,abs(q.x)/(.10+.95*(.36-q.y)));lum=co*.20*(1.-R);return AT(C)+q*8.;}
     float N=UP?33.:60.,i=floor(g.x*N),rw=floor(i/(UP?11.:20.)),co=mod(i,UP?11.:20.),pr=(1.-.22*rw),s=(UP?.125:.150)*pr/1.78;float hd=h1(i+3.),bk=step(h1(i+77.),uWho.z*1.02),gone=step(hd,uWho.y/8.*.86)*(1.-bk);vec4 g2=vec4(g.yzw,fract(h.w*913.7));gWho=i+41.;vec3 m=who(uFolk0,uTri0,uKeys.x,g2,uT*(.12+.05*hd)+hd,.3*gone);
-    float X=((co+.5)/(UP?11.:20.)-.5+.02*(hd-.5))*(UP?.96:1.9)*(1.-.10*rw)-(UP?0.:C.x);vec2 at=vec2(X,(UP?-.30:-.44)+rw*.085);float l=gone*clamp(R*1.8-h.y*.7-.2,0.,1.)*.75;vec3 v=vec3(m.x*(hd>.5?1.:-1.),m.y,m.z);v.y-=l*l*1.1*(1.-v.y*.4);v.x+=.6*l*sin(h.x*30.+uT*.5);
+    float X=((co+.5)/(UP?11.:20.)-.5+.02*(hd-.5))*(UP?.96:1.9)*(1.-.10*rw)-(UP?0.:C.x);vec2 at=vec2(X,(UP?-.30:-.44)+rw*.085-.7*(1.-smoothstep(.06,.34,R)));float l=gone*clamp(R*1.8-h.y*.7-.2,0.,1.)*.75;vec3 v=vec3(m.x*(hd>.5?1.:-1.),m.y,m.z);v.y-=l*l*1.1*(1.-v.y*.4);v.x+=.6*l*sin(h.x*30.+uT*.5);
     lum=(rim(vec3(0,0,1))*1.7+.10)*smoothstep(.30,.75,R)*(1.-.60*gone)*(1.-.18*rw);lum=min(lum,9.)+10.*(gone>.5?1.:bk>.5&&uWho.z>.01?2.:0.);return AT(C)+vec3((at+v.xy*s)*8.,v.z*s*4.);}
 #elif uShape==21
   { // somebody wades across, and somebody a while before them; the water keeps the lower half for itself
@@ -191,14 +193,12 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     if(uK.y>0.&&k<.5){float l=clamp(uK.y*1.5-h.y,0.,1.)*fract(h.z*7.+uT*.25);q.x-=l*.55;q.y+=.06*l*sin(l*9.+h.x*20.);lum*=1.-.8*l;}
     lum=min(lum,9.)+10.*k;return AT(C)+vec3(q*8.,m.z*s*4.);}
 #elif uShape==20
-  { // a child who might be, made of days; and stars that nobody has missed
-    vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04),M=mix(A,B,.5);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5);
-    vec3 o=normalize(h33(h.xyz*41.7)-.5+1e-4);float r=sqrt(g.x)*(UP?.165:.205)*(1.+e2*2.4),w=a+uT*.015;vec3 still=vec3(cos(w)*r,sin(w)*r*.94,o.z*.1);float sl=.18+.9*pow(g.y,6.);
-    if(h.w>.70){lum=min(sl*(1.-e1),9.)+30.;return AT(mix(B,M,e2))+still*8.;}
-    float s=(UP?.185:.235)/1.72*(1.+.55*e1);vec3 m=who(uFolk0,uTri0,uKeys.x,g,uT*.55,.5);vec3 q=vec3(m.xy*s-vec2(0.,(UP?.095:.125)*(1.+.55*e1)),m.z*s*.5);lum=(rim(vec3(0,0,1))*1.7+.10)*(.45+.55*uK.x+.5*e1);float tone=0.;
-    if(h.y<.42*uWho.z){float l=fract(g.z*3.+uT*(.18+.2*g.x)),j=step(uWho.y,1.5);float w2=g.y*6.28;q=mix(q,mix(vec3((g.y-.5)*.40*sqrt(max(1.-pow(l*2.-1.,2.),0.)),.17-l*.34,0.),vec3(cos(w2),sin(w2),0.)*(.05+l*.21)+vec3(0.,.03+.05*l,0.),j),.92);lum=sin(l*3.1416)*1.5;tone=j>.5?1.:2.;}
-    float ga=smoothstep(h.z*.5,h.z*.5+.5,e2);if(ga>0.){q=mix(q,still+vec3(M-A,0.),ga);lum=mix(lum,sl,ga);if(ga>.5)tone=3.;}
-    lum=min(lum,9.)+10.*tone;return AT(mix(A,M,e1))+q*8.;}
+  { // what rises out of a cradle; the days that would come in at the window; and in the other room dust, which nobody has to wipe
+    vec2 M=UP?vec2(0.,.53):vec2(.375,.075);float e=uK.z,e1=e*step(abs(uWho.x-1.),.5),e2=e*step(abs(uWho.x-2.),.5),Z=(UP?.84:.90)*(1.+.62*(e1+e2));vec2 of=vec2(.28,.0)*(e2-e1),q;float tone=0.;
+    if(h.w>.62){float u=fract(h.x+uT*.012*(.4+g.x));q=vec2(.31+.10*(g.y-.5)-.10*u,.12-.42*u)+vec2(.10*(g.z-.5),.12*(g.w-.5))+.008*sin(uT*vec2(.4,.3)+g.zw*20.);lum=(.10+.9*pow(g.x,8.))*sin(u*3.1416)*(.3+uK.y+.5*e2)*(1.-e1);tone=3.;}
+    else if(h.y<.45*uWho.z){float l=fract(g.z+uT*(.16+.16*g.x)),j=step(uWho.y,1.5);vec2 a_=vec2(-.23,.07)+.12*(g.xy-.5),b_=vec2(-.305,-.235)+vec2(.12,.02)*(g.wz-.5);q=mix(a_,b_,l)+vec2(.10*sin(l*3.1416)*(g.w-.3),.05*sin(l*3.1416));lum=sin(l*3.1416)*1.2;tone=j>.5?1.:2.;}
+    else{float u=fract(h.x+uT*(.018+.02*g.x)),s_=.055+.10*u;q=vec2(-.305,-.235)+vec2(s_*(g.y-.5)*2.+.02*sin(u*9.+g.z*20.+uT*.3),u*.44);lum=(.12+.9*pow(g.w,6.))*smoothstep(0.,.1,u)*(1.-u)*(1.-u)*(.4+uK.x+.6*e1)*(1.-e2);}
+    lum=min(lum,9.)+10.*tone;return AT((q-of)*Z+M)+vec3(0.,0.,(g.z-.5)*.2);}
 #endif
 #else
   // someone going out through a window, a grain at a time; then a child who has a hoop and no plan

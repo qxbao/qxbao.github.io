@@ -118,8 +118,42 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=VC,p=uv-C;float un=uK.x*(1.-uWho.z),s
 
 /* ---- the desk. Kept plain on purpose, until it is seen from further off. uK: how far back one stands, the lamp, the end, the stamp. uWho: the ending, how many are signed, how many are opened again ---- */
 const FILES = ['reid', 'hume', 'pyrrho', 'strawson', 'bergson', 'socrates', 'hobbes', 'libet', 'eubulides'];
+// the eight papers, filled in by hand. Whoever takes the time can read them
+const PAPERS = {
+  vi: ['ĐƠN XIN Ở LẠI', ['Người nộp', 'bà N., 67 tuổi'], ['Nơi ở', 'phòng 12, tầng ba'], ['Đã ở', 'ba mươi mốt năm'], ['Lý do', 'ánh sáng buổi sáng'], '~',
+    'DANH SÁCH CHỜ', ['1', 'ông T., đến ngày 3'], ['2', 'chị em nhà L., ngày 3'], ['3', 'cô H., đến ngày 5'], ['4', 'một người không rõ tên'], '~',
+    'ĐƠN NỘP TRỄ', ['Người nộp', 'anh V.'], ['Hạn', 'ngày 11'], ['Nộp', 'ngày 15'], ['Lý do', 'nằm viện năm ngày'], '~',
+    'ĐƠN NỘP TRỄ', ['Người nộp', 'cô V.'], ['Hạn', 'ngày 11'], ['Nộp', 'ngày 15'], ['Lý do', 'chăm anh trai'], '~',
+    'BỐN MƯƠI BỘ', ['Gộp theo', 'quy định số 4'], ['Số bộ', 'bốn mươi'], ['Đã đọc', ''], ['Kèm theo', 'một bức vẽ'], '~',
+    'TỜ KHAI', ['Người nộp', 'ông K.'], ['Ghi chú', 'xin gọi cho tôi'], ['', 'trước khi quyết định,'], ['', 'lúc nào cũng được'], '~',
+    'THƯ TRẢ VỀ', ['Người nhận', 'bà N.'], ['Địa chỉ', 'phòng 12, tầng ba'], ['Kết quả', 'không có người ở'], ['', 'địa chỉ này'], '~',
+    'HỒ SƠ', ['Họ tên', ''], ['Ngày sinh', ''], ['Nơi ở', ''], ['Lý do', '']],
+  en: ['REQUEST TO STAY', ['Name', 'Mrs N., aged 67'], ['Address', 'room 12, third floor'], ['Lived there', 'thirty-one years'], ['Reason', 'the morning light'], '~',
+    'WAITING LIST', ['1', 'Mr T., came on the 3rd'], ['2', 'the L. sisters, the 3rd'], ['3', 'Miss H., on the 5th'], ['4', 'one, name not known'], '~',
+    'LATE REQUEST', ['Name', 'Mr V.'], ['Due', 'the 11th'], ['Received', 'the 15th'], ['Reason', 'five days in hospital'], '~',
+    'LATE REQUEST', ['Name', 'Miss V.'], ['Due', 'the 11th'], ['Received', 'the 15th'], ['Reason', 'nursing my brother'], '~',
+    'FORTY FILES', ['Joined under', 'rule no. 4'], ['Number', 'forty'], ['Read', ''], ['Enclosed', 'one drawing'], '~',
+    'STATEMENT', ['Name', 'Mr K.'], ['Notes', 'please call me'], ['', 'before you decide,'], ['', 'at any hour'], '~',
+    'RETURNED LETTER', ['To', 'Mrs N.'], ['Address', 'room 12, third floor'], ['Result', 'nobody lives'], ['', 'at this address'], '~',
+    'FILE', ['Name', ''], ['Born', ''], ['Address', ''], ['Reason', '']] };
+async function papers(gl) {
+  const W = 512, H = 682, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W * 4; c.height = H * 2; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  await new FontFace('Hand', `url(${new URL('../../fonts/hand.woff2', import.meta.url)})`).load().then((f) => document.fonts.add(f)).catch(() => {});
+  await Promise.all(['700 30px Head', '400 20px Text', 'italic 400 20px Text'].map((f) => document.fonts.load(f, 'ĐƠN xin ở').catch(() => 0)));
+  const all = PAPERS[document.documentElement.lang === 'en' ? 'en' : 'vi']; let page = [], n = 0;
+  const lay = () => { const x = (n % 4) * W, y = Math.floor(n / 4) * H, one = (a) => (Math.sin((n + 1) * 91.7 + a * 37.3) * 43758.5 % 1 + 1) % 1; g.fillStyle = g.strokeStyle = '#fff'; g.textBaseline = 'alphabetic';
+    g.font = '700 27px Head, "Playfair Display", serif'; g.textAlign = 'center'; const k = Math.min(1, 262 / g.measureText(page[0]).width); g.save(); g.translate(x + 354, y + 76); g.scale(k, 1); g.fillText(page[0], 0, 0); g.restore(); g.font = '400 15px Text, Alegreya, serif'; g.fillText(`N° ${String(1888 * 7 + n * 131)}`, x + 354, y + 104); g.fillRect(x + 232, y + 118, 244, 1.5); g.fillRect(x + 232, y + 122, 244, .8);
+    // three short lines beside the picture, printed; under it what was written
+    for (let i = 0; i < 5; i++) { g.globalAlpha = .75; g.fillRect(x + 232, y + 160 + i * 31, 244, 1); } g.textAlign = 'left'; g.globalAlpha = 1; g.font = 'italic 400 20px Text, Alegreya, serif'; for (let i = 0; i < 5; i++) if (n < 7 && one(i) > .25) g.fillText(['✓', '1888', '—', 'x', '§ 4'][Math.floor(one(i + 9) * 5)], x + 240 + 170 * one(i + 20), y + 155 + i * 31);
+    page.slice(1).forEach(([a, b], i) => { const Y = y + 356 + i * 58; g.globalAlpha = .8; g.font = '400 18px Text, Alegreya, serif'; g.fillText(a, x + 44, Y); g.fillRect(x + 44, Y + 8, 430, 1.2); g.globalAlpha = 1; g.font = '400 25px Hand, Alegreya, serif'; g.save(); g.translate(x + 148 + 10 * one(i + 3), Y + 1); g.rotate(-.012 - .02 * one(i + 5)); const w = g.measureText(b).width; g.scale(Math.min(1, 322 / (w || 1)), 1); g.fillText(b, 0, 0); g.restore(); });
+    if (n === 4) { g.lineWidth = 2.2; g.beginPath(); g.arc(x + 390, y + 500, 17, 0, 7); g.moveTo(x + 390, y + 517); g.lineTo(x + 391, y + 556); g.moveTo(x + 364, y + 532); g.lineTo(x + 418, y + 528); g.moveTo(x + 372, y + 588); g.lineTo(x + 391, y + 556); g.lineTo(x + 408, y + 586); g.moveTo(x + 440, y + 586); g.lineTo(x + 440, y + 548); g.lineTo(x + 462, y + 530); g.lineTo(x + 484, y + 548); g.lineTo(x + 484, y + 586); g.stroke(); }
+    if (n !== 7) { g.lineWidth = 2; g.beginPath(); let px = x + 60, py = y + 622; g.moveTo(px, py); for (let i = 0; i < 9; i++) g.quadraticCurveTo(px + 6 + 12 * one(i), py - 34 * one(i + 30), px += 13 + 7 * one(i + 40), py + 6 * (one(i + 50) - .5)); g.stroke(); } n++; page = []; };
+  for (const x of all) x === '~' ? lay() : page.push(x); lay();
+  const t = gl.createTexture(), P = [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); for (const [k, v] of P) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return { uZi: t };
+}
 const desk = act('desk', { k: [0, 1, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ bloom: .8 + .2 * k[0], echo: .10 + .22 * k[0], trip: .04 + .42 * k[0], vig: .5 }),
-  (q) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, n = e ? 8 : Math.min(8, q / .4 * 8); return { k: [S(.46, .70, q), 1, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e === 1 ? 1 : e ? 2 : 0, Math.floor(n), e === 2 ? S(0, .08, (q - .75) % .125) : 0, 0] }; }, `${NEB}
+  (q) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, n = e ? 8 : Math.min(8, q / .4 * 8); return { k: [S(.46, .70, q), 1, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e === 1 ? 1 : e ? 2 : 0, Math.floor(n), e === 2 ? S(0, .08, (q - .75) % .125) : 0, Math.min(7, Math.floor(n))] }; }, `${NEB}
+uniform sampler2D uZi;
 float cell(vec2 i){return h2(i*1.7+11.);}
 // the desk as whoever sits at it sees it: a slope with the paper on it, the lamp behind, a pile on either hand. x right, y up, z away
 const vec2 SL=vec2(.8660,.5);const vec3 LP=vec3(.06,.70,.50);
@@ -130,10 +164,10 @@ vec3 stampq(vec3 l){l-=vec3(.150+.115*UPS,-.225+.215*UPS,.022+.215*UPS);l.xy=rot
 float map(vec3 p){float d=p.y;MT=0;d=max(d,bx(p-vec3(0.,-.05,.06),vec3(1.32,.05,.98),.012));vec3 l=slope(p);float a;
   a=max(bx(l-vec3(0.,0.,-.035),vec3(.44,.44,.035),.012),-p.y);a=min(a,bx(l-vec3(0.,-.425,.012),vec3(.44,.014,.016),.006));if(a<d){d=a;MT=1;}
   {vec3 q=l;q.xy=rot(.035*(h1(floor(DN))-.5))*q.xy;q.z-=.010+.012*pow(min(length(q.xy)/.45,1.1),4.)+.004*sin(q.x*9.+q.y*5.);a=bx(q-vec3(0.,.02,0.),vec3(.272,.362,.0025),.002);vec3 w=l;w.xy=rot(-.05)*w.xy;a=min(a,bx(w-vec3(.012,.015,.004),vec3(.275,.365,.004),.002));if(a*.9<d){d=a*.9;MT=2;}}
-  {vec3 q=stampq(l);float r=length(q.xy),b=bx(q-vec3(0.,0.,.020),vec3(.092,.050,.018),.008),n=length(vec2(max(abs(q.z-.085)-.05,0.),r))-.021-.018*pow(min(abs(q.z-.080)/.05,1.),2.),k=length((q-vec3(0.,0.,.165))*vec3(1.,1.,.86))-.046;a=min(min(b,n*.7),k);if(a<d){d=a;MT=3;}}
+  {vec3 q=stampq(l);float r=length(q.xy),b=length(vec2(max(length(q.xy*vec2(.56,1.))-.040,0.),max(abs(q.z-.018)-.011,0.)))-.007,n=length(vec2(max(abs(q.z-.085)-.05,0.),r))-.021-.018*pow(min(abs(q.z-.080)/.05,1.),2.),k=length((q-vec3(0.,0.,.165))*vec3(1.,1.,.86))-.046;a=min(min(b,n*.7),k);if(a<d){d=a;MT=3;}}
   for(int j=0;j<2;j++){float n=j==0?8.-DN:DN,H=.046;if(n<.02)continue;vec3 q=p-vec3(j==0?-.80:.82,0.,.20);float i=clamp(floor(q.y/H),0.,ceil(n)-1.),h=h1(i*3.7+float(j)*9.);q.y-=(i+.5)*H+.25*max(i+1.-n,0.);q.x+=(h-.5)*.05;q.xz=rot((h-.5)*.22+(j==0?.10:-.12))*q.xz;a=bx(q,vec3(.235,H*.44,.315),.006)*.85;if(a<d){d=a;MT=j==0?4:5;}}
   // the lamp: brass foot and stalk, a trough of green glass
-  {vec3 q=p-vec3(.06,0.,.78);a=min(length(vec2(length(q.xz),max(abs(q.y-.012)-.004,0.)))-.004-.115*step(q.y,.03),length(vec2(length(q.xz),max(q.y-.78,0.)))-.010);a=max(length(q.xz)-.13,q.y-.022-.02*ss(.13,.03,length(q.xz)));a=min(a,length(vec3(q.x,max(abs(q.y-.40)-.38,0.),q.z))-.011);if(a<d){d=a;MT=6;}
+  {vec3 q=p-vec3(.06,0.,.78);a=min(length(vec2(length(q.xz),max(abs(q.y-.012)-.004,0.)))-.004-.115*step(q.y,.03),length(vec2(length(q.xz),max(q.y-.78,0.)))-.010);a=max(length(q.xz)-.13,q.y-.022-.02*ss(.13,.03,length(q.xz)));a=min(a,length(vec3(q.x,max(abs(q.y-.40)-.38,0.),q.z))-.0075-.005*ss(.018,.0,abs(q.y-.30))-.004*ss(.012,.0,abs(q.y-.10)));if(a<d){d=a;MT=6;}
     q=p-vec3(.06,.80,.56);float g=abs(length(q.yz*vec2(1.,.86))-.135)-.006;g=max(g,-q.y-.045);g=max(g,abs(q.x)-.33);if(g*.8<d){d=g*.8;MT=7;}}
   // an ink bottle, a tin with the red pad
   {vec3 q=p-vec3(-.36,0.,.62);a=min(max(length(q.xz)-.062,abs(q.y-.045)-.045)-.006,max(length(q.xz)-.030,abs(q.y-.11)-.025));if(a<d){d=a;MT=8;}q=p-vec3(.60,.018,-.36);q.xz=rot(.3)*q.xz;a=bx(q,vec3(.12,.018,.085),.006);if(a<d){d=a;MT=9;}}
@@ -160,19 +194,17 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
         // ring marks of cups, and the scratches of years
         float rg=length(P.xz-vec2(.36,-.42));al_*=1.-.40*thr(rg-.075,.004)*step(.3,n2(P.xz*14.));al_*=1.-.25*thr(abs(fract((P.x*.7+P.z*.4)*6.+n2(P.xz*3.)*2.)-.5),.006);}
       else if(m==1){if(l.z>-.004&&l.y>-.41){al_=vec3(.030,.080,.060)*(.7+.6*n2(l.xy*160.))*(.8+.4*fbm2(l.xy*5.));gl=.05;float b_=max(abs(l.x)-.405,abs(l.y)-.40);al_=mix(al_,vec3(.42,.27,.09),thr(b_+.012,.0022));if(b_>.0){al_=mix(vec3(.10,.035,.014),vec3(.34,.14,.055),wood(vec3(l.x,0.,l.y)*1.3,1.));gl=.6;}}else{al_=mix(vec3(.10,.035,.014),vec3(.34,.14,.055),wood(P*1.3,1.));gl=.6;}}
-      else if(m==2){vec2 v=rot(.035*(h1(floor(done))-.5))*l.xy-vec2(0.,.02);float fi=fbm2(v*vec2(16.,44.)),id=floor(done);al_=vec3(.86,.76,.59)*(.84+.20*fi-.14*n2(v*5.+id*3.))*(1.-.30*ss(.30,.46,length(v*vec2(1.2,1.))));gl=.04;
+      else if(m==2){vec2 v=rot(.035*(h1(floor(done))-.5))*l.xy-vec2(0.,.02);float fi=fbm2(v*vec2(16.,44.)),id=floor(uWho.w+.5);al_=vec3(.86,.76,.59)*(.84+.20*fi-.14*n2(v*5.+id*3.))*(1.-.34*ss(.26,.46,length(v*vec2(1.2,1.))+.06*n2(v*9.)));gl=.04;{float cr=min(abs(v.y+.002+.002*n2(v.xx*30.)),abs(v.x-.004));al_*=1.-.16*thr(cr,.0016)+.0;al_*=.955+.09*ss(-.02,.02,v.y+.002)*ss(.2,.0,v.y);al_=mix(al_,vec3(.50,.36,.20),.45*thr(abs(length(v-vec2(.12,.05))-.062)-.0015,.0022)*step(.35,n2(v*22.)));}
         // printed form: a heading, ruled lines, and what a hand has filled in
         if(abs(v.x)<.27&&abs(v.y)<.36){float ink=0.;ink=max(ink,ss(.0014,.0004,abs(max(abs(v.x)-.245,abs(v.y)-.335))));
-          {vec2 q=v-vec2(.075,.275);float w=step(abs(q.x),.145)*step(.30,n2(vec2(q.x*70.,1.)));ink=max(ink,ss(.017,.013,abs(q.y))*w*step(.34,n2(vec2(q.x*230.,q.y*90.)))*.9);}
-          float ln=(v.y+.30)*30.,row=floor(ln),fy=fract(ln),x0=row>10.5?-.005:-.215,x1=.215;if(row>=0.&&row<16.&&v.y<.245){float in_=step(x0,v.x)*step(v.x,x1);ink=max(ink,in_*ss(.05,.02,abs(fy-.12))*.45);
-            float ha=h1(row*7.+id*13.),en=mix(x0+.06,x1,.35+.65*ha),wv=n2(vec2(v.x*44.+row*9.,row*3.+id*5.)),y_=fy-.36-.10*sin(v.x*210.+row*5.+3.*n2(vec2(v.x*60.,row)))-.16*(n2(vec2(v.x*120.,row*7.+id))-.5);ink=max(ink,in_*step(v.x,en)*ss(.30,.36,wv)*ss(.10,.045,abs(y_))*.95);}
-          al_=mix(al_,vec3(.035,.030,.050),ink);
+          {vec2 u=vec2(.5+v.x/.544,.5-v.y/.724);float pg=min(id,7.);ink=max(ink,1.15*textureLod(uZi,(vec2(mod(pg,4.),floor(pg/4.))+clamp(u,.004,.996))/vec2(4.,2.),clamp(log2(t*1.35*(uRes.y>1000.?.75:1.))+.15,0.,3.)).r);}
+          al_=mix(al_,mix(vec3(.040,.035,.045),vec3(.030,.040,.13),step(v.y,.02)),sat(ink));
           float fr_=max(abs(v.x+.130)-.098,abs(v.y-.155)-.122);al_=mix(al_,vec3(.93,.88,.76)*.8,ss(.012,.010,fr_));al_=mix(al_,vec3(.020,.018,.016)+.03*fi,ss(.002,-.001,fr_));al_*=1.-.3*ss(.016,.012,fr_)*ss(.008,.012,fr_);
           vec2 q=rot(.22)*(v-vec2(.150,-.245));float tb=max(abs(q.x)-.090,abs(q.y)-.046);float mk=ss(.004,.001,abs(tb+.004))+ss(.002,.0,abs(tb+.013))*.8+step(tb,-.018)*step(abs(q.y),.018)*step(.42,n2(vec2(q.x*85.,q.y*30.)));al_=mix(al_,vec3(.50,.02,.02),sat(st*mk*(.45+.8*n2(q*70.))));}}
       else if(m==3){vec3 q=stampq(l);if(q.z<.006)al_=vec3(.45,.015,.012);else if(q.z<.040){al_=vec3(.055,.030,.018)*(.7+.6*n2(q.xy*60.));gl=.5;}else{al_=mix(vec3(.12,.030,.010),vec3(.40,.13,.040),.4+.6*n2(vec2(atan(q.y,q.x)*2.,q.z*46.)));gl=1.6;if(abs(q.z-.052)<.007){al_=vec3(.75,.50,.18);gl=2.2;}}}
       else if(m==4||m==5){float H_=P.y/.046,i=floor(H_),h_=h1(i*3.7+(m==5?9.:0.));bool top=N.y>.7;al_=mix(vec3(.50,.38,.23),mix(vec3(.30,.33,.30),vec3(.46,.25,.15),h1(i*5.1)),.65)*(.8+.3*n2(P.xz*24.));if(!top){float e2_=abs(fract(H_)-.5);if(e2_<.32)al_=vec3(.80,.72,.58)*(.55+.45*step(.35,fract(H_*9.+.4*n2(vec2(P.x*20.+P.z*20.,i)))));}
         gl=.10;if(m==5&&!top){float rm=ss(.045,.035,abs(P.x-.80-.05*(h_-.5)));al_=mix(al_,vec3(.55,.02,.02),rm*.85);}}
-      else if(m==6){al_=vec3(.55,.34,.12);gl=2.4;}
+      else if(m==6){al_=vec3(.34,.20,.065);gl=1.3;}
       else if(m==8){al_=vec3(.012,.018,.035);gl=2.2;}
       else if(m==9){al_=N.y>.7&&bx(vec3(rot(.3)*(P.xz-vec2(.60,-.36)),0.).xzy,vec3(.105,1.,.07),.0)<0.?vec3(.38,.012,.012)*(.7+.6*n2(P.xz*150.)):vec3(.09,.10,.11);gl=N.y>.7?.3:1.;}
       k=al_*(lampc*nl*at*sh*lit*3.1+amb+vec3(1.,.72,.42)*lit*(.16*sat(dot(N,normalize(vec3(-.35,.55,-.75))))+.05)*exp(-dot(P-vec3(0.,.3,-.1),P-vec3(0.,.3,-.1))*1.5))+lampc*pow(sat(dot(N,normalize(normalize(vec3(-.5,.8,-.35))-d))),36.)*gl*.10*lit+lampc*sp*gl*sh*at*lit*1.1+cold*fr*gl*.10;
@@ -186,29 +218,75 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
   if(e1>0.){float w=abs(fract((uv.y-C.y)*7.-uT*.10)-.5);c*=1.-.35*e1;c+=red*thr(w,.04)*.12*e1;}
   if(e2>0.){float rr=length(uv-C);vec2 u=(uv-C)/(rr+1e-4);c+=lampc*(rays(u,7.,uT*.05)*exp(-rr*1.7)*.9+thr(abs(rr-fract(uT*.09)*1.2),.006)*.35)*e2;}
   if(e3>0.){c*=1.-.55*e3*ss(.5,.05,length(uv-C));vec2 q=uv-C-vec2(.0,-.02);float b=max(abs(q.x)-.07-.02*q.y,abs(q.y)-.20);c+=lampc*e3*(ss(.01,-.01,b)*.8+exp(-max(b,0.)*11.)*.42);}
-  return vec4(c,60.);}`, { ...grains(19, 'walk', 4.4), relics: ['skull'],
+  return vec4(c,60.);}`, { ...grains(19, 'walk', 4.4), relics: ['skull'], load: papers,
   // every file is somebody. The one in hand looks out of it, and a signature takes the flesh off
   cast(p, s) { const g = s.game?.desk, k = g?.k || [0, 1, 0, 0], w = g?.who || [0, 0, 0, 0], h = 1 - SS(.02, .16, k[0]); if (h < .01) return []; const z = 1 + 10 * k[0] ** 4, C = s.tall ? [0, .22] : [.29, -.02];
     return [put(s, null, C[0] - .062 / z, C[1] + .098 / z, .155 / z, { id: FILES[Math.floor(w[1]) % FILES.length], here: h, bone: k[3] ? .25 + .85 * k[3] : 0, gain: .95, turn: [.25 * Math.sin(s.t * .4), .05 * Math.sin(s.t * .3)], blink: Math.max(0, Math.sin(s.t * .9) - .97) * 33, eyes: .4, seed: 3 + w[1] })]; } });
 
 /* ---- the one who has not been asked. uK: which of the two is looked at (this one, that one), the end, a breath. uWho: the ending, a good day or a bad one, how much of it is left ---- */
-const unborn = act('unborn', { k: [.5, .5, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ bloom: .95, echo: .28 + .2 * k[2], trip: .25 + .35 * w[2] + .3 * k[2] }),
-  (q, t) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, d = q < .5 ? 1 + (Math.floor(q / .125) % 2) : 0, a = e ? .5 : q < .5 ? 1 : 1 - S(.5, .58, q); return { k: [a, 1 - a, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e, d, d ? Math.sin((q % .125) / .125 * Math.PI) : 0, 0] }; }, `${NEB}
-vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 A=UP?vec2(-.13,.43):vec2(.15,.10),B=UP?vec2(.16,.33):vec2(.60,.04);float e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),la=uK.x,lb=uK.y,dy=uWho.y,dk=uWho.z;A=mix(A,mix(A,B,.5),e1);B=mix(B,mix(A,B,.5),e2);
-  vec3 gold=vec3(1.,.74,.42),rose=vec3(1.,.36,.42),blue=vec3(.34,.54,1.),moon=vec3(.76,.86,1.),c=vec3(0);vec2 a=uv-A,b=uv-B;float ra=length(a)+1e-4,rb=length(b)+1e-4;
-  // the border between them is where neither has happened
-  float ed=(ra-(UP?.20:.27)*(1.+e1*2.2-e2*.95))-(rb-(UP?.20:.27)*(1.+e2*2.2-e1*.95))+.05*(fbm2(uv*3.+uT*.05)-.5);float L=ss(.05,-.05,ed);
-  // on this side: warm, full of vessels, and it beats
-  {float be=pow(.5+.5*sin(uT*1.9),6.)*.6+pow(.5+.5*sin(uT*1.9-1.1),8.)*.4;vec2 q=spin(a,.85,uT*.03);vec3 s=neb(q*.95,.34+.05*sin(uT*.1),.26)*.95+neb(q*2.1+4.,.46,.2)*.4;vec2 w=vec2(fbm2(a*4.+uT*.03),fbm2(a*4.+9.));float ve=abs(fbm2(a*3.4+w*1.6)-.47);s+=mix(rose,gold,w.x)*(thr(ve,.0045)*.60+exp(-ve*46.)*.13)*ss(.05,.30,ra)*(.55+.7*be);
-    vec3 d=dy<1.5?gold:blue;s=mix(s,s*.55+d*(rays(a/ra,7.,uT*.08)*1.5+.030/(ra*ra+.05)*.5)*exp(-ra*1.7),dk*.85);float R=(UP?.17:.215)*(1.+.02*be);float w2=ra-R*(1.+.05*sin(atan(a.y,a.x)*3.+uT*.5));s+=mix(gold,rose,.4)*(thr(w2,.004)*.9+exp(-abs(w2)*20.)*.28);s*=.42+.75*la+.6*e1;s*=exp(-max(ra-.35,0.)*1.1*(1.-e1));c+=s*L;}
-  // on that side: water that nobody has touched
-  {vec2 q=vec2(b.x,b.y);float y=.02-b.y;vec3 s=neb(vec2(q.x,abs(b.y-.02))*1.3+vec2(3.,7.),.04,.16)*(b.y>.02?.55:.30);vec2 q2=vec2(q.x,abs(b.y-.02));vec2 g=q2*30.;vec2 i=floor(g);float h=h2(i+3.);s+=moon*step(.80,h)*.0040/(dot(fract(g)-.5,fract(g)-.5)+.0035)*(.6+.4*sin(uT*.5+h*50.))*(b.y>.02?.8:.35);
-    if(y>0.){float z=1./(y+.05),n=n2(vec2(q.x*z*2.2,z*5.+uT*.10)),m=n2(vec2(q.x*z*5.,z*11.-uT*.12));s+=moon*thr(n*.6+m*.4-.52,.030)*(exp(-pow(q.x/(.05+y*.55),2.))*1.1+.10)*ss(0.,.05,y);}s+=moon*(thr(b.y-.02,.0025)*.5+exp(-abs(b.y-.02)*22.)*.14)*exp(-q.x*q.x*9.);s+=moon*(.0040/(rb*rb+.012)*.35);float R=(UP?.17:.215);s+=moon*(thr(rb-R,.0022)*.7+exp(-abs(rb-R)*24.)*.16)*(.35+.65*ss(-.9,.6,sin(atan(b.y,b.x)+uT*.13)));s*=.50+.75*lb+.7*e2;s*=exp(-max(rb-.45,0.)*.8*(1.-e2));c+=s*(1.-L);}
-  c+=mix(gold,moon,.5+.5*sin(uv.y*9.+uT*.4))*(thr(ed,.010)*.60+exp(-abs(ed)*18.)*.16)*(1.-e1)*(1.-e2)*exp(-abs(uv.y-A.y)*1.2);
-  if(e3>0.){float w=length(uv-mix(A,B,.5));c*=1.-.35*e3;for(int j=0;j<4;j++){float f=fract(uT*.10+float(j)*.25);c+=mix(gold,moon,f)*thr(w-f*.75,.0035)*(1.-f)*(1.-f)*e3;}}
-  if(e1>0.)c+=gold*(rays(a/ra,6.,uT*.05)*exp(-ra*1.5)*.9+.010/(ra*ra+.04)*.5)*e1;
-  return vec4(c,60.);}`, { relics: ['heart'], folk: ['sprint'], dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 },
-  // on one side something has begun to beat. On the other there is nothing that could stop
-  cast(p, s) { const g = s.game?.unborn, k = g?.k || [.5, .5, 0], n = g?.who[0] || 0, m = n === 1 ? k[2] / 2 : 0, A = s.tall ? [-.13 + .29 * m, .30 - .10 * m] : [.09 + .46 * m, .10 - .06 * m], h = SS(.1, .6, k[0]) * (n === 2 ? 1 - k[2] : 1); return h < .01 ? [] : [put(s, 'heart', A[0], A[1] + (s.tall ? .01 : .02), (s.tall ? .30 : .40) * (1 + .5 * (n === 1 ? k[2] : 0)), { here: h, beat: beat('unborn', s.t, 140 - 60 * (n === 1 ? k[2] : 0), h * .5), turn: [.25 * Math.sin(s.t * .3) + s.mx * .3, 0, 0], gain: .42 + .4 * (n === 1 ? k[2] : 0), through: .02, seed: 7 })]; } });
+const unborn = act('unborn', { k: [.5, .5, 0, 0], who: [0, 0, 0, 0] }, (k, w) => ({ bloom: .95, echo: .22 + .1 * k[2], trip: .04 }),
+  (q, t) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, d = q < .5 ? 1 + (Math.floor(q / .125) % 2) : 0, a = e ? .5 : q < .5 ? 1 : 1 - S(.5, .58, q); return { k: [a, 1 - a, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e, d, d ? Math.sin((q % .125) / .125 * Math.PI) : 0, 0] }; }, `
+// one room, twice. In the one somebody is expected; in the other nobody is, and nothing in it is missing
+const vec3 RM=vec3(.52,.70,1.50),CT=vec3(-.10,-.70,.80),CH=vec3(.20,.0,.115);
+float bx(vec3 p,vec3 b,float r){p=abs(p)-b+r;return length(max(p,0.))+min(max(p.x,max(p.y,p.z)),0.)-r;}
+float rod(vec3 p,vec3 a,vec3 b,float r){vec3 d=b-a;p-=a;return length(p-d*sat(dot(p,d)/dot(d,d)))-r;}
+vec3 cot_(vec3 p){p-=CT;float a=.05*sin(uT*1.25)*(1.-uK.z*step(uWho.x,.5));p.y-=.02;p.yz*=rot(a);return p;}
+float mat_;
+float map(vec3 p,float here){float d=9.;mat_=0.;
+  {vec3 q=p-vec3(.30,-.70,1.06);q.xz*=rot(-.75);vec3 a=vec3(abs(q.x),q.y,q.z);float c=bx(q-vec3(0.,.22,0.),vec3(.078,.008,.075),.006);c=min(c,rod(a,vec3(.066,.0,-.066),vec3(.062,.22,-.062),.0065));c=min(c,rod(a,vec3(.066,.0,.074),vec3(.066,.50,.092),.0070));c=min(c,rod(a,vec3(0.,.485,.092),vec3(.066,.485,.091),.012));c=min(c,rod(vec3(abs(a.x-.031),a.yz),vec3(0.,.22,.072),vec3(0.,.48,.090),.0038));c=min(c,rod(a,vec3(0.,.10,-.064),vec3(.064,.10,-.064),.0042));if(c<d){d=c;mat_=1.;}}
+  if(here>.5){vec3 q=cot_(p),a=abs(q);if(bx(q-vec3(0.,.22,0.),vec3(.24,.24,.16),0.)<.05){float c=length(max(abs(vec2(a.x-CH.x,a.z-CH.z))-vec2(0.),0.))>9.?9.:9.;
+      for(int i=0;i<2;i++){float y=i==0?.345:.115;c=min(c,rod(vec3(a.x,q.y-y,a.z),vec3(0.,0.,CH.z),vec3(CH.x,0.,CH.z),.0095));c=min(c,rod(vec3(a.x,q.y-y,a.z),vec3(CH.x,0.,0.),vec3(CH.x,0.,CH.z),.0095));}
+      float sx=(clamp(floor(q.x/.05),-4.,3.)+.5)*.05,sz=(clamp(floor(q.z/.0575),-2.,1.)+.5)*.0575,yy=clamp(q.y,.115,.345);c=min(c,length(vec3(q.x-sx,q.y-yy,a.z-CH.z))-.0052);c=min(c,length(vec3(a.x-CH.x,q.y-yy,q.z-sz))-.0052);
+      c=min(c,rod(a,vec3(CH.x,.045,CH.z),vec3(CH.x,.395,CH.z),.0115));c=min(c,length(q*vec3(1.,1.,1.)-vec3(sign(q.x)*CH.x,.408,sign(q.z)*CH.z))-.0165);{vec2 r=vec2(length(vec2(q.z,q.y-.46))-.445,a.x-CH.x);if(q.y<.10)c=min(c,length(max(abs(r)-vec2(.007,.009),0.))-.003);}
+      float m=bx(q-vec3(0.,.150+.012*sin(q.x*17.+1.)*sin(q.z*19.),0.),vec3(CH.x-.012,.034,CH.z-.012),.026);if(c<d){d=c;mat_=2.;}if(m<d){d=m;mat_=3.;}}else d=min(d,bx(q-vec3(0.,.22,0.),vec3(.24,.24,.16),0.));
+    // what hangs over it, turning
+    {vec3 q=p-vec3(CT.x,.02,CT.z);float w=uT*.35;q.xz*=rot(w);float c=9.;for(int i=0;i<5;i++){float f=float(i),an=f*1.2566;vec3 o=vec3(cos(an)*.115,-.10-.035*sin(f*2.4),sin(an)*.115),v=q-o;c=min(c,length(vec2(v.x,v.z))+step(v.y,0.)*9.+step(.0-o.y,v.y)*9.-.0012);if(i<4){v.xy*=rot(f);float aa=atan(v.y,v.x),rr=length(v.xy);c=min(c,(length(vec2(rr-0.,v.z*2.5))-.017-.008*cos(aa*5.))*.7);}else c=min(c,length(v)-.024);}
+      c=min(c,length(vec2(length(q.xz)-.115,q.y))-.0028);c=min(c,length(q.xz)+step(q.y,0.)*9.-.0014);if(c<d){d=c;mat_=4.;}}}
+  return d;}
+// how much of the light that is in the cradle gets out between the bars, towards p
+float bars(vec3 p,vec3 L){vec3 v=cot_(p),l=cot_(L);v-=l;float tx=CH.x/max(abs(v.x),1e-4),tz=CH.z/max(abs(v.z),1e-4),t=min(tx,tz);if(t>1.)return 1.;vec3 h=l+v*t;float far=1./max(t,.05),sf=.05+.018*far,u=tx<tz?h.z/.0575:h.x/.05,o=ss(-sf,sf,abs(fract(u)-.5)*-1.+.5-.115);o=1.-(1.-o)*.92;float r=.012+.0025*far;o*=mix(1.,ss(0.,r,abs(h.y-.345)-.008),.92)*mix(1.,ss(0.,r,abs(h.y-.115)-.008),.9);o=mix(o,1.,ss(.352,.352+r,h.y));return o*ss(.085,.125,h.y);}
+// the window: x across, y up; what is seen through it and how much of it is bar
+float pane(vec2 w){vec2 a=abs(w);float top=w.y>.17?length(vec2(a.x,w.y-.17))-.17:a.x-.17;float in_=ss(.004,-.004,max(top,-w.y-.27));float b=min(a.x,abs(w.y-.17));b=min(b,abs(w.y+.05));return in_*ss(.005,.010,b);}
+vec3 shine(vec3 p,vec3 n,vec3 rd,float side,float la,float lb,float be,vec3 al_,float gl){vec3 c=vec3(0);
+  if(side<.5){vec3 L=CT+vec3(.02,.205,0.),v=L-p;float d2=dot(v,v),nl=dot(n,v)/sqrt(d2);vec3 k=mix(vec3(1.,.50,.20),uWho.y>1.5?vec3(.34,.52,1.):vec3(1.,.70,.32),uWho.z*.75);float o=bars(p+n*.004,L);c+=al_*k*(max(nl,0.)*.90+.05)*o*(.34/(d2+.050)+.62)*(.80+.35*be)*la;c+=al_*k*.17*la;c+=k*o*pow(max(dot(reflect(rd,n),v/sqrt(d2)),0.),24.)*gl*la*.5/(d2+.2);
+    c+=al_*mix(vec3(.05,.07,.16),uWho.y>1.5?vec3(.16,.24,.50):vec3(.60,.42,.20),uWho.z)*(.35+.65*max(n.z*-1.,0.))*.8*la;}
+  else{vec3 dl=normalize(vec3(.34,.95,1.30));float nl=max(dot(n,dl),0.);float t=(RM.z-p.z)/dl.z;vec2 w=(p+dl*t).xy-vec2(.10,.12);float o=pane(w);c+=al_*vec3(.62,.80,1.25)*(o*nl*4.6+.15+.12*max(-n.z,0.)*0.+.20*exp(-dot(w,w)*3.))*lb;c+=vec3(.7,.86,1.2)*o*pow(max(dot(reflect(rd,n),dl),0.),18.)*gl*lb*1.4;}
+  return c;}
+vec3 room(vec3 ro,vec3 rd,float side,float la,float lb,float be){vec3 iv=1./rd,wl=(sign(rd)*RM-ro)*iv;float tz=(RM.z-ro.z)*iv.z,t=min(min(wl.x,wl.y),tz);vec3 p=ro+rd*t,n,al_;float gl=.1;
+  if(t==tz){n=vec3(0.,0.,-1.);}else if(t==wl.y)n=vec3(0.,-sign(rd.y),0.);else n=vec3(-sign(rd.x),0.,0.);
+  vec3 em=vec3(0.);
+  if(n.y>.5){float b=floor(p.x/.085),u=fract(p.x/.085),z=p.z+h1(b)*3.;float g=fbm2(vec2(p.x*26.+b*7.,z*2.4));al_=vec3(.36,.21,.12)*(.62+.7*g)*(.75+.5*h1(b+floor(z/.9)*3.));al_*=ss(0.,.03,u)*ss(1.,.97,u)*ss(0.,.010,abs(fract(z/.9)-.5)*.9-.0+.002);gl=1.;}
+  else if(n.y<-.5){al_=vec3(.46,.42,.40);}
+  else{float u=n.z<-.5?p.x:p.z+.3;float low=step(p.y,-.38);vec2 g=vec2(u/.13,p.y/.13);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float a=atan(f.y,f.x),r=length(f);float mo=ss(.02,-.02,r-.13-.045*cos(a*5.))*(1.-ss(.02,.0,abs(r-.045)-.01))+ss(.03,.0,abs(f.x+.09*sin(f.y*6.28)))*.35*step(.2,r);
+    al_=mix(vec3(.42,.36,.34),vec3(.62,.50,.40),mo*.55);if(low>.5){float pn=abs(fract(u/.20)-.5)*.20,pv=abs(p.y+.545);float e=max(.075-pn>0.?pn-.068:pn-.068,pv-.105);al_=vec3(.50,.46,.42)*(.72+.28*ss(.0,.006,abs(e)))*(1.-.12*step(e,0.));}al_*=1.-.55*ss(.007,.0,abs(p.y+.38))+.25*ss(.012,.0,abs(p.y+.372));al_*=.85+.3*fbm2(vec2(u,p.y)*9.);al_*=1.-.4*ss(.05,.0,p.y+.70);
+    if(n.z<-.5){vec2 w=p.xy-vec2(.10,.12);float o=pane(w);vec2 a2=abs(w);float fr=(w.y>.17?length(vec2(a2.x,w.y-.17)):a2.x)-.17;float frm=ss(.030,.024,max(fr,-w.y-.27))*(1.-o);al_=mix(al_,vec3(.60,.56,.52),frm);
+      // the same window; only the weather belongs to somebody
+      vec2 y=w+rd.xy*.6;vec3 sk;if(side<.5){vec3 dusk=mix(vec3(.55,.20,.12),vec3(.05,.07,.22),ss(-.35,.45,y.y))*.55,sun=mix(vec3(1.7,1.05,.42),vec3(.40,.62,1.),ss(-.3,.5,y.y)),rain=mix(vec3(.20,.26,.36),vec3(.05,.07,.12),ss(-.3,.4,y.y))+vec3(.35,.45,.65)*pow(n2(vec2(w.x*90.+w.y*9.,w.y*5.+uT*5.)),6.)*.8;sk=mix(dusk+vec3(.9,.85,.8)*step(.985,h2(floor(y*70.)))*ss(-.05,.2,y.y),uWho.y>1.5?rain:sun,uWho.z)*(.35+.75*la);sk*=1.-.5*fbm2(y*vec2(3.,7.)+uT*.02);}
+      else{sk=mix(vec3(.10,.20,.38),vec3(.015,.03,.10),ss(-.3,.4,y.y));float mr=length(y-vec2(.07,.24));sk+=vec3(.85,.93,1.1)*(ss(.062,.056,mr)*(1.1+.5*fbm2(y*24.))+.010/(mr*mr+.02));vec2 g2=y*80.;sk+=vec3(.8,.9,1.)*step(.90,h2(floor(g2)))*.008/(dot(fract(g2)-.5,fract(g2)-.5)+.012);sk*=.35+.85*lb;}
+      em=sk*o;al_*=1.-o;
+      // curtains, moving a little in both
+      for(int i=0;i<2;i++){float s=i==0?-1.:1.,x=s*(w.x)-.17,wd=.085+.03*ss(.1,-.5,w.y)+.018*sin(uT*.6+w.y*4.+s);if(x>-.02&&x<wd&&w.y<.40&&w.y>-.74){float fo=sin((x/wd)*21.+w.y*1.7+.6*sin(uT*.5+w.y*3.));al_=vec3(.74,.70,.66)*(.50+.40*fo);n=normalize(vec3(fo*.6,0.,-1.));em=sk*.10*(.5+.5*fo)*ss(wd,.0,x);}}
+      if(w.y>.395&&w.y<.412&&a2.x<.30)al_=vec3(.30,.20,.10);}}
+  if(p.y<-.69&&n.y>.5){vec2 q=(p.xz-CT.xz)/vec2(.40,.30);float r=length(q);if(r<1.){float b=floor(r*7.);al_=mix(mix(vec3(.50,.16,.12),vec3(.62,.50,.34),mod(b,2.)),vec3(.18,.22,.34),step(5.5,b))*(.7+.5*n2(p.xz*160.));gl=0.;al_*=.55+.45*ss(1.,.96,r);}if(side<.5)al_*=1.-.55*exp(-dot(p.xz-CT.xz,p.xz-CT.xz)*34.);vec2 c=p.xz-vec2(.30,1.06);al_*=1.-.5*exp(-dot(c,c)*90.);}
+  float tm=.002,d;float hit=0.;for(int i=0;i<56;i++){d=map(ro+rd*tm,1.-side);if(d<.0009){hit=1.;break;}tm+=d*.92;if(tm>t)break;}
+  if(hit>.5){p=ro+rd*tm;d=map(p,1.-side);float m=mat_;vec3 g=vec3(0.);for(int i=0;i<4;i++){vec3 e=.5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);g+=e*map(p+e*.0012,1.-side);}n=normalize(g);em=vec3(0.);gl=1.2;
+    if(m<1.5){al_=vec3(.40,.25,.15)*(.7+.6*n2(p.xy*vec2(80.,14.)));}else if(m<2.5){al_=vec3(.72,.60,.46)*(.8+.3*n2(p.xy*vec2(60.,20.)));}else if(m<3.5){al_=vec3(.95,.9,.84);em=mix(vec3(1.7,1.0,.48),uWho.y>1.5?vec3(.7,.95,1.7):vec3(1.9,1.35,.7),uWho.z*.75)*(.55+.55*sat(n.y))*(.8+.4*be)*la;}else{al_=vec3(.95,.80,.55);gl=2.5;}
+    if(m>3.5)em+=vec3(1.,.62,.28)*max(-n.y,0.)*.35*la;t=tm;}
+  vec3 c=shine(p,n,rd,side,la,lb,be,al_,gl)+em;
+  // the air in the room
+  float dt=dither(),air=0.;for(int i=0;i<9;i++){vec3 a=ro+rd*t*(float(i)+dt)/9.;if(side<.5){vec3 L=CT+vec3(.02,.205,0.),v=L-a;air+=bars(a,L)*.011/(dot(v,v)+.035);}else{vec3 dl=normalize(vec3(.34,.95,1.30));air+=pane((a+dl*(RM.z-a.z)/dl.z).xy-vec2(.10,.12))*.17*(.6+.8*n2(a.xy*5.+uT*.1));}}
+  c+=(side<.5?mix(vec3(1.,.50,.20),uWho.y>1.5?vec3(.34,.52,1.):vec3(1.,.72,.34),uWho.z*.75)*la*(.8+.35*be):vec3(.45,.62,1.)*lb)*air*.8*t/9.*3.;return c*1.25;}
+vec4 scene(vec3 ro_,vec3 rd_,vec2 uv){float e=uK.z,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),la=.42+.75*uK.x+.35*e1-.42*e2,lb=.42+.75*uK.y+.35*e2-.42*e1,be=pow(.5+.5*sin(uT*1.9),6.)*.6+pow(.5+.5*sin(uT*1.9-1.1),8.)*.4;
+  vec2 M=UP?vec2(0.,.53):vec2(.375,.075);float Z=(UP?.84:.90)*(1.+.62*(e1+e2));vec2 q=(uv-M)/Z+vec2(.28,.0)*(e2-e1);vec3 c=vec3(0.),warm=mix(vec3(1.,.50,.22),uWho.y>1.5?vec3(.3,.5,1.):vec3(1.,.72,.34),uWho.z*.7),cool=vec3(.42,.62,1.);
+  // under them, water that shows both alike
+  float w=-.372,rf=1.;if(q.y<w){float d=w-q.y,z=.10/(d+.03);float r1=n2(vec2(q.x*9.*z,z*9.+uT*.35)),r2=n2(vec2(q.x*24.*z,z*23.-uT*.3));q.x+=(r1-.5)*.05*ss(0.,.1,d)+(r2-.5)*.02;q.y=2.*w-q.y+(r2-.5)*.03;rf=.40*exp(-d*3.2)*(.6+.8*r1);}
+  vec2 X=q*2.;float side=step(0.,X.x),cx=side<.5?-.56:.56;vec2 bd=abs(X-vec2(cx,0.))-RM.xy;float o=max(bd.x,bd.y);
+  // outside there is nothing, and it is lit by them
+  {vec2 a=max(abs(X-vec2(-.56,0.))-RM.xy,0.),b=max(abs(X-vec2(.56,0.))-RM.xy,0.);float da=length(a),db=length(b);c+=warm*la*(.030/(da*da*9.+.18)+.10*exp(-da*9.))*.8+cool*lb*(.024/(db*db*9.+.18)+.09*exp(-db*9.))*.7;c*=.55+.8*fbm2(q*3.+uT*.02);vec2 g=uv*44.;c+=vec3(.8,.88,1.)*step(.955,h2(floor(g)))*.004/(dot(fract(g)-.5,fract(g)-.5)+.01)*(.5+.5*sin(uT+h2(floor(g))*60.))*.35;}
+  if(o<0.){vec3 r0=vec3(X.x-cx,X.y,0.),rd=normalize(vec3(X+vec2(.10*sin(uT*.17),.0),3.0));c=room(r0+rd*.001,rd,side,la,lb,be);}
+  else if(o<.030){float ed=o/.030;c=mix(c,(side<.5?warm*la:cool*lb)*(.10+.9*ss(.35,.0,ed))*.75+vec3(.010),.92);}
+  c*=rf;if(uv.y<M.y+w*Z)c+=mix(warm*la,cool*lb,ss(-.3,.3,q.x))*.10*exp(-abs(uv.y-M.y-w*Z)*60.);
+  if(e3>0.){float r=length(uv-M);for(int j=0;j<4;j++){float f=fract(uT*.10+float(j)*.25);c+=mix(warm,cool,f)*thr(r-f*.75,.0030)*(1.-f)*(1.-f)*e3*.6;}}
+  return vec4(c,60.);}`, { dust: { a: 20, firm: 1, n: 1, size: .6, gain: 5 } });
 
 export default { shards, sums, veil, village, desk, unborn };
