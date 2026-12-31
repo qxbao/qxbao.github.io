@@ -109,7 +109,8 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   }
 
   /* ---- size and quality ---- */
-  let step = /RTX|Radeon RX [67-9]|M[2-9] (Pro|Max|Ultra)/i.test(name) ? 5 : /GTX|Radeon RX|Apple M|Arc/i.test(name) ? 4 : coarse ? 1 : /Intel|UHD|Iris|Vega|Radeon\(TM\)/i.test(name) ? 1 : 2;
+  // Safari hides which Apple chip it is and only says "Apple GPU"
+  let step = /RTX|Radeon RX [67-9]|Apple M\d+ (Pro|Max|Ultra)/i.test(name) ? 5 : /GTX|Radeon RX|Apple M\d|Arc/i.test(name) || !coarse && /Apple GPU/i.test(name) ? 4 : coarse ? 1 : /Intel|UHD|Iris|Vega|Radeon\(TM\)/i.test(name) ? 1 : 2;
   const guess = step, told = /[?&]q=(-?\d)/.exec(location.search); let force = false, since = performance.now();
   // a level chosen by hand stays where it is, however slow; without one the first guess stands again and measured time takes over
   function level(n) { force = n != null; step = Math.max(0, Math.min(STEPS.length - 1, (n ?? guess) + LOW)); since = performance.now(); }
@@ -158,19 +159,24 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   }
 
   /* ---- how long a frame really takes on the card ---- */
-  let tired = false, query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0;
+  let tired = false, query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0, due = 21, pace = 16, fell = null;
+  const apple = /Apple/i.test(name);
   function measure(gap) {
     if (force) return;
     if (clock) {
       while (wait.length && gl.getQueryParameter(wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = wait.shift(); if (!gl.getParameter(clock.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; cost += (ms - cost) * .08; } gl.deleteQuery(q); }
     }
     settled++; if (settled < 50 || gap > 250) return;
-    late += ((gap > 21 ? 1 : 0) - late) * .03;
-    const heavy = clock ? cost > 13.5 : late > .4, light = clock ? cost < 5.2 && cost > 0 && late < .2 : late < .03 && settled > 500;
+    late += ((gap > due ? 1 : 0) - late) * .03; pace += (gap - pace) * .06;
+    if (settled > 150 && late < .2) { fell = null; if (pace < 20) due = 21; }
+    // a browser that saves power shows only thirty frames a second. If drawing less did not bring the frames any closer, the card was never the reason: go back up, and expect thirty
+    if (late > .75 && fell && (fell.n > 1 || step === 0) && pace > 28 && pace < 38 && pace > fell.pace * .9) { due = 42; step = fell.step; ceil = fell.ceil; fell = null; reset(); return; }
+    // an Apple chip slows its clock when there is little to do, so a long measurement there means nothing while the frames still come in time
+    const heavy = clock ? cost > 13.5 && (!apple || late > .1) : late > .4, light = clock && !apple ? cost < 5.2 && cost > 0 && late < .2 : late < .03 && settled > (apple ? 120 : 500);
     // the lowest step and still a slide show: say so, and let the films take over
     if (step === 0 && settled > 90 && late > .9 && gap > 60) tired = true;
     over = heavy ? over + 1 : 0; under = light ? under + 1 : 0;
-    if ((over > 40 || late > .75) && step > 0) { step--; ceil = Math.min(ceil, step + (late > .75 ? 0 : 1)); reset(); } else if (under > 180 && step < Math.min(ceil, STEPS.length - 1)) { step++; reset(); }
+    if ((over > 40 || late > .75) && step > 0) { if (late > .75) { fell ||= { step, ceil, pace, n: 0 }; fell.n++; } step--; ceil = Math.min(ceil, step + (late > .75 ? 0 : 1)); reset(); } else if (under > 180 && step < Math.min(ceil, STEPS.length - 1)) { step++; reset(); }
   }
   let ceil = (coarse ? 3 : 6) + LOW; const reset = () => { over = under = settled = late = cost = 0; };
 

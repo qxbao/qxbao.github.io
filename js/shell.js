@@ -74,7 +74,7 @@ export function createShell({ engine, wake, letGo }) {
   // what happens on the sheet stays there: the page below listens to the whole window
   for (const k of ['wheel', 'pointerdown', 'pointermove', 'touchstart', 'keydown']) sheet.addEventListener(k, (e) => e.stopPropagation(), { passive: true });
 
-  let now = power(), beat = 0; const card = (n) => (/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL|, |\)$)/.exec(n)?.[1] || n).trim();
+  let now = power(), beat = 0; const card = (n) => (/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL|, |\)$)/.exec(n)?.[1] || n).replace(/^ANGLE Metal Renderer: /, '').trim();
   function tell() {
     for (const m of MODES) choose[m].setAttribute('aria-pressed', String(m === now)); note.textContent = t(`${now}.p`); still.firstChild.textContent = t(isStill() ? 'go' : 'stop');
     const s = engine()?.stats; facts.textContent = s ? [s.name && t('card').replace('{x}', card(s.name)), s.W && t('size').replace('{w}', s.W).replace('{h}', s.H)].filter(Boolean).join(' ') : now === 'film' ? '' : t('none');
