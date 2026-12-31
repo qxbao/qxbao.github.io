@@ -111,8 +111,8 @@ export function createDust(gl, make, { PLACE, TONE }) {
       k = 1 - k; keep = 1;
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, res[0], res[1]);
       const w = { ...u, uPos: set[k].p, uVel: set[k].v, uN: N, uRes: res, uPre: 0 }; gl.bindVertexArray(empty);
-      // where there are people, their skin first says how near it is, so that no far leg shines through a near one
-      const skin = folk && folk.uFolk0; if (skin) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.colorMask(false, false, false, false); show.use({ ...w, uPre: 1 }); gl.drawArrays(gl.POINTS, 0, N * rows); gl.colorMask(true, true, true, true); gl.depthMask(false); }
+      // where there are people (or a ship), their skin first says how near it is, so that no far leg shines through a near one
+      const skin = (folk && folk.uFolk0) || u.uShape === 2; if (skin) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.colorMask(false, false, false, false); show.use({ ...w, uPre: 1 }); gl.drawArrays(gl.POINTS, 0, N * rows); gl.colorMask(true, true, true, true); gl.depthMask(false); }
       show.use(w); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, N * rows); gl.disable(gl.BLEND);
       if (skin) { gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); }
     },
