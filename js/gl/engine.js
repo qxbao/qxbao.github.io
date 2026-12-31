@@ -159,13 +159,15 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   }
 
   /* ---- how long a frame really takes on the card ---- */
-  let tired = false, query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0, due = 21, pace = 16, fell = null;
+  let tired = false, query = null, wait = [], cost = 0, over = 0, under = 0, settled = 0, late = 0, due = 21, pace = 16, fell = null, crawl = 0;
   const apple = /Apple/i.test(name);
   function measure(gap) {
     if (force) return;
     if (clock) {
       while (wait.length && gl.getQueryParameter(wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = wait.shift(); if (!gl.getParameter(clock.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; cost += (ms - cost) * .08; } gl.deleteQuery(q); }
     }
+    // one long gap is a tab coming back; five in a row are a machine that shows three pictures a second, and waiting to be sure would take minutes
+    crawl = gap > 250 && gap < 3000 ? crawl + 1 : 0; if (crawl > 4) { crawl = 0; if (step === 0) tired = true; else { step = Math.max(0, step - 2); ceil = Math.min(ceil, step); reset(); } return; }
     settled++; if (settled < 50 || gap > 250) return;
     late += ((gap > due ? 1 : 0) - late) * .03; pace += (gap - pace) * .06;
     if (settled > 150 && late < .2) { fell = null; if (pace < 20) due = 21; }
