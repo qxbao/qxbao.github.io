@@ -121,6 +121,25 @@ const FILES = ['reid', 'hume', 'pyrrho', 'strawson', 'bergson', 'socrates', 'hob
 const desk = act('desk', { k: [0, 1, 0, 0], who: [0, 0, 0, 0] }, (k) => ({ bloom: .8 + .2 * k[0], echo: .10 + .22 * k[0], trip: .04 + .42 * k[0], vig: .5 }),
   (q) => { const e = q > .75 ? 1 + Math.min(1, Math.floor((q - .75) / .125)) : 0, n = e ? 8 : Math.min(8, q / .4 * 8); return { k: [S(.46, .70, q), 1, e ? S(0, .08, (q - .75) % .125) : 0, 0], who: [e === 1 ? 1 : e ? 2 : 0, Math.floor(n), e === 2 ? S(0, .08, (q - .75) % .125) : 0, 0] }; }, `${NEB}
 float cell(vec2 i){return h2(i*1.7+11.);}
+// the desk as whoever sits at it sees it: a slope with the paper on it, the lamp behind, a pile on either hand. x right, y up, z away
+const vec2 SL=vec2(.8660,.5);const vec3 LP=vec3(.06,.70,.50);
+float DN,UPS,ST;int MT;
+float bx(vec3 p,vec3 b,float r){p=abs(p)-b+r;return length(max(p,0.))+min(max(p.x,max(p.y,p.z)),0.)-r;}
+vec3 slope(vec3 p){p-=vec3(0.,.28,0.);return vec3(p.x,dot(p.yz,vec2(SL.y,SL.x)),dot(p.yz,vec2(SL.x,-SL.y)));}   // across, up the slope, off it
+vec3 stampq(vec3 l){l-=vec3(.150+.115*UPS,-.225+.215*UPS,.022+.215*UPS);l.xy=rot(.22)*l.xy;l.yz=rot(.34*UPS)*l.yz;l.xz=rot(-.30*UPS)*l.xz;return l;}
+float map(vec3 p){float d=p.y;MT=0;d=max(d,bx(p-vec3(0.,-.05,.06),vec3(1.32,.05,.98),.012));vec3 l=slope(p);float a;
+  a=max(bx(l-vec3(0.,0.,-.035),vec3(.44,.44,.035),.012),-p.y);a=min(a,bx(l-vec3(0.,-.425,.012),vec3(.44,.014,.016),.006));if(a<d){d=a;MT=1;}
+  {vec3 q=l;q.xy=rot(.035*(h1(floor(DN))-.5))*q.xy;q.z-=.010+.012*pow(min(length(q.xy)/.45,1.1),4.)+.004*sin(q.x*9.+q.y*5.);a=bx(q-vec3(0.,.02,0.),vec3(.272,.362,.0025),.002);vec3 w=l;w.xy=rot(-.05)*w.xy;a=min(a,bx(w-vec3(.012,.015,.004),vec3(.275,.365,.004),.002));if(a*.9<d){d=a*.9;MT=2;}}
+  {vec3 q=stampq(l);float r=length(q.xy),b=bx(q-vec3(0.,0.,.020),vec3(.092,.050,.018),.008),n=length(vec2(max(abs(q.z-.085)-.05,0.),r))-.021-.018*pow(min(abs(q.z-.080)/.05,1.),2.),k=length((q-vec3(0.,0.,.165))*vec3(1.,1.,.86))-.046;a=min(min(b,n*.7),k);if(a<d){d=a;MT=3;}}
+  for(int j=0;j<2;j++){float n=j==0?8.-DN:DN,H=.046;if(n<.02)continue;vec3 q=p-vec3(j==0?-.80:.82,0.,.20);float i=clamp(floor(q.y/H),0.,ceil(n)-1.),h=h1(i*3.7+float(j)*9.);q.y-=(i+.5)*H+.25*max(i+1.-n,0.);q.x+=(h-.5)*.05;q.xz=rot((h-.5)*.22+(j==0?.10:-.12))*q.xz;a=bx(q,vec3(.235,H*.44,.315),.006)*.85;if(a<d){d=a;MT=j==0?4:5;}}
+  // the lamp: brass foot and stalk, a trough of green glass
+  {vec3 q=p-vec3(.06,0.,.78);a=min(length(vec2(length(q.xz),max(abs(q.y-.012)-.004,0.)))-.004-.115*step(q.y,.03),length(vec2(length(q.xz),max(q.y-.78,0.)))-.010);a=max(length(q.xz)-.13,q.y-.022-.02*ss(.13,.03,length(q.xz)));a=min(a,length(vec3(q.x,max(abs(q.y-.40)-.38,0.),q.z))-.011);if(a<d){d=a;MT=6;}
+    q=p-vec3(.06,.80,.56);float g=abs(length(q.yz*vec2(1.,.86))-.135)-.006;g=max(g,-q.y-.045);g=max(g,abs(q.x)-.33);if(g*.8<d){d=g*.8;MT=7;}}
+  // an ink bottle, a tin with the red pad
+  {vec3 q=p-vec3(-.36,0.,.62);a=min(max(length(q.xz)-.062,abs(q.y-.045)-.045)-.006,max(length(q.xz)-.030,abs(q.y-.11)-.025));if(a<d){d=a;MT=8;}q=p-vec3(.60,.018,-.36);q.xz=rot(.3)*q.xz;a=bx(q,vec3(.12,.018,.085),.006);if(a<d){d=a;MT=9;}}
+  return d;}
+float shade(vec3 p){vec3 d=LP-p;float L=length(d),t=.03,s=1.;d/=L;for(int i=0;i<16;i++){float h=map(p+d*t);if(MT==7||MT==6)h=.05;s=min(s,9.*h/t);t+=clamp(h,.02,.12);if(t>L-.06||s<.02)break;}return sat(s);}
+float wood(vec3 p,float k){float n=n2(vec2(p.x*1.3,p.z*3.)*k),g=fbm2(vec2(p.x*2.2*k+n*.5,p.z*34.*k+3.*n));return .45+.55*g+.35*thr(abs(fract((p.z*5.+n*1.6)*k)-.5),.10);}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float R=uK.x,e=uK.z,st=uK.w,n=uWho.x,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5);vec3 lampc=vec3(1.,.86,.62),cold=vec3(.42,.56,.90),red=vec3(1.,.12,.08),c=vec3(0);
   // one steps back: the same picture, but everything it was part of
   float z=mix(1.,11.,R*R);vec2 p=(uv-C)*z;float done=uWho.y,back=uWho.z;
@@ -132,23 +151,36 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.22):vec2(.29,-.02);float 
     if(R>.05&&gone*on>.5){vec2 s=(i+.5)/pr/mix(9.,15.,R);float a=abs(atan((uv-C).y,(uv-C).x)-atan(s.y,s.x));c+=red*.05*R*in_;}
     float rr=length(uv-C);vec2 u=(uv-C)/(rr+1e-4);c+=red*R*(1.-back)*pow(n2(u*34.),6.)*exp(-rr*2.2)*1.5;c+=neb((uv-C)*1.5+vec2(0.,uT*.03),mix(.62,.02,done/8.*(1.-back)),.25)*R*.42;}
   // the desk
-  if(z<9.5){float al=1.-ss(.55,.95,R);vec2 q=p;float y=-.17-q.y;vec3 d=vec3(0);float cone=ss(.55,.05,abs(q.x-.02)/(.10+.95*(.36-q.y)))*ss(.40,.30,q.y);d+=lampc*cone*(.085+.10*fbm2(q*3.+vec2(uT*.05,-uT*.03)))*uK.y;
-    if(y>0.){float zz=1./(1.+y*1.6);vec2 g=vec2(q.x*zz,y*zz*2.2);float gr=fbm2(vec2(g.x*2.5,g.y*26.+2.*n2(g*3.)));d=mix(d,vec3(.62,.36,.17)*(.10+.30*gr+.26*thr(abs(fract(gr*7.)-.5),.10))*exp(-dot(g,g)*2.6)*1.5,ss(0.,.01,y)*ss(.86,.80,abs(q.x)));d+=lampc*thr(y,.003)*exp(-q.x*q.x*4.)*.8*step(abs(q.x),.86);}
-    d+=vec3(1.,.93,.78)*(thr(abs(q.y-.36),.004)*step(abs(q.x-.02),.10)*2.+exp(-length((q-vec2(.02,.35))*vec2(1.,2.4))*8.)*.9)*uK.y;
-    // those still to come, on the left; on the right those that are done, each with its red mark. The pile grows while one looks
-    for(int j=0;j<2;j++){float n=j==0?8.-done:done,H=.012+.0195*n;vec2 v=q-vec2(j==0?-.335:.375,-.172);if(v.y>-.002&&v.y<H+.012&&abs(v.x)<.17){float l=floor(v.y/.0195),e=fract(v.y/.0195),sx=(h1(l+float(j)*9.)-.5)*.030,w=.125+.012*h1(l+3.),in2=ss(.003,-.003,abs(v.x-sx)-w)*ss(H,H-.003,v.y);vec3 k=mix(vec3(1.,.90,.74),cold,.35*h1(l+float(j)*5.));vec3 a=k*vec3(1.,.88,.68)*1.7*(.10+.34*ss(.95,.55,e)*ss(.0,.25,e)+.10*thr(abs(fract(e*4.)-.5),.12))*(.45+.75*exp(-abs(q.x)*2.2))*uK.y;
-        if(j==1)a+=red*ss(.05,.03,abs(v.x-sx+w-.05-.04*h1(l)))*ss(.2,.35,e)*ss(.9,.7,e)*.75;d=mix(d,a,in2);d+=k*thr(abs(v.x-sx)-w,.0014)*in2*.4;}}
-    // the lamp: a shade of enamel on a stalk
-    {vec2 v=q-vec2(.02,.385);float w=.055+.085*ss(.055,-.03,v.y),in2=ss(.002,-.002,max(abs(v.x)-w,abs(v.y-.012)-.040));float nx=v.x/w,z=sqrt(max(1.-nx*nx,0.));d=mix(d,vec3(.03,.10,.085)*(.35+1.1*z)+vec3(.5,.9,.8)*pow(sat(z*.8-nx*.55),14.)*.55+lampc*ss(-.012,-.028,v.y)*.8,in2);d+=vec3(.3,.5,.45)*thr(abs(v.x),.0018)*step(.05,v.y)*.35;}
-    // the paper in hand, and the ones underneath
-    for(int j=3;j>=0;j--){float f=float(j);vec2 v=q-vec2(.02+.012*f*sin(f*3.),-.02-.010*f);v.x+=.007*sin(v.y*9.+uT*.7+f)*(.3+f*.5)*ss(-.25,.25,v.y);v.y+=.005*sin(v.x*11.-uT*.6+f*2.);v=rot((h1(f+floor(done))-.5)*.10*(j==0?.4:1.))*v;v.y*=1.+.12*v.y;float b=max(abs(v.x)-.170,abs(v.y)-.225),in_=ss(.002,-.002,b);vec3 k=mix(vec3(1.,.95,.85),cold,.12*f);float fi=fbm2(v*vec2(22.,60.));float lt=.42+.75*ss(-.25,.26,v.y)*exp(-v.x*v.x*9.);vec3 s=k*vec3(.80,.70,.54)*(.86+.22*fi-.10*n2(v*7.+f*3.))*lt*(1.-.24*f)*.62;s*=1.-.35*ss(.02,.0,-b);
-      if(j==0){float ln=(v.y+.20)*62.,row=floor(ln),pa=step(.5,mod(row+floor(done),6.)),w=.137*(.50+.50*h1(row+floor(done)*7.))*step(2.5,row)*step(row,14.5)*pa;float wd=n2(vec2(v.x*95.+row*9.,row*3.+floor(done)*5.)),hw=n2(vec2(v.x*420.,row*7.));s*=1.-.90*sat(1.5*thr(fract(ln)-.5+(hw-.5)*.34,.085))*step(-.137,v.x)*step(v.x,-.137+w*2.)*ss(.30,.36,wd);{float fr=max(abs(v.x+.082)-.062,abs(v.y-.128)-.076);s=mix(s,k*(.012+.035*fi),ss(.002,-.002,fr));}
-        vec2 t=rot(-.22)*(v-vec2(.070,-.120));float tb=abs(max(abs(t.x)-.058,abs(t.y)-.022));s=mix(s,vec3(.62,.03,.02)*(.5+lt),sat(st*(.65+.6*n2(t*90.))*(ss(.0045,.0015,tb)+step(max(abs(t.x)-.046,abs(t.y)-.011),0.)*ss(.32,.18,abs(fract(t.x*70.)-.5)))));}
-      d*=1.-.5*exp(-max(b,0.)*30.);d=mix(d,s*(.25+.95*uK.y),in_);d+=k*thr(b,.0010)*(.16-.03*f);}
-    // the stamp: it hangs there, comes down, and is lifted again
-    {float up=uK.y*(1.-st);vec2 v=rot(-.22-.25*up)*(q-vec2(.092+.075*up,-.142+.155*up));float base=max(abs(v.x)-.062,abs(v.y-.012)-.014),neck=max(abs(v.x)-.014-.020*pow(abs(v.y-.055)/.035,2.),abs(v.y-.055)-.034),knob=length((v-vec2(0.,.110))*vec2(1.,1.12))-.036;float in2=ss(.0015,-.0015,min(base,min(neck,knob)));
-      float hw=knob<.0?.036:neck<0.?.030:.062,nx=clamp(v.x/hw,-1.,1.),z=sqrt(1.-nx*nx);vec3 wd=vec3(.42,.17,.06)*(.16+1.1*pow(sat(z*.75-nx*.35),1.6))*(.8+.4*n2(vec2(v.x*90.,v.y*12.)))+vec3(1.,.85,.65)*pow(sat(z*.80-nx*.45+.12),18.)*.8;if(v.y<.008)wd=red*.30;d*=1.-.45*exp(-max(length((q-vec2(.105+.05*up,-.165))*vec2(1.,1.8))-.05,0.)*26.)*(1.-.7*up);d=mix(d,wd*(.3+.9*uK.y),in2);}
-    c=mix(c*(1.-.0*al),c*(1.-ss(.75,.2,length(q))*.80*al)+d,al);}
+  if(z<9.5){float al=1.-ss(.55,.95,R),lit=uK.y;DN=done;UPS=uK.y*(1.-st);vec3 o=vec3(0.,1.28,-1.732),d=normalize(vec3(p.x,p.y*.866-1.25*.5,p.y*.5+1.25*.866));
+    float t=.6,h=1.;int m=-1;for(int i=0;i<int(44.*uQ)+34;i++){h=map(o+d*t);if(h<.0007*t+.0004){m=MT;break;}t+=h*.92;if(t>5.5)break;}
+    vec3 k=vec3(0.);float cov=0.;
+    if(m>=0){cov=1.;vec3 P=o+d*t,l=slope(P),N=vec3(0.);vec2 e_=vec2(1.,-1.)*(.0009*t);for(int i=0;i<4;i++){vec3 s_=i==0?e_.xyy:i==1?e_.yyx:i==2?e_.yxy:e_.xxx;N+=s_*map(P+s_);}N=normalize(N);
+      vec3 L=LP-P;float ld=length(L);L/=ld;vec3 H=normalize(L-d);float nl=sat(dot(N,L)),at=.36/(ld*ld*.80+.16)*ss(-.35,.45,L.y),sh=m==7?1.:shade(P+N*.006),sp=pow(sat(dot(N,H)),40.),fr=pow(1.-sat(-dot(N,d)),4.);vec3 al_=vec3(.3),amb=cold*.020+lampc*.022*lit;float gl=.25;
+      if(m==0){float w=wood(P,1.);al_=mix(vec3(.10,.035,.014),vec3(.36,.155,.060),w);gl=.7*(.5+.5*w);sp=pow(sat(dot(normalize(N+vec3(.05*(w-.5),0.,.05*(n2(P.xz*40.)-.5))),H)),60.);
+        // ring marks of cups, and the scratches of years
+        float rg=length(P.xz-vec2(.36,-.42));al_*=1.-.40*thr(rg-.075,.004)*step(.3,n2(P.xz*14.));al_*=1.-.25*thr(abs(fract((P.x*.7+P.z*.4)*6.+n2(P.xz*3.)*2.)-.5),.006);}
+      else if(m==1){if(l.z>-.004&&l.y>-.41){al_=vec3(.030,.080,.060)*(.7+.6*n2(l.xy*160.))*(.8+.4*fbm2(l.xy*5.));gl=.05;float b_=max(abs(l.x)-.405,abs(l.y)-.40);al_=mix(al_,vec3(.42,.27,.09),thr(b_+.012,.0022));if(b_>.0){al_=mix(vec3(.10,.035,.014),vec3(.34,.14,.055),wood(vec3(l.x,0.,l.y)*1.3,1.));gl=.6;}}else{al_=mix(vec3(.10,.035,.014),vec3(.34,.14,.055),wood(P*1.3,1.));gl=.6;}}
+      else if(m==2){vec2 v=rot(.035*(h1(floor(done))-.5))*l.xy-vec2(0.,.02);float fi=fbm2(v*vec2(16.,44.)),id=floor(done);al_=vec3(.86,.76,.59)*(.84+.20*fi-.14*n2(v*5.+id*3.))*(1.-.30*ss(.30,.46,length(v*vec2(1.2,1.))));gl=.04;
+        // printed form: a heading, ruled lines, and what a hand has filled in
+        if(abs(v.x)<.27&&abs(v.y)<.36){float ink=0.;ink=max(ink,ss(.0014,.0004,abs(max(abs(v.x)-.245,abs(v.y)-.335))));
+          {vec2 q=v-vec2(.075,.275);float w=step(abs(q.x),.145)*step(.30,n2(vec2(q.x*70.,1.)));ink=max(ink,ss(.017,.013,abs(q.y))*w*step(.34,n2(vec2(q.x*230.,q.y*90.)))*.9);}
+          float ln=(v.y+.30)*30.,row=floor(ln),fy=fract(ln),x0=row>10.5?-.005:-.215,x1=.215;if(row>=0.&&row<16.&&v.y<.245){float in_=step(x0,v.x)*step(v.x,x1);ink=max(ink,in_*ss(.05,.02,abs(fy-.12))*.45);
+            float ha=h1(row*7.+id*13.),en=mix(x0+.06,x1,.35+.65*ha),wv=n2(vec2(v.x*44.+row*9.,row*3.+id*5.)),y_=fy-.36-.10*sin(v.x*210.+row*5.+3.*n2(vec2(v.x*60.,row)))-.16*(n2(vec2(v.x*120.,row*7.+id))-.5);ink=max(ink,in_*step(v.x,en)*ss(.30,.36,wv)*ss(.10,.045,abs(y_))*.95);}
+          al_=mix(al_,vec3(.035,.030,.050),ink);
+          float fr_=max(abs(v.x+.130)-.098,abs(v.y-.155)-.122);al_=mix(al_,vec3(.93,.88,.76)*.8,ss(.012,.010,fr_));al_=mix(al_,vec3(.020,.018,.016)+.03*fi,ss(.002,-.001,fr_));al_*=1.-.3*ss(.016,.012,fr_)*ss(.008,.012,fr_);
+          vec2 q=rot(.22)*(v-vec2(.150,-.245));float tb=max(abs(q.x)-.090,abs(q.y)-.046);float mk=ss(.004,.001,abs(tb+.004))+ss(.002,.0,abs(tb+.013))*.8+step(tb,-.018)*step(abs(q.y),.018)*step(.42,n2(vec2(q.x*85.,q.y*30.)));al_=mix(al_,vec3(.50,.02,.02),sat(st*mk*(.45+.8*n2(q*70.))));}}
+      else if(m==3){vec3 q=stampq(l);if(q.z<.006)al_=vec3(.45,.015,.012);else if(q.z<.040){al_=vec3(.055,.030,.018)*(.7+.6*n2(q.xy*60.));gl=.5;}else{al_=mix(vec3(.12,.030,.010),vec3(.40,.13,.040),.4+.6*n2(vec2(atan(q.y,q.x)*2.,q.z*46.)));gl=1.6;if(abs(q.z-.052)<.007){al_=vec3(.75,.50,.18);gl=2.2;}}}
+      else if(m==4||m==5){float H_=P.y/.046,i=floor(H_),h_=h1(i*3.7+(m==5?9.:0.));bool top=N.y>.7;al_=mix(vec3(.50,.38,.23),mix(vec3(.30,.33,.30),vec3(.46,.25,.15),h1(i*5.1)),.65)*(.8+.3*n2(P.xz*24.));if(!top){float e2_=abs(fract(H_)-.5);if(e2_<.32)al_=vec3(.80,.72,.58)*(.55+.45*step(.35,fract(H_*9.+.4*n2(vec2(P.x*20.+P.z*20.,i)))));}
+        gl=.10;if(m==5&&!top){float rm=ss(.045,.035,abs(P.x-.80-.05*(h_-.5)));al_=mix(al_,vec3(.55,.02,.02),rm*.85);}}
+      else if(m==6){al_=vec3(.55,.34,.12);gl=2.4;}
+      else if(m==8){al_=vec3(.012,.018,.035);gl=2.2;}
+      else if(m==9){al_=N.y>.7&&bx(vec3(rot(.3)*(P.xz-vec2(.60,-.36)),0.).xzy,vec3(.105,1.,.07),.0)<0.?vec3(.38,.012,.012)*(.7+.6*n2(P.xz*150.)):vec3(.09,.10,.11);gl=N.y>.7?.3:1.;}
+      k=al_*(lampc*nl*at*sh*lit*3.1+amb+vec3(1.,.72,.42)*lit*(.16*sat(dot(N,normalize(vec3(-.35,.55,-.75))))+.05)*exp(-dot(P-vec3(0.,.3,-.1),P-vec3(0.,.3,-.1))*1.5))+lampc*pow(sat(dot(N,normalize(normalize(vec3(-.5,.8,-.35))-d))),36.)*gl*.10*lit+lampc*sp*gl*sh*at*lit*1.1+cold*fr*gl*.10;
+      if(m==7){float in_=step(P.y,LP.y+.02),z_=sat(-dot(N,d));vec3 gn=vec3(.05,.42,.24);float th=.5+.5*sin(P.x*30.+2.*n2(P.xz*20.));float dn_=ss(.17,-.05,P.y-.80),ex=abs(P.x-.06);k=mix(vec3(.012,.13,.075),vec3(.16,.85,.42),dn_*dn_)*lit*(.18+.80*pow(z_,1.2))*(.9+.1*th)*(1.-.45*ss(.10,.33,ex))+lampc*lit*exp(-ex*ex*26.)*dn_*vec3(.30,.55,.30)*.55+vec3(.9,1.,.85)*pow(sat(dot(reflect(d,N),normalize(vec3(-.5,.75,-.5)))),50.)*.55+gn*fr*.5;k+=lampc*lit*ss(.022,.0,P.y-.757)*1.1;k=mix(k,vec3(.60,.38,.13)*(.25+1.6*pow(sat(dot(reflect(d,N),normalize(vec3(-.3,.8,-.5)))),6.))*lit,ss(.312,.318,ex));}
+      k*=1.-.75*ss(.9,1.5,length(P.xz-vec2(0.,.1)));}
+    // the light itself hangs in the air under the glass, with dust in it
+    {float b_=dot(LP-o,d);vec3 q=o+d*min(b_,t)-LP;float r2=dot(q,q);k+=lampc*lit*(.0045/(r2+.02))*(.7+.6*fbm2(p*4.+vec2(uT*.04,-uT*.03)));vec2 g=p*38.+vec2(uT*.12,uT*.05);float s_=h2(floor(g));k+=lampc*lit*step(.94,s_)*ss(.10,.0,length(fract(g)-.5))*exp(-r2*2.2)*.35;}
+    float sd=1.-ss(.80,1.25,abs(p.x));c=mix(c,c*(1.-cov*al)+k*al*mix(1.,sd,ss(.0,.3,R)),1.);}
   // from here it is one lit window among the rest
   if(R>.3){float rr=length(uv-C);vec3 k=mix(lampc,red,.45*(1.-back)*done/8.);c+=k*(.0016/(rr*rr+.0012)+.012/(rr*rr+.05)*.35)*ss(.3,.9,R);}
   if(e1>0.){float w=abs(fract((uv.y-C.y)*7.-uT*.10)-.5);c*=1.-.35*e1;c+=red*thr(w,.04)*.12*e1;}
