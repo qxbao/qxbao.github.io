@@ -16,13 +16,16 @@ export const act = (id, rest, look, pose, frag, more = {}) => ({
 ${frag}`, ...more,
 });
 
-/* ---- 1880. A lamp, and what the lamp makes. uWho: where the lamp is, how it ended. uHand: where the shadow's feet are. uK: how large it has grown, how hard the lamp burns, how far the end has gone, fear ---- */
+/* ---- 1880. A street corner at night, a lamp, and what the lamp makes: it gets up off the ground and stands on the wall. uWho: where the lamp is, how it ended. uHand: where the shadow's feet are. uK: how large it has grown, how hard the lamp burns, how far the end has gone, fear ---- */
 const shadow = act('shadow', { k: [.1, 0, 0, 0], who: [.12, .10, 0, 0], hand: [.40, -.06] }, (k, w) => ({ echo: .24 + (w[2] === 2 ? -.12 : .3) * k[2], trip: .25 + .4 * k[0] + (w[2] === 2 ? -.1 : .4) * k[2] }),
   (q, t, tall) => { const a = t * .35, L = tall ? [.05 * Math.sin(a), .16] : [.16 + .05 * Math.sin(a), .10], n = q < .2 ? 0 : 1 + Math.min(3, Math.floor((q - .2) / .2)), e = n ? S(0, .12, (q - .2) % .2) : 0;
     return { k: [n === 2 ? .2 + e * .8 : .12 + q * .3, n === 3 ? 1 : 0, e, 0], who: [...L, n, 0], hand: n === 1 ? L : [L[0] + .22 * Math.cos(a * .7), L[1] - .14 + .08 * Math.sin(a)] }; }, `
 uniform sampler2D uZi;
 // somebody walking, cut out of a real walk (img/b/shade.webp). z: from the feet up, in heights; k: which moment of the step
 float man(vec2 z,float k){k=fract(k)*8.;float i=floor(k);vec2 u=vec2(clamp(.5+z.x*1.844,.02,.98),1.-clamp(.039+z.y*.922,.005,.995));float a=texture(uZi,vec2((i+u.x)/8.,u.y)).r,b=texture(uZi,vec2((mod(i+1.,8.)+u.x)/8.,u.y)).r;return (128./255.-mix(a,b,k-i))*.1286+max(abs(z.x)-.26,0.)+max(max(-z.y-.03,z.y-1.03),0.);}
+// an old wall: plaster, and brick where the plaster has come off. x: how high it stands, y: 1 where it is brick, z: which brick
+vec3 wall_(vec2 p){float off=ss(.555,.585,fbm2(p*2.3+vec2(3.1,8.2))+.10*n2(p*13.)-.05),rw=floor(p.y/.036);vec2 b=vec2(p.x/.105+.5*mod(rw,2.),p.y/.036),f=abs(fract(b)-.5);float jo=max(ss(.455,.49,f.x),ss(.36,.47,f.y)),id=h2(vec2(floor(b.x),rw));
+  float pl=.62*fbm2(p*3.2)+.22*fbm2(p*17.)+.05*n2(p*120.),cr=ss(.012,.0,abs(n2(p*3.1+5.)-.5+.10*(n2(p*21.)-.5)));return vec3(mix(1.+pl-.30*cr,.62+.22*id-.42*jo+.16*n2(p*60.)+.06*n2(p*170.),off),off*(1.-.6*jo),id);}
 // small setts laid in fans, as streets were: every fan a set of rings, every ring cut into stones. x: how high the ground is here, y: how far into the joint, z: which stone
 vec3 sett(vec2 p){const float W=.50;float row=floor(p.y/(W*.5)),A=0.;vec2 q=vec2(0.);float k=0.;for(int i=1;i>=-1;i--){float r=row+float(i);float x=p.x/W+.5*mod(r,2.);vec2 c=vec2(fract(x)-.5,p.y/W-r*.5);if(dot(c,c)<.25){q=c*W;k=r*7.+floor(x)*3.1;break;}}
   float R=length(q),w=.0278,ri=floor(R/w),n=max(floor((ri+.5)*3.0),1.),an=atan(q.x,q.y)/3.14159*n+h1(ri*3.7+k);vec2 f=vec2(fract(R/w)-.5,(fract(an)-.5));float id=h2(vec2(floor(an)+ri*17.,k));f+=(vec2(id,fract(id*57.))-.5)*.10;
@@ -32,30 +35,36 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 L=uWho.xy,H=uHand;float e=uK.z,n=uWho.z
   // the ground, cut into lines that only the lamp fills
   vec2 g=uv*vec2(1.5,2.1)+vec2(uT*.012,0.);float h=fbm2(g+.35*vec2(n2(g*2.+uT*.03),n2(g*2.+9.))),li=abs(fract(h*17.-uT*.05)-.5),fi=abs(fract(h*68.)-.5);
   vec3 warm=vec3(1.,.70,.34);vec3 c=mix(hue(.66+h*.55+r*.12),warm,ss(.1,.75,fall))*(thr(li,.055+.05*fall)*(.05+1.15*fall)+thr(fi,.10)*fall*fall*.55);
-  // the stones of a street at night, wet; the lamp stands low, so every edge that faces it is lit and every other one is not
-  vec2 pq=uv+.012*vec2(n2(uv*4.),n2(uv*4.+7.))+vec2(uT*.004,0.);vec3 pv=sett(pq);vec2 gr=vec2(sett(pq+vec2(.0022,0.)).x,sett(pq+vec2(0.,.0022)).x)-pv.x;vec3 pn=normalize(vec3(-gr*3.4,1.)),pl=normalize(vec3(-dn*min(r*5.,1.5),.36));float lit=max(dot(pn,pl),0.),wet=pow(max(dot(pn,normalize(pl+vec3(0.,.25,1.))),0.),46.),dip=ss(.42,.66,fbm2(uv*2.6+3.));
-  vec3 moon=vec3(.16,.24,.56);c*=.10;vec3 st=mix(vec3(.26,.20,.17),vec3(.15,.17,.24),pv.z)*(.55+.8*n2(uv*31.))*ss(.56,.34,pv.y);
-  c+=(st*mix(warm,vec3(1.,.46,.22),ss(.05,.7,r))*lit*3.6+mix(warm,vec3(1.,.55,.28),ss(.0,.6,r))*wet*(.35+1.3*dip)*(.4+.6*pv.z))*(1.25*fall+.02)*(1.+.7*uK.y)*(1.-e1*.6)*(1.-e2*.9);
-  float mo=pow(max(dot(pn,normalize(vec3(.42,.62,.66))),0.),5.);c+=moon*mo*ss(.56,.34,pv.y)*(.10+.34*dip)*ss(.0,.7,r)*(1.-e2);
-  float ra=n2(dn*7.+uT*.10)*n2(dn*17.-uT*.07+5.);c+=warm*ra*ra*exp(-r*2.4)*(.38+uK.y*1.6);
+  // where the street meets the wall, and which of the two one is looking at. The lamp hangs a little in front of the wall
+  float yb=UP?.0:-.285,Y0=yb+.20,Zg=.20/max(Y0-uv.y,.05);bool gd=uv.y<yb;vec3 moon=vec3(.16,.24,.56),La=vec3(L.x,max(L.y,yb+.07),.16),P,N;float wet=0.,mat=0.;vec3 st;
+  if(gd){vec2 q=vec2(uv.x*Zg,Zg)+.010*vec2(n2(uv*4.),n2(uv*4.+7.));vec3 pv=sett(q);vec2 gr=vec2(sett(q+vec2(.0024,0.)).x,sett(q+vec2(0.,.0024)).x)-pv.x;float de=ss(1.0,.72,Zg)*.75+.25;P=vec3(uv.x*Zg,yb,1.-Zg);N=normalize(vec3(-gr.x*3.0*de,1.,gr.y*3.0*de));st=mix(vec3(.27,.21,.17),vec3(.15,.17,.24),pv.z)*(.55+.8*n2(q*31.))*ss(.56,.34,pv.y);wet=.35+1.5*ss(.42,.66,fbm2(q*3.+3.));}
+  else{vec3 wv=wall_(uv);vec2 gr=vec2(wall_(uv+vec2(.003,0.)).x,wall_(uv+vec2(0.,.003)).x)-wv.x;P=vec3(uv,0.);N=normalize(vec3(-gr*5.5,1.));st=mix(vec3(.52,.42,.31)*(.62+.55*fbm2(uv*5.)),mix(vec3(.34,.13,.08),vec3(.46,.22,.13),wv.z),wv.y);st*=.55+.45*ss(-.02,.16,uv.y-yb+.08*n2(uv*9.));st*=mix(.42,1.,ss(.0,.012,uv.y-yb));}
+  {vec3 to=La-P;float D2=dot(to,to);vec3 l_=to/sqrt(D2),V=normalize(vec3(uv*.6,-1.)*vec3(-1.,-1.,-1.));float nl=max(dot(N,l_),0.),sp=pow(max(dot(N,normalize(l_+V)),0.),gd?38.:14.),at=.034/(D2+.026)*(1.+.7*uK.y);
+    c=c*.05+(st*mix(warm,vec3(1.,.44,.20),ss(.05,.8,sqrt(D2)))*nl*(at*2.1+.34*exp(-D2*2.6))+warm*sp*wet*at*.55)*(1.-e1*.6)*(1.-e2*.9);
+    c+=moon*st*pow(max(dot(N,normalize(vec3(-.5,.62,.6))),0.),2.)*(gd?.55+wet*.35:.42)*(1.-e2);}
+  float ra=n2(dn*7.+uT*.10)*n2(dn*17.-uT*.07+5.);c+=warm*ra*ra*exp(-r*2.4)*(.34+uK.y*.55);
   // what it casts: thin at the feet, wide where it ends, and frayed there
-  vec2 u=normalize(H-L+vec2(1e-3,2e-3)),q=uv-H;float al=dot(q,u),ac=dot(q,vec2(-u.y,u.x)),len=.34+.40*uK.x;{vec2 hf=uRes/min(uRes.x,uRes.y)*.5-.025,te=(hf*.94-sign(u)*H)/max(abs(u),vec2(.02));len=max(.24,min(len,min(te.x,te.y)*(1.+.25*ss(.6,.95,uK.x))));}float s=al/len; // all of it is to be seen, head and all, until it has grown too large for that
-
-  ac+=.006*sin(s*5.-uT*1.1)*s*len;
-  // it has your shape, for it is yours: it walks when you do, and it lies over whatever the ground is doing
-  float bend=(h-.5)*.07*ss(.05,.9,s)*len;vec2 z=vec2((ac+bend)/(len*(.96+.22*max(s,0.))),s);
+  // it stands on the wall: its feet where the wall begins, leaning away from the light, and as tall as it has been allowed to grow
+  float hf=uRes.y/min(uRes.x,uRes.y)*.5,sx=H.x-L.x,len=min(.30+.62*uK.x,(hf-yb)*(.93+.03*ss(.7,1.,uK.x)));vec2 F0=vec2(H.x+sx*.30,yb-.004),u=normalize(vec2(sx*.34,1.)),q=uv-F0;float al=q.y,ac=q.x-q.y*u.x/u.y;if(gd){al=-(1.-Zg)*.0-.004;ac=(uv.x-F0.x)*1.;}float s=al/len;
+  ac+=.005*sin(s*5.-uT*1.1)*s*len;if(sx<0.)ac=-ac;
+  vec2 z=vec2(ac/(len*(.98+.10*max(s,0.))),s);
   float fr=n2(vec2(ac*26.,s*3.-uT*.45))*.75+n2(vec2(ac*60.,s*7.-uT*.8))*.35;float sd=(man(z,uT*.42)+(fr-.5)*.008*ss(.3,1.,s))*len;
-  float pe=.0030+.016*ss(.1,1.1,s)*len,in_=ss(pe,-pe,sd)*(1.-e1)*(1.-e4);
+  float pe=.0030+.020*ss(.0,1.1,s)*len,in_=ss(pe,-pe,sd)*(1.-e1)*(1.-e4);if(gd){float w_=length(vec2((uv.x-F0.x-.02)/(len*.30),(uv.y-yb)/.055));in_=ss(1.,.15,w_)*.80*(1.-e1)*(1.-e4);sd=1.;}
   vec3 dk=hue(.95+s*.25+uT*.03)*thr(abs(fract(ac*34.+n2(vec2(s*9.-uT*.7,ac*8.))*2.5)-.5),.05)*.10*ss(1.2,.1,s);
   // the lamp lights the floor, and the floor is what the dark is cut out of
   c+=mix(warm,vec3(1.,.42,.20),ss(.1,.8,r))*(.05+.06*n2(g*9.)*ss(.2,.7,h))*exp(-r*3.2)*.7*(1.+.8*uK.y)*(1.-e1)*(1.-e4)*(1.-.9*e2);
-  c=mix(c,c*.035+dk*.5+moon*mo*ss(.56,.34,pv.y)*.26,in_);
+  c=mix(c,c*.10+dk*.35+moon*st*.10,in_*.97);
   float out_=(1.-in_)*(1.-e1)*(1.-e4);vec3 rim=hue(.12+s*.2-uT*.04);
-  for(int i=0;i<2;i++){float k=float(i);c+=mix(rim,vec3(1.,.80,.52),.6)*thr(sd-.004-k*.013,.0014+.0012*k)*(.07-.03*k)*ss(-.1,.15,s)*(1.-e1)*(1.-e4)*(.35+out_);}
+  for(int i=0;i<2;i++){float k=float(i);c+=mix(rim,vec3(1.,.80,.52),.6)*thr(sd-.004-k*.013,.0014+.0012*k)*(.035-.015*k)*ss(-.1,.15,s)*(1.-e1)*(1.-e4)*(.35+out_);}
   // where it has walked
-  for(int i=0;i<8;i++){vec2 f=uv-uMore[i].xy;float a=uMore[i].z,R=length(f*vec2(1.,1.7));if(a>0.)c+=vec3(.42,.40,1.)*thr(R-.012-.05*(1.-a),.0022)*a*.5*(1.-e);}
+  for(int i=0;i<8;i++){vec2 f=uv-vec2(uMore[i].x,yb-.045);float a=uMore[i].z,R=length(f*vec2(1.,1.7));if(a>0.)c+=vec3(1.,.62,.30)*thr(R-.010-.03*(1.-a),.0022)*a*a*.10*(1.-e);}
   // the lamp
-  {float fl=.94+.06*sin(uT*7.)*sin(uT*3.1);vec2 f=d*vec2(1.,.72-.35*step(0.,d.y));float R=length(f);c+=warm*(.0014/(R*R+.0009))*fl*(1.+uK.y)*(1.-e1)*(1.-e2*.9);c+=vec3(1.,.9,.7)*thr(r-.050,.0014)*(1.-e1)*.8+warm*thr(r-.074-.006*sin(uT*1.7),.0010)*(1.-e1)*.5;}
+  {float fl=.94+.06*sin(uT*7.)*sin(uT*3.1),on=(1.-e1)*(1.-e2*.85),sw=.05*sin(uT*.9);vec2 f=rot(sw)*(d-vec2(0.,.06))+vec2(0.,.06);
+    // iron and four panes, with a flame in it
+    float hw=.030-.10*(f.y+.0)*.10,bx=max(abs(f.x)-hw-.10*f.y*step(0.,f.y)*.3,abs(f.y)-.040),glass=ss(.001,-.001,bx),bar=min(min(abs(abs(f.x)-hw),abs(f.x)+.0),1.),cap=max(abs(f.x)-.040+(f.y-.040)*1.1,abs(f.y-.056)-.016),foot=max(abs(f.x)-.036,abs(f.y+.044)-.005),ring=abs(length(f-vec2(0.,.086))-.012)-.0022;
+    float y=(f.y+.026)/.050,w=.0105*ss(-.1,.25,y)*ss(1.,.25,y),fx=f.x+.0030*sin(y*4.-uT*7.)*y;vec3 g=warm*.55*exp(-dot(f,f)*900.)+warm*.16;g+=vec3(1.6,1.15,.62)*ss(w,w*.2,abs(fx))*step(0.,y)*step(y,1.)*1.6*fl+vec3(.25,.35,1.)*exp(-dot(f+vec2(0.,.022),f+vec2(0.,.022))*9000.)*.5;
+    c=mix(c,c*.25+g*(1.+.5*uK.y),glass*on);c+=warm*(.0011/(r*r+.0012))*fl*(1.+uK.y)*on*(1.-glass*.7);
+    float ir=min(min(cap,foot),ring);ir=min(ir,max(bar-.0019,abs(f.y)-.042));c=mix(c,vec3(.020,.015,.014)+warm*.10*ss(-.004,.001,ir),ss(.0016,-.0010,ir)*on);}
   // 1: it comes home. The lamp and the shadow in one place are an eclipse
   if(e1>0.){float R=.150*ss(0.,.6,e1),co=pow(max(1.-abs(r-R)*(5.-3.*n2(dn*5.+uT*.12)),0.),4.);float st=n2(dn*11.+uT*.06)*n2(dn*29.-uT*.04);c*=mix(1.,ss(R*.98,R+.03,r)*(.35+.4*ss(R,R+.6,r)),e1);
     c+=e1*(vec3(1.,.83,.60)*co*(.35+2.2*st)+warm*thr(r-R,.0024)*1.5+hue(.62+r*.4)*pow(st,1.5)*1.6*exp(-(r-R)*2.6)*step(R,r));}
