@@ -1,4 +1,6 @@
 import { glide } from './glide.js';
+import { createShell } from './shell.js';
+import { filmed, power, setPower } from './power.js';
 import { pulse } from './scenes/relics.js';
 import { graph, run, kana, map, wheel, gate, trail } from './demos.js';
 import { play, hull, paper } from './plays.js';
@@ -373,14 +375,14 @@ function again() {
 }
 $('#turn').onclick = () => rewind();
 /* the way to the second page: what light there is draws together into the ridges of a fingertip */
-$('#down').onclick = async () => { letGo(); sound('choose'); if (isStill()) { location.href = 'life/'; return; } try { await (await import('./life/going.js')).going(tint); } catch { /* then without a farewell */ } location.href = 'life/'; };
+$('#down').onclick = async () => { letGo(); sound('choose'); if (isStill()) { shell.leave('life/'); return; } shell.ready('life/'); try { await (await import('./life/going.js')).going(tint); } catch { /* then without a farewell */ } shell.leave('life/'); };
 $('#stay').onclick = () => { sound('choose'); letGo(); $('.turn').scrollIntoView({ behavior: isStill() ? 'instant' : 'smooth', block: 'center' }); };
 addEventListener('pageshow', (e) => { if (e.persisted) $('.going')?.remove(); });
 // what the page can truthfully say it knows; and the only keys it ever wrote, because other pages may keep things at this address too
 let leaving = null; const came = new Date();
 $('#lethe').onclick = async () => {
   letGo(); sound('choose'); const { createForget } = await import('./forget.js');
-  leaving ||= createForget({ t, S, sound, isStill, wake, warm: () => { engine?.warm('lethe'); engine?.meet('nietzsche'); }, wipe() { for (const k of Object.keys(mine)) delete mine[k]; settle(true); round = 0; try { for (const k of ['answers', 'round', 'lang', 'still']) localStorage.removeItem(k); } catch { /* private window: there was nothing */ } },
+  leaving ||= createForget({ t, S, sound, isStill, wake, warm: () => { engine?.warm('lethe'); engine?.meet('nietzsche'); }, wipe() { for (const k of Object.keys(mine)) delete mine[k]; settle(true); round = 0; try { for (const k of ['answers', 'round', 'lang', 'still', 'power']) localStorage.removeItem(k); } catch { /* private window: there was nothing */ } },
     facts() { const l = Object.keys(mine).length ? $$('#back li').map((x) => x.textContent.split(/(?<=[.?!])\s/)[0]) : [], w = mine.answer ? [t('forget.f.answer').replace('{x}', mine.answer.length > 60 ? `${mine.answer.slice(0, 58)}…` : mine.answer)] : []; return [...w, ...l.slice(0, 5 - w.length), t('forget.f.time').replace('{x}', came.toTimeString().slice(0, 5)), t('forget.f.lang')]; } });
   leaving.start();
 };
@@ -427,7 +429,7 @@ const brief = $('#brief');
 $('.x', brief).onclick = () => brief.close(); brief.onclick = (e) => { if (e.target === brief) brief.close(); };
 
 /* ---------- motion on or off ---------- */
-const motion = $('#motion');
+const motion = $('#motion'), shell = createShell({ engine: () => engine, wake: () => wake(), letGo: () => letGo() });
 function setStill(on, keep) { root.classList.toggle('still', on); motion.setAttribute('aria-pressed', String(on)); if (keep) store.set('still', on ? '1' : '0'); letGo(); measure();  onStage.forEach((d) => { d.stop(); d.play(); }); plays.forEach((p) => p.on && p.draw(on ? 8.2 : clock)); }
 motion.onclick = () => setStill(!isStill(), true);
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setStill(e.matches));
@@ -460,18 +462,18 @@ async function plain() {
 async function world() {
   await fonts;                                                     // the name is painted into the glass with this face
   const { createEngine } = await import('./gl/walk.js');
-  const canvas = $('#world'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { round, wake });
+  const canvas = $('#world'); engine = filmed() ? null : createEngine(canvas, { round, wake });
   if (!engine) return plain();
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine = null; plain(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (engine?.rash) setPower('auto'); engine = null; plain(); });
   root.classList.add('lit'); if (!coarse) root.classList.add('optic');
   const i = Math.max(0, scenes.findIndex((s) => scrollY < s.b)); await engine.warm(scenes[i].id);
   if (engine.bad(scenes[i].id) && i === 0) root.classList.remove('lit');
 }
 const pieces = [fonts, world().catch((e) => { console.error(e); engine = null; return plain(); }), chosen === 'vi' ? setLang('vi') : null];
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load').style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
-Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1300); });
+Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); shell.up(); setTimeout(() => $('.load')?.remove(), 1300); });
 // once the first world stands, the others are built quietly in walking order, so the menu never lands on an empty stage
-setTimeout(async () => { if (navigator.connection?.saveData) return; for (const s of scenes) { if (!engine) return; await engine.warm(s.id); await new Promise((r) => setTimeout(r, 250)); } }, 5000);
+setTimeout(async () => { if (navigator.connection?.saveData) return; if (document.prerendering) await new Promise((r) => document.addEventListener('prerenderingchange', r, { once: true })); for (const s of scenes) { if (!engine) return; await engine.warm(s.id); await new Promise((r) => setTimeout(r, 250)); } }, 5000);
 window.__up = true;
 new ResizeObserver(measure).observe(document.body);
 addEventListener('resize', measure);

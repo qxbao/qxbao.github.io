@@ -1,5 +1,6 @@
 // Four more scenes that are played: a room where everything lies, a mirror made of three pairs of eyes, a butterfly that may be the one dreaming, and a stone.
 // js/games-more.js decides what happens in them, in the same way as js/games.js does for night.js.
+import { decoded } from '../gl/breath.js';
 import { put, beat, ease as SS } from './relics.js';
 import { act } from './night.js';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, { sin, cos, PI, min, max } = Math;
@@ -7,7 +8,7 @@ const more = (...a) => { const m = new Float32Array(32); a.flat().forEach((v, i)
 
 /* ---- 1866. All that can be doubted, in layers, seen from inside a head. uMore[0]: sky, ground, moon, two and three. uMore[1]: yesterday, one's own eyes, how much is lying.
    uHand: where one is looking, because it only changes where one isn't. uWho.x: how it ended. uK.z: how far that has gone ---- */
-const print = (name, as) => async (gl) => { const i = new Image(); i.src = `img/b/${name}.webp`; await i.decode(); const t = gl.createTexture(), e = gl.CLAMP_TO_EDGE; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, i); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, e], [gl.TEXTURE_WRAP_T, e]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return { [as]: t }; }, scales = print('xuthus', 'uFly'), meditation = print('meditation', 'uPic');
+const print = (name, as) => async (gl) => { const i = new Image(); i.src = `img/b/${name}.webp`; await decoded(i); const t = gl.createTexture(), e = gl.CLAMP_TO_EDGE; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, i); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, e], [gl.TEXTURE_WRAP_T, e]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return { [as]: t }; }, scales = print('xuthus', 'uFly'), meditation = print('meditation', 'uPic');
 const doubt = act('doubt', { k: [0, 0, 0, 0], who: [0, 0, 0, 0], hand: [.3, .05], more: more(1, 1, 1, 1, 1, 1, .5) }, (k, w) => ({ echo: .24 + .3 * k[2], trip: .26 + .5 * k[2] * (w[0] === 4 ? .3 : 1) }),
   (q, t) => { const n = q < .5 ? q / .5 * 6 : q < .75 ? 6 : 0, e = q < .52 ? 0 : S(0, .20, (q - .52) % .24), c = q < .52 ? 0 : q < .76 ? 1 : 3; return { k: [0, 0, e, 0], who: [c, 0, 0, 0], hand: [.3 + .2 * sin(t * .5), .1 * cos(t * .4)], more: more([0, 1, 2, 3, 4, 5].map((i) => 1 - S(i, i + 1, n)), .6), here: 0 }; }, `
 float pres(float a,vec2 q){return ss(0.,.22,a*1.24-n2(q*7.+3.)*.6-n2(q*19.)*.4);}

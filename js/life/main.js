@@ -1,5 +1,7 @@
 // The second page: one way down. The scroll says how small we are, the ruler at the edge says it back, and whoever lives at that size gets a word in.
 import { glide } from '../glide.js';
+import { createShell } from '../shell.js';
+import { filmed, power, setPower } from '../power.js';
 import { membrane } from './membrane.js';
 import { button, panes } from '../glass.js';
 import { createChase } from './chase.js';
@@ -229,25 +231,25 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { ptr.
 addEventListener('dragstart', (e) => e.preventDefault());
 let mark = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - mark) > 12) { bar.classList.toggle('away', y > mark && y > vh * .8); mark = y; } }, { passive: true });
 // the way on: the picture of the hand is taken as it stands, and falls apart
-let taking = null; $('#on').onclick = async () => { letGo(); sound('choose'); if (isStill() || !engine) { location.href = '../after/'; return; } root.classList.add('parting'); try { const [{ dust }, pic] = await Promise.all([import('./dust.js'), new Promise((r) => { setTimeout(() => { taking = r; wake(); }, 700); setTimeout(() => r(null), 2500); })]); if (pic) await dust(pic); } catch { /* then without a farewell */ } location.href = '../after/'; };
+let taking = null; $('#on').onclick = async () => { letGo(); sound('choose'); if (isStill() || !engine) { shell.leave('after/'); return; } shell.ready('after/'); root.classList.add('parting'); try { const [{ dust }, pic] = await Promise.all([import('./dust.js'), new Promise((r) => { setTimeout(() => { taking = r; wake(); }, 700); setTimeout(() => r(null), 2500); })]); if (pic) await dust(pic); } catch { /* then without a farewell */ } shell.leave('after/'); };
 addEventListener('pageshow', (e) => { if (e.persisted) { $('.going')?.remove(); root.classList.remove('parting'); } });
 $('#up').onclick = () => { letGo(); scrollTo({ top: 0, behavior: 'instant' }); };
 $('#sound').onclick = async (e) => { const b = e.currentTarget; if (!audio) { const [{ createAudio }, own] = await Promise.all([import('../audio.js'), import('./sounds.js')]); audio = createAudio(own); } if (audio.on) audio.stop(); else audio.start(); b.setAttribute('aria-pressed', String(audio.on)); wake(); };
-const motion = $('#motion'), setStill = (on, keep) => { root.classList.toggle('still', on); motion.setAttribute('aria-pressed', String(on)); if (keep) store.set('still', on ? '1' : '0'); letGo(); measure(); };
+const shell = createShell({ engine: () => engine, wake: () => wake(), letGo: () => letGo() }), motion = $('#motion'), setStill = (on, keep) => { root.classList.toggle('still', on); motion.setAttribute('aria-pressed', String(on)); if (keep) store.set('still', on ? '1' : '0'); letGo(); measure(); };
 motion.onclick = () => setStill(!isStill(), true); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setStill(e.matches));
 
 /* ---------- start ---------- */
 motion.setAttribute('aria-pressed', String(isStill()));
-function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); document.body.append(n); import('./reel.js').then(({ createReel }) => { reel = createReel(canvas, wake, () => n.remove()); wake(); }); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn,#copy .btn,#build .btn,#virus .btn,#herd .btn,#breed .btn,#one .btn,#net .btn,#mend .btn,#beat .btn,#self-b,.forms .btn').forEach((b) => { b.hidden = true; }); wake(); }
+function plain() { root.classList.add('dull'); root.classList.remove('lit', 'optic'); const n = document.createElement('p'); n.className = 'notice'; n.dataset.t = 'nogl'; n.textContent = t('nogl'); if (power() !== 'film') document.body.append(n); import('./reel.js').then(({ createReel }) => { reel = createReel(canvas, wake, () => n.remove()); wake(); }); stageA.dataset.state = 'told'; $$('#hunt .btn,#nerve .btn,#copy .btn,#build .btn,#virus .btn,#herd .btn,#breed .btn,#one .btn,#net .btn,#mend .btn,#beat .btn,#self-b,.forms .btn').forEach((b) => { b.hidden = true; }); wake(); }
 async function world() {
-  const { createEngine } = await import('./world.js'); engine = /[?&]film/.test(location.search) ? null : createEngine(canvas, { wake }); if (!engine) return plain();
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
+  const { createEngine } = await import('./world.js'); engine = filmed() ? null : createEngine(canvas, { wake }); if (!engine) return plain();
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (engine?.rash) setPower('auto'); if (!dead) { dead = true; engine = null; plain(); } }); root.classList.add('lit'); if (!coarse) root.classList.add('optic');
   await engine.warm(scenes[Math.max(0, scenes.findIndex((s) => scrollY < s.b))].id);
 }
 const chosen = store.get('lang') || (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'vi' || l === 'en');
 $$('.ask h2').forEach(split); measure();
 const pieces = [document.fonts.load('400 80px Head', 'Life').catch(() => {}), world().catch((e) => { console.error(e); engine = null; plain(); }), chosen === 'vi' ? setLang('vi') : null];
 let arrived = 0; pieces.forEach((p) => Promise.resolve(p).catch(() => {}).then(() => $('.load')?.style.setProperty('--p', (++arrived / pieces.length).toFixed(2))));
-Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); setTimeout(() => $('.load')?.remove(), 1400); });
+Promise.race([Promise.allSettled(pieces), new Promise((r) => setTimeout(r, 8000))]).then(() => { root.classList.remove('loading'); current = null; wake(); shell.up(); setTimeout(() => $('.load')?.remove(), 1400); });
 window.__up = true; new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure);
 if (/[?&]stats/.test(location.search)) window.__life = { get stats() { return engine?.stats; }, get engine() { return engine; }, S, chase, pain, scribe, maker, brush, climb, scenes, within, cut };

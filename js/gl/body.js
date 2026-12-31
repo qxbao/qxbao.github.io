@@ -1,7 +1,7 @@
+import { breath } from './breath.js';
 // People with real anatomy, kept small: stored as corners that move.
 // (not called .bin: download managers take those away from the page and leave it nothing)
 const got = {}, get = (id) => got[id] ||= fetch(new URL(`../../img/b/${id}.body`, import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-const breath = () => new Promise((r) => setTimeout(r));                                                        // long sums are cut up, so no frame waits for them
 
 /* A person: one row of corners per moment, their facing in the rows after, and triangles listed as often as they are large. */
 // on the grown ones: tip of the nose, nape, crown, breastbone, the back behind it, belly, the small of the back

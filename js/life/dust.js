@@ -17,6 +17,6 @@ export function dust(picture, span = 4700) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'q'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, n, gl.LINEAR); for (const n of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, n, gl.CLAMP_TO_EDGE);
   gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.uniform2f(gl.getUniformLocation(p, 'uRes'), cv.width, cv.height); gl.uniform1f(gl.getUniformLocation(p, 'uK'), step); const uX = gl.getUniformLocation(p, 'uX');
-  document.body.append(cv); const next = document.createElement('link'); next.rel = 'prefetch'; next.href = '../after/'; document.head.append(next);
+  document.body.append(cv);
   return new Promise((done) => { let t0 = 0; const draw = (n) => { t0 ||= n; const x = Math.min(1, (n - t0) / span); gl.clearColor(.004, .005, .010, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(uX, x); gl.drawArrays(gl.POINTS, 0, nx * ny); if (x < 1) requestAnimationFrame(draw); else done(); }; requestAnimationFrame(draw); setTimeout(done, span + 1500); });
 }

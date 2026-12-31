@@ -19,6 +19,7 @@
   try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
   setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js', 'loading'); }, 5000);
+  addEventListener('pagereveal', function (e) { var v = e.viewTransition, d = function (u) { var p = new URL(u).pathname; return /\/after\//.test(p) ? 2 : /\/life\//.test(p) ? 1 : 0; }, a = window.navigation && navigation.activation && navigation.activation.from; if (!v) return; v.ready.catch(function () {}); if (document.documentElement.classList.contains('still')) v.skipTransition(); else if (a && a.url && d(a.url) > d(location.href)) v.types.add('up'); });
 </script>
 <script type="module" src="../js/after/main.js"></script>
 </head>
@@ -27,7 +28,7 @@
 <canvas id="world" aria-hidden="true"></canvas><i id="tall" aria-hidden="true"></i>
 
 <header class="bar">
-  <a class="mark" href="../life/#next" data-t="ui.back">Back up</a>
+  <a class="mark" data-go href="../life/#next" data-t="ui.back">Back up</a>
   <div class="tools">
     <button id="lang" type="button" aria-label="Đổi sang tiếng Việt"><span lang="en">EN</span><span lang="vi">VI</span></button>
     <button id="sound" type="button" aria-pressed="false" aria-label="Sound" data-ta="ui.sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></button>
@@ -253,7 +254,7 @@
   <div class="turn rest last" data-calm=".8">
     <p class="mark-is" data-t="end.h">In the last frame there is a question.</p>
     <p data-t="end.p">I can read it, because I have been asking myself the same thing all the way here. Why is there a world, rather than nothing at all?</p>
-    <p class="opts"><a class="btn" href="../" data-t="end.go">Go and look for the answer</a> <a class="lt" href="../life/"><span class="tx" data-t="end.home">Back to Life</span></a> <button class="lt" type="button" id="up"><span class="tx" data-t="end.up">Back to the first evening</span></button></p>
+    <p class="opts"><a class="btn" data-go href="../" data-t="end.go">Go and look for the answer</a> <a class="lt" data-go href="../life/"><span class="tx" data-t="end.home">Back to Life</span></a> <button class="lt" type="button" id="up"><span class="tx" data-t="end.up">Back to the first evening</span></button></p>
   </div>
 </section>
 </main>

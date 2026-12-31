@@ -1,8 +1,10 @@
 // Draws one world at a time (two while they change places), and decides how well this machine can afford to draw it.
 // It knows no world by name: js/gl/walk.js hands it the first page's, js/life/world.js the second's.
+import { decoded, moment } from './breath.js';
 import { QUAD, HEAD, WORLD, NOISE } from './common.js';
 import * as P from './post.js';
 import { createDust } from './dust.js';
+import { power, LEVELS } from '../power.js';
 
 /* What each step costs. The first guess comes from the name of the card; after that only measured time counts. */
 const LOW = 2, STEPS = [
@@ -18,7 +20,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   const par = gl.getExtension('KHR_parallel_shader_compile'), clock = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   const coarse = matchMedia('(pointer: coarse)').matches;
-  if (/swiftshader|llvmpipe|software|basic render/i.test(name) && !/[?&]soft/.test(location.search)) return null;
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name) && !/[?&]soft/.test(location.search) && !Object.hasOwn(LEVELS, power())) return null;
 
   /* ---- programs: compiled in the background, used once they are done ---- */
   let unit = 0;
@@ -70,7 +72,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
   function pic(id) {
     if (pics.has(id)) return pics.get(id);
     const img = new Image(), e = { img, tex: null, asp: 1, done: null };
-    e.done = new Promise((r) => { img.onload = async () => { try { await img.decode(); const bmp = await createImageBitmap(img, { premultiplyAlpha: 'premultiply' }); e.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); e.asp = img.naturalWidth / img.naturalHeight; bmp.close(); } catch { /* the scene goes on without it */ } r(); }; img.onerror = r; });
+    e.done = new Promise((r) => { img.onload = async () => { try { await decoded(img); const bmp = await createImageBitmap(img, { premultiplyAlpha: 'premultiply' }); e.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); e.asp = img.naturalWidth / img.naturalHeight; bmp.close(); } catch { /* the scene goes on without it */ } r(); }; img.onerror = r; });
     img.src = `img/p/${id}.webp`; pics.set(id, e); return e;
   }
 
@@ -85,7 +87,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     SCENES[id]?.relics?.forEach((r) => relics.load(r));
     if (live[id]) return live[id].done;
     const S = SCENES[id], e = live[id] = { p: once(same, S.frag, () => make(QUAD, HEAD + WORLD + S.frag)), at: 0 };
-    const wait = new Promise((r) => { const look = () => ((e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : setTimeout(look, 30)); look(); });
+    const wait = new Promise((r) => { const look = () => (document.hidden && gl.flush(), (e.p.ready() || e.p.bad) && dust.ready(S.dust.a) || gl.isContextLost() ? r() : moment(30).then(look)); look(); });
     const jobs = [wait];
     for (const id of S.folk || []) jobs.push(body(person, id).done);
     if (S.load) jobs.push(once(loads, S.load, () => S.load(gl)).then((x) => { e.own = x; }));
@@ -108,7 +110,10 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
 
   /* ---- size and quality ---- */
   let step = /RTX|Radeon RX [67-9]|M[2-9] (Pro|Max|Ultra)/i.test(name) ? 5 : /GTX|Radeon RX|Apple M|Arc/i.test(name) ? 4 : coarse ? 1 : /Intel|UHD|Iris|Vega|Radeon\(TM\)/i.test(name) ? 1 : 2;
-  const force = /[?&]q=(-?\d)/.exec(location.search); if (force) step = +force[1]; step = Math.max(0, Math.min(STEPS.length - 1, step + LOW)); const lv = () => Math.max(0, step - LOW);
+  const guess = step, told = /[?&]q=(-?\d)/.exec(location.search); let force = false, since = performance.now();
+  // a level chosen by hand stays where it is, however slow; without one the first guess stands again and measured time takes over
+  function level(n) { force = n != null; step = Math.max(0, Math.min(STEPS.length - 1, (n ?? guess) + LOW)); since = performance.now(); }
+  level(told ? +told[1] : LEVELS[power()]); const lv = () => Math.max(0, step - LOW);
   let T = null, W = 0, H = 0, F = null, mem = null; const memo = [];
   function resize(cw, ch, dpr) {
     const max = Math.min(dpr, lv() > 4 ? 2 : lv() > 2 ? 1.75 : step < LOW ? 1 : 1.5), w = Math.round(cw * max), h = Math.round(ch * max);
@@ -210,6 +215,7 @@ export function createEngine(canvas, { round = 0, wake = () => {}, scenes: SCENE
     measure(gap); return true;
   }
   return {
+    level(n) { level(n); ceil = (coarse ? 3 : 6) + LOW; tired = false; reset(); }, get rash() { return force && performance.now() - since < 20000; },   // rash: a level taken by hand a moment ago
     again(n) { round = n; },
     frame, warm, gl, joint, meet: (id) => (id === 'skull' ? relics : faces)?.load(id), stroke(x, y, dx, dy, r = .0025) { if (strokes.length < 12) strokes.push({ at: [x, y], by: [dx, dy], r }); },
     ready: (id) => !!live[id]?.p.ready(), bad: (id) => !!live[id]?.p.bad,

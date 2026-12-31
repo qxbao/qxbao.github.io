@@ -1,5 +1,6 @@
 // Someone steps out of the dark: a face made of grains, near enough to blink, turn to you and move its lips.
 // Each picture (img/f) holds the light of a face on the left and, small on the right, how far every part of it stands forward.
+import { decoded } from './breath.js';
 import { HEAD } from './common.js';
 import { MARKS } from '../faces.js';
 import { FLESH } from './relic.js';
@@ -47,7 +48,7 @@ const F = `${HEAD}in vec3 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=ve
 
 export function createFaces(gl, make, wake) {
   const p = make(V, F), pics = new Map(), empty = gl.createVertexArray();
-  const load = (id) => { if (pics.has(id)) return pics.get(id); const e = { t: null }; pics.set(id, e); const img = new Image(); img.onload = async () => { try { await img.decode(); const b = await createImageBitmap(img); e.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); b.close(); wake(); } catch { /* the words stand without the face */ } }; img.src = `img/f/${id}.webp`; return e; };
+  const load = (id) => { if (pics.has(id)) return pics.get(id); const e = { t: null }; pics.set(id, e); const img = new Image(); img.onload = async () => { try { await decoded(img); const b = await createImageBitmap(img); e.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); b.close(); wake(); } catch { /* the words stand without the face */ } }; img.src = `img/f/${id}.webp`; return e; };
   return {
     load,
     // each: {id, x, y, h (parts of the screen), here, say, blink, turn, gain}

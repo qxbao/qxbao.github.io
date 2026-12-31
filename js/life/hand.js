@@ -1,5 +1,6 @@
 // A real hand, kept as a field: how far every point round it is from its skin. Baked from the male figure in Blender Studio's Human Base Meshes (CC0).
 // It is measured from the tip of its first finger, where the way in is; TURN takes that view to the hand's own: x across the palm, y out of it, z towards the fingers.
+import { decoded } from '../gl/breath.js';
 export const TURN = [[0.99477, -0.03592, 0.0956], [-0.00583, 0.91459, 0.40433], [-0.10196, -0.40278, 0.9096]];
 const LO = [-35.7246, -20.6241, -65.7396], N = [208, 128, 324], STEP = 0.24;
 export const turn = (v) => TURN.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]), back = (v) => [0, 1, 2].map((i) => TURN[0][i] * v[0] + TURN[1][i] * v[1] + TURN[2][i] * v[2]);
@@ -21,7 +22,7 @@ float field(vec3 p){if(uReal<.5)return 9.;vec3 m=p*TURN-LO,b=abs(m-BOX*.5)-BOX*.
 export async function picture(gl, name, plain) {
   const t = gl.createTexture(), put = (...a) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...a); }, set = (k, v) => gl.texParameteri(gl.TEXTURE_2D, k, v);
   put(1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...plain, 255])); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  try { const i = new Image(); i.src = new URL('../../img/b/' + name, import.meta.url); await i.decode(); put(gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) set(an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } catch (e) { console.warn(name, e); }
+  try { const i = new Image(); i.src = new URL('../../img/b/' + name, import.meta.url); await decoded(i); put(gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) set(an.TEXTURE_MAX_ANISOTROPY_EXT, 4); } catch (e) { console.warn(name, e); }
   set(gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); set(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
 }
 export async function load(gl) {

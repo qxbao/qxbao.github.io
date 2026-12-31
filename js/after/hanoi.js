@@ -1,7 +1,8 @@
 // Hà Nội from above: 17,912 houses, the lakes, the river and the streets, 3 km each way round the old quarter. One unit is a hundred metres; x is east, z is north.
 // Outlines from OpenStreetMap, heights from Google's Open Buildings (README.md). What the river, the trees and the years do to it is worked out here and in scenes/city.js.
+import { breath, decoded } from '../gl/breath.js';
 import { get } from '../life/body.js';
-const coarse = matchMedia('(pointer: coarse)').matches, breath = () => new Promise((r) => setTimeout(r)), R = 15.36;
+const coarse = matchMedia('(pointer: coarse)').matches, R = 15.36;
 export const GROVE = 256;
 // a year in which a house gives way, as a part of a thousand: wood and tiles first, then thin brick, then what is held up by steel, which rusts inside the concrete
 const gives = (h, r) => (h < .07 ? .03 + .11 * r : h < .22 ? .07 + .24 * r * r : .13 + .32 * r);
@@ -20,7 +21,7 @@ function sheet(gl, w, h, fmt, type, data, smooth) { const t = gl.createTexture()
 const board = (n) => { const c = Object.assign(document.createElement('canvas'), { width: n, height: n }); return c.getContext('2d', { willReadFrequently: true }); };
 
 export async function hanoi(gl) {
-  const [d, flow] = await Promise.all([get('hanoi.body'), (async () => { const i = new Image(); i.src = new URL('../../img/b/hanoi-flow.webp', import.meta.url); await i.decode(); return i; })()]);
+  const [d, flow] = await Promise.all([get('hanoi.body'), (async () => { const i = new Image(); i.src = new URL('../../img/b/hanoi-flow.webp', import.meta.url); await decoded(i); return i; })()]);
   let o = 3; const [nb, nw, ns] = d, take = (n) => d.subarray(o, o += n), size = take(nb), high = take(nb); let nv = 0; for (const k of size) nv += k;
   const X = Float32Array.from(take(nv)), Z = Float32Array.from(take(nv)); for (let i = 1; i < nv; i++) { X[i] += X[i - 1]; Z[i] += Z[i - 1]; } for (let i = 0; i < nv; i++) { X[i] /= 500; Z[i] /= 500; }
   const wn = take(nw); let wv = 0; for (const k of wn) wv += k; const wp = take(wv * 2), sn = take(ns), sp = d.subarray(o), H = Float32Array.from(high, (h) => h / 1000), rand = rnd(7), G = Float32Array.from(H, (h) => gives(h, rand()));

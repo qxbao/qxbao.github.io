@@ -1,0 +1,6 @@
+// Long sums are cut up, so that no frame waits for them. A page that is being made ready out of sight has its timers held back to one a second, so there the break is a message to itself instead.
+export const breath = (ms = 0) => new Promise((r) => { if (!document.hidden) { setTimeout(r, ms); return; } const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+// The same for a picture: decode() waits for a frame to be shown, and out of sight none ever is. There it is enough that the picture has arrived.
+export const decoded = (i) => { if (!document.hidden) return i.decode(); if (i.complete) return i.naturalWidth ? Promise.resolve() : Promise.reject(new Error(i.src)); return new Promise((r, no) => { i.addEventListener('load', () => r(), { once: true }); i.addEventListener('error', () => no(new Error(i.src)), { once: true }); }); };
+// Look again in a moment. Out of sight that moment is kept by counting messages, for the first few seconds only.
+export async function moment(ms) { const t = performance.now(); if (!document.hidden || t > 9000) return new Promise((r) => { setTimeout(r, ms); }); while (performance.now() - t < ms) await breath(); }

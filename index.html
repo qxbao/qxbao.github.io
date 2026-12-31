@@ -24,6 +24,7 @@
   try { if (localStorage.getItem('still') === '1') document.documentElement.classList.add('still'); } catch {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
   setTimeout(function () { if (!window.__up) document.documentElement.classList.remove('js', 'loading'); }, 5000);
+  addEventListener('pagereveal', function (e) { var v = e.viewTransition, d = function (u) { var p = new URL(u).pathname; return /\/after\//.test(p) ? 2 : /\/life\//.test(p) ? 1 : 0; }, a = window.navigation && navigation.activation && navigation.activation.from; if (!v) return; v.ready.catch(function () {}); if (document.documentElement.classList.contains('still')) v.skipTransition(); else if (a && a.url && d(a.url) > d(location.href)) v.types.add('up'); });
 </script>
 <script type="module" src="js/main.js"></script>
 </head>

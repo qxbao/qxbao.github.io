@@ -13,6 +13,5 @@ export function going(tint = [1, .7, .4], span = 2900) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, QUAD], [gl.FRAGMENT_SHADER, DRAW]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); cv.remove(); return Promise.resolve(); }
   gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, cv.width, cv.height);
   const u = (n) => gl.getUniformLocation(p, n); gl.uniform2f(u('uRes'), cv.width, cv.height); gl.uniform3fv(u('uL'), tint);
-  const next = document.createElement('link'); next.rel = 'prefetch'; next.href = 'life/'; document.head.append(next);
   return new Promise((done) => { let t0 = 0; const step = (n) => { t0 ||= n; const x = Math.min(1, (n - t0) / span); gl.uniform1f(u('uX'), x); gl.drawArrays(gl.TRIANGLES, 0, 3); if (x < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); setTimeout(done, span + 1500); });
 }

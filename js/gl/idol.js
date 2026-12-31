@@ -1,6 +1,7 @@
 // One face made of everybody who was ever sure of something. It is cut into pieces, and each piece keeps changing whose face it is.
 // Struck long enough it breaks, and every piece falls towards a down of its own. The same grains can then be gathered into a sun.
 // Nothing is stored between frames: where a grain is follows from the time since the blow and from where the hand has been.
+import { decoded } from './breath.js';
 import { HEAD } from './common.js';
 const ALL = ['socrates', 'plato', 'pyrrho', 'eubulides', 'descartes', 'hobbes', 'leibniz', 'hume', 'reid', 'schopenhauer', 'nietzsche', 'bergson', 'libet', 'strawson', 'camus', 'demon'];
 
@@ -48,7 +49,7 @@ const F = `${HEAD}in vec3 vC;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;o=ve
 
 export function createIdol(gl, make, wake) {
   const p = make(V, F), empty = gl.createVertexArray(); let tex = null, job = null;
-  const one = (id) => new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().then(() => ok(i), no); i.onerror = no; i.src = `img/f/${id}.webp`; });
+  const one = (id) => new Promise((ok, no) => { const i = new Image(); i.onload = () => decoded(i).then(() => ok(i), no); i.onerror = no; i.src = `img/f/${id}.webp`; });
   // all sixteen on one sheet, four by four
   const load = () => (job ||= Promise.all(ALL.map(one)).then((im) => {
     const c = document.createElement('canvas'); c.width = 2304; c.height = 2048; const g = c.getContext('2d'); im.forEach((x, i) => g.drawImage(x, i % 4 * 576, (i >> 2) * 512));

@@ -1,4 +1,5 @@
 // Up to a million grains. Each has a place it wants to be, which the scene decides (places.js), and a body that takes time to get there.
+import { breath } from './breath.js';
 import { HEAD, QUAD, NOISE } from './common.js';
 
 const SIM = (n, PLACE) => `${HEAD}#define uShape ${n}
@@ -55,13 +56,13 @@ async function weave(gl, imgA, imgB) {
   const out = new Float32Array(N * N * 4);
   let t0 = performance.now();                                        // a million draws, a few milliseconds at a time
   for (let i = 0; i < N * N; i++) {
-    if (!(i & 4095) && performance.now() - t0 > 4) { await new Promise((ok) => setTimeout(ok, 4)); t0 = performance.now(); }
+    if (!(i & 4095) && performance.now() - t0 > 4) { await breath(4); t0 = performance.now(); }
     const y = pick(rows, 0, h, Math.random() * sum), xa = pick(A.C, y * w, w, Math.random() * A.R[y]), xb = pick(B.C, y * w, w, Math.random() * B.R[y]);
     out[i * 4] = ((xa + Math.random()) / w - .5) * 2; out[i * 4 + 1] = (.5 - (y + Math.random()) / h) * 2; out[i * 4 + 2] = -((xb + Math.random()) / w - .5) * 2;
     out[i * 4 + 3] = .25 + .75 * Math.sqrt(A.L[y * w + xa] * B.L[y * w + xb]);
   }
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, N, N);
-  for (let y = 0; y < N; y += 128) { await new Promise((ok) => setTimeout(ok, 4)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, N, 128, gl.RGBA, gl.FLOAT, out, y * N * 4); }
+  for (let y = 0; y < N; y += 128) { await breath(4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, N, 128, gl.RGBA, gl.FLOAT, out, y * N * 4); }
   gl.bindTexture(gl.TEXTURE_2D, t);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   return t;
@@ -76,7 +77,7 @@ async function spell(gl, lines, wide) {
   for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) if (at(x, y) > 120) { const edge = Math.min(at(x - 3, y), at(x + 3, y), at(x, y - 3), at(x, y + 3)) < 120; pts.push(x, y, edge ? 1 : .55); if (edge) pts.push(x, y, 1, x, y, 1); }
   const out = new Float32Array(N * N * 4), n = pts.length / 3; let t0 = performance.now();
   for (let i = 0; i < N * N; i++) {
-    if (!(i & 4095) && performance.now() - t0 > 6) { await new Promise((ok) => setTimeout(ok, 0)); t0 = performance.now(); }
+    if (!(i & 4095) && performance.now() - t0 > 6) { await breath(); t0 = performance.now(); }
     const k = (Math.random() * n | 0) * 3; out[i * 4] = ((pts[k] + Math.random()) / w - .5) * wide; out[i * 4 + 1] = (.5 - (pts[k + 1] + Math.random()) / h) * wide * h / w + (lines.length > 1 ? -.35 : .62); out[i * 4 + 2] = (Math.random() - .5) * .22; out[i * 4 + 3] = pts[k + 2];
   }
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, N, 0, gl.RGBA, gl.FLOAT, out);
