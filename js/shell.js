@@ -1,4 +1,4 @@
-// What the three pages share: the way from one to another without a cut, the sound that goes along, and the sheet where a visitor picks a page or the quality of the picture.
+// What the three pages share: the way from one to another without a cut, and the sheet where a visitor picks a page or the quality of the picture.
 import { power, setPower, LEVELS } from './power.js';
 
 const ROOT = new URL('../', import.meta.url), root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
@@ -23,7 +23,6 @@ const VI = {
 };
 const t = (k) => (root.lang === 'vi' ? VI : EN)[k];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
-const kept = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* then the next page starts silent */ } } };
 // what this page was built from; a page made ready in advance, or brought back from memory, may have been built from older answers
 const built = () => { try { return ['lang', 'power', 'still'].map((k) => localStorage.getItem(k)).join(); } catch { return ''; } };
 let from = built();
@@ -33,18 +32,19 @@ export function createShell({ engine, wake, letGo }) {
   const isStill = () => root.classList.contains('still'), sound = $('#sound'), playing = () => sound.getAttribute('aria-pressed') === 'true', here = PAGES.findIndex(([p], i) => (i ? location.pathname.startsWith(new URL(p, ROOT).pathname) : false)), me = Math.max(0, here);
 
   /* ---- the next page is made ready while the visitor is still on this one ---- */
-  const strong = () => !matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory || 8) >= 8 && !navigator.connection?.saveData && !!engine() && power() !== 'light' && !playing();   // a page made ready in advance is not allowed to make a sound by itself, so with the sound on the page is only fetched
+  const strong = () => !matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory || 8) >= 8 && !navigator.connection?.saveData && !!engine() && power() !== 'light';
   const rules = HTMLScriptElement.supports?.('speculationrules'), asked = new Set();
-  const ask = (rule) => { const s = document.createElement('script'); s.type = 'speculationrules'; s.textContent = JSON.stringify(rule); document.head.append(s); return s; };
+  const ask = (rule) => { const s = document.createElement('script'); s.type = 'speculationrules'; s.textContent = JSON.stringify(rule); document.head.append(s); };
   function ready(path) {
     const url = new URL(path, ROOT).href; if (asked.has(url)) return; asked.add(url);
     if (rules && strong()) ask({ prerender: [{ urls: [url], eagerness: 'immediate' }] }); else document.head.append(el('link', { rel: 'prefetch', href: url }));
   }
-  let rule = null; const start = () => { if (!rules) return; rule?.remove(); rule = ask({ [strong() ? 'prerender' : 'prefetch']: [{ where: { selector_matches: 'a[data-go]' }, eagerness: 'moderate' }] }); };
+  const start = () => { if (!rules) return; ask({ [strong() ? 'prerender' : 'prefetch']: [{ where: { selector_matches: 'a[data-go]' }, eagerness: 'moderate' }] }); };
 
   /* ---- leaving: the words go first, then one world dissolves into the other ---- */
   let gone = false;
-  const quiet = () => { if (gone) return; gone = true; kept.set('sound', playing() ? '1' : ''); if (playing()) sound.click(); };
+  // every page opens silent, and only the sound button starts the sound; what is playing here fades out on the way
+  const quiet = () => { if (gone) return; gone = true; if (playing()) sound.click(); };
   function leave(url) { quiet(); location.href = new URL(url, ROOT).href; }
   function cross(url) {
     if (gone) return; letGo(); quiet(); if (isStill()) { location.href = url; return; }
@@ -54,16 +54,9 @@ export function createShell({ engine, wake, letGo }) {
     const a = e.target.closest?.('a[data-go]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); if (a.getAttribute('aria-current')) { sheet.close(); return; } cross(a.href);
   });
-  addEventListener('pagehide', () => { from = built(); if (!gone) kept.set('sound', playing() ? '1' : ''); });
-  // the sound comes along where the browser lets it; where it does not, it waits for the first touch
-  function sing() {
-    if (kept.get('sound') !== '1' || playing()) return; const go = () => { if (!playing()) sound.click(); };
-    let c = null; try { c = new AudioContext(); } catch { return; }
-    setTimeout(() => { const free = c.state === 'running'; c.close(); if (free) return go(); const first = (e) => { for (const k of ['pointerup', 'keydown']) removeEventListener(k, first); if (!e.target.closest?.('#sound')) go(); }; for (const k of ['pointerup', 'keydown']) addEventListener(k, first); }, 120);
-  }
+  addEventListener('pagehide', () => { from = built(); quiet(); });
   const fresh = () => { if (built() !== from) { location.reload(); return false; } return true; };
-  const arrive = () => { start(); sing(); new MutationObserver(() => { if (!gone) start(); }).observe(sound, { attributes: true, attributeFilter: ['aria-pressed'] }); };
-  addEventListener('pageshow', (e) => { if (!e.persisted) return; gone = false; root.classList.remove('crossing', 'dark'); sheet.close(); if (fresh()) { sing(); wake(); } });
+  addEventListener('pageshow', (e) => { if (!e.persisted) return; gone = false; root.classList.remove('crossing', 'dark'); sheet.close(); if (fresh()) wake(); });
 
   if (document.prerendering) document.addEventListener('prerenderingchange', () => fresh(), { once: true });
 
@@ -98,5 +91,5 @@ export function createShell({ engine, wake, letGo }) {
   const trio = el('nav', { className: 'trio' }); PAGES.forEach((_, i) => trio.append(link(i))); $('.bar .mark').after(trio);
   const retext = () => { for (const [e, k] of words) e.textContent = t(k); open.ariaLabel = open.title = t('open'); trio.ariaLabel = t('pages'); x.ariaLabel = t('close'); tell(); };
   new MutationObserver(retext).observe(root, { attributes: true, attributeFilter: ['lang'] }); retext();
-  return { ready, leave, up() { if (document.prerendering) $('.load')?.remove(); if (document.prerendering) document.addEventListener('prerenderingchange', arrive, { once: true }); else arrive(); } };
+  return { ready, leave, up() { if (document.prerendering) $('.load')?.remove(); if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true }); else start(); } };
 }
