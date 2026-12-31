@@ -81,40 +81,58 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 L=uWho.xy,H=uHand;float e=uK.z,n=uWho.z
 /* ---- 1884. From inside the mouth, looking out: teeth, a moon, and what has crawled in. uK: how far the pale ring has come, how shut the jaw is, how deep the snake is, pain. uWho: how it ended, how far that has gone, bites ---- */
 const snake = act('snake', { k: [.2, .12, .15, 0], who: [0, 0, 0, 0] }, (k, w) => ({ echo: .20 + .3 * k[3] + .3 * w[1], trip: .22 + .4 * k[2] + .5 * w[1] }),
   (q, t) => { const n = q < .4 ? 0 : 1 + Math.min(3, Math.floor((q - .4) / .15)); return { k: [(t * .33) % 1.25, .12 + .05 * Math.sin(t), n ? .5 : .15 + q, 0], who: [n, n ? S(0, .10, (q - .4) % .15) : 0, n === 1 ? 1 : q, 0] }; }, `
-vec2 body(float s){float k=s*s;return vec2(.05*sin(s*7.+uT*.35)*(1.-s)*1.2+.34*sin(s*3.4+.25*sin(uT*.23))*k*.55,.035-.05*s-.62*k*s-.10*k);}
-float girth(float s){return .006+.165*pow(s,1.7)*(1.+.25*uK.z);}
-vec3 scales(vec2 q,float lit,float hu){q.x*=1.;vec2 a=q;float o=mod(floor(a.y),2.)*.5;vec2 f=vec2(fract(a.x+o)-.5,fract(a.y)-.5);vec2 id=vec2(floor(a.x+o),floor(a.y));float d=abs(length(vec2(f.x*1.15,f.y*.8+.22))-.52),h=h2(id);
-  float in2=ss(.02,-.02,length(vec2(f.x*1.15,f.y*.8+.22))-.52),sh=sat(.55-f.y*.9)*(.7+.6*h);vec3 bo=mix(vec3(.02,.10,.12),mix(vec3(.08,.42,.40),vec3(.85,.72,.36),lit*.6),sh)*(.12+1.05*lit)*(.45+.55*in2);bo+=vec3(.85,1.,.95)*pow(sat(1.-length(f-vec2(-.12,-.02))*2.6),4.)*lit*.8;return bo+.62*mix(hue(hu+h*.12),vec3(1.,.86,.62),lit*.55)*(thr(d,.055)*(.55+.6*h)+.10*thr(abs(fract(f.y*5.+f.x)-.5),.12))*(.18+lit);}
+// small lapping scales, black, with only their edges and their wet backs to be seen
+vec3 lap(vec2 q){vec2 a=vec2(q.x+q.y,q.y-q.x)*.5,i=floor(a),f=fract(a)-.5;float al=(f.x+f.y),ac=(f.x-f.y),h=h2(i);float e=max(abs(f.x),abs(f.y));return vec3((.5-al*.75)*(1.-1.1*ac*ac)+.16*exp(-ac*ac*70.)*ss(.5,.2,abs(al)),ss(.455,.5,e)*.75,h);}
+vec3 scales(vec2 q,float lit,float hu){q*=1.5;vec3 k=lap(q);float sh=pow(sat(k.x),2.2);vec3 ir=mix(hue(hu+k.z*.06),vec3(.75,.86,1.),.45);return vec3(.006,.008,.012)+ir*sh*(.03+.55*lit*lit)*(.6+.8*k.z)*(1.-k.y)+vec3(.8,.9,1.)*pow(sat(k.x),9.)*lit*.8;}
+float J_;float E1_;int M_;
+// where the snake lies: up over the tongue and between the teeth, and what is still outside stands against the sky
+vec2 lie(float z){float o=max(z-3.2,0.);return vec2(.17*sin(z*1.25+uT*.32)*ss(.3,1.8,z)+.34*sin(o*1.5+uT*.4)*o*.45,-.66+.44*ss(.3,2.7,z)+.40*o-.02*o*o+.035*sin(z*2.6-uT*.6));}
+float thick(float z){return (.245+.09*uK.z)*ss(7.2,2.6,z)*(.94+.05*sin(z*3.1-uT*.9))+.012;}
+float smn(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+// a jaw: sg 1 the upper, -1 the lower. A row of a person's teeth on an arch, and the gum they stand in
+float jawf(vec3 p,float sg,out float gum){float Y=1.06-.50*J_+(sg<0.?.02:0.),y=p.y*sg;vec2 q=vec2(p.x,p.z-1.25);float R=length(q),an=atan(q.x,q.y),D=.178,i=clamp(floor(an/D+.5),-8.,8.),ai=abs(i),u=(an-i*D)*1.72,v=R-1.72;
+  float jt=h1(i*3.7+sg*5.),mol=ss(2.5,4.5,ai),len=.27-.035*step(.5,ai)*step(ai,1.5)+.045*step(1.5,ai)*step(ai,2.5)-.06*mol,w=.143-.006*jt,dp=mix(.055,.125,mol);u-=.010*(jt-.5);
+  float c=Y-len+.02*(jt-.5),t=sat((Y-y)/(2.*len));vec3 b=abs(vec3(u,y-c-.012*mol*cos(u*24.),v-.03*(1.-t)*(1.-mol)))-vec3(w*mix(.86,.99,ss(0.,.5,t))-.045*(1.-mol)*step(1.5,ai)*step(ai,2.5)*t*t*2.,len,dp*mix(1.25,mix(.55,1.,mol),t))+.045;float te=length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.)-.045;
+  float sc=.045*cos(an/D*6.28318);gum=length(vec2(v*.9,max(Y+.17-sc-y,0.)))-.20-.03*n3(p*3.);return te;}
+float map(vec3 p){float g1,g2,t=min(jawf(p,1.,g1),jawf(p,-1.,g2));float op=1.10-.46*J_;
+  float cav=(length((p-vec3(0.,.04,.9))/vec3(2.05,1.42-.30*J_,2.75))-1.)*1.42,li=(length(p.xy/vec2(1.62,op))-1.)*op;
+  float ru=.035*sin(p.z*13.+sin(p.x*5.)*1.4)*ss(.5,1.,p.y)*ss(1.4,.3,abs(p.x));float fl=max(-cav,-li)-.05*n3(p*2.2)-ru;fl=max(fl,p.z-3.42);fl=smn(fl,min(g1,g2),.16);
+  float br=1.-J_*.25;vec3 tq=(p-vec3(0.,-1.10*br-.05+.03*sin(uT*.8),1.25))/vec3(.98,.46,1.62);float to=(length(tq)-1.)*.46+.05*exp(-p.x*p.x*60.)-.012*n3(p*19.);fl=smn(fl,to,.10);
+  float d=t;M_=1;if(fl<d){d=fl;M_=2;}
+  if(E1_<.98){float z=clamp(p.z,-.4,7.2);vec2 c=lie(z);float r=thick(z);float sn=(length(vec3(p.xy-c,p.z-z))-r)*.80+E1_*.5;if(sn<d){d=sn;M_=3;}}return d;}
+vec3 outside(vec3 rd,float e1){vec3 mo=normalize(vec3(-.05,.235,1.));float an=rd.x/rd.z,y=rd.y/rd.z,r=length(rd-mo);vec3 c=mix(vec3(.030,.050,.12),vec3(.006,.010,.034),ss(-.05,.7,y));
+  float cl=fbm2(vec2(an*2.3+uT*.012,y*6.+an*.6)),c2=fbm2(vec2(an*2.3+uT*.012+.05,y*6.+an*.6-.16));c+=vec3(.34,.44,.72)*ss(.45,.85,cl)*(.10+.75*exp(-r*4.2))*(.45+2.2*sat(cl-c2+.12));c+=vec3(.62,.76,1.)*(.0052/(r*r+.010)+.10*exp(-r*3.));
+  vec2 mq=(rd-mo).xy/.088;float mr=length(mq);if(mr<1.02){float ma=ss(.42,.66,fbm2(mq*1.5+4.)),cr=fbm2(mq*7.);vec3 m=vec3(1.25,1.22,1.10)*(.72+.42*cr)*mix(1.,.48,ma)*sqrt(max(1.-mr*mr*.72,0.));c=mix(c,m,ss(1.02,.97,mr)*(1.-.35*ss(.6,.9,cl)));}
+  vec2 st=vec2(an,y)*52.;float sh=h2(floor(st));c+=vec3(.8,.9,1.)*step(.955,sh)*ss(.16,.0,length(fract(st)-.5))*(.5+.5*sin(uT*1.3+sh*90.))*ss(.5,.35,cl)*.8;
+  for(int i=0;i<3;i++){float f=float(i),h=-.04-.075*f+.085*fbm2(vec2(an*(1.8+f*.7)+f*5.,1.))+.010*n2(vec2(an*(30.+f*22.),f))*(.4+f*.5);vec3 hc=mix(vec3(.050,.075,.16),vec3(.006,.010,.022),f*.5)*(.6+.6*ss(.10,-.02,h-y))+vec3(.40,.52,.85)*ss(.010,.0,h-y)*(.30-.09*f)*exp(-abs(an+.05)*1.3);c=mix(c,hc,ss(-.0015,.0015,h-y));}
+  // laughter: the whole sky goes up in light
+  if(e1>0.){float ra=n2(normalize((rd-mo).xy)*7.+uT*.2)*n2(normalize((rd-mo).xy)*17.-uT*.13);c=mix(c,c*.6+vec3(1.,.62,.24)*(.10/(r*r*2.+.05)*(.30+1.6*ra))+mix(vec3(.75,.24,.10),vec3(.30,.16,.42),ss(0.,.6,y))*.55,e1);}
+  return c;}
 vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 C=UP?vec2(0.,.34):vec2(.30,.05);float n=uWho.x,e=uWho.y,e1=e*step(abs(n-1.),.5),e2=e*step(abs(n-2.),.5),e3=e*step(abs(n-3.),.5),e4=e*step(abs(n-4.),.5);
-  vec2 p=uv-C+uM*.012;float jaw=uK.y*(1.-e1)-.55*e1;vec2 R=UP?vec2(.47,.36):vec2(.60,.40);R.y*=1.-.86*max(jaw,0.)+.35*max(-jaw,0.);R*=1.+.012*sin(uT*1.1);
-  float x=p.x/R.x,ed=R.y*sqrt(max(1.-x*x,0.)),t_=ed-abs(p.y),rr=length(p/R);vec3 c=vec3(0);
-  // outside: a moon over cut hills
-  {float r=length(p-vec2(0.,.10)),mr=.066;vec3 sk=hue(.70+p.y*.35)*thr(abs(fract(r*13.-uT*.10+.5*n2(p*3.+uT*.05))-.5),.05)*exp(-r*3.4)*.75;sk+=vec3(.90,.94,1.)*(ss(mr,mr-.004,r)*(.30+.7*ss(.10,.32,abs(fract(p.y*88.+n2(p*30.)*1.6)-.5)))+.0016/(r*r+.004)+thr(r-mr,.0016)*.8);
-    float hs=p.y+.045-.05*fbm2(vec2(p.x*4.+3.,1.)),hl=abs(fract(hs*34.+fbm2(p*vec2(3.,8.))*2.)-.5);if(hs<0.)sk=hue(.60-hs)*thr(hl,.07)*(.20+.5*exp(hs*9.));vec2 z=p*34.;float st=h2(floor(z));sk+=vec3(.8,.9,1.)*step(.965,st)*ss(.22,.0,length(fract(z)-.5))*(.4+.6*sin(uT+st*90.))*step(0.,hs);
-    // laughter: the whole sky goes off like a bell
-    sk+=e1*(vec3(1.,.74,.32)*(.030/(r*r+.03)+1.1*pow(n2(normalize(p-vec2(0.,.1))*8.+uT*.25),3.))+hue(r*1.2-uT*.25)*thr(abs(fract(r*6.-uT*.8)-.5),.05)*1.1);c=sk*ss(-.004,.012,t_);}
-  // flesh round it, in folds
-  float o=max(rr-1.,0.),an=atan(p.y,p.x);vec3 gum;{float f=log(rr+.02)*11.-uT*.18*(1.-e4)+1.1*n2(vec2(cos(an),sin(an))*3.+uT*.05)+.35*sin(an*9.)+uK.w*sin(uT*21.)*.05,l=abs(fract(f)-.5),l2=abs(fract(f*4.)-.5);float near=exp(-o*2.7);gum=mix(hue(.42+o*.10),vec3(1.,.50,.36),near*.45)*(thr(l,.10)*(.16+.85*near)+thr(l2,.13)*near*.30)*(.55+.45*ss(-.9,.4,p.y))+vec3(.9,.05,.10)*uK.w*near*.35;}
-  float gm=ss(.012,-.004,t_);bool low=p.y<0.;
-  // teeth: each one a cut stone with the light of the moon behind it
-  float cw=UP?.080:.088,ix=floor(p.x/cw+.5),fx=p.x/cw-ix,cen=abs(ix);float tl=(.120+.085*h1(ix*3.7+(low?5.:1.))+.050*step(1.5,cen)*step(cen,2.5)-.006*cen)*(low?.80:1.)*ss(1.,.70,abs(ix*cw)/R.x);float bend=.10*(h1(ix*5.1)-.5);tl=max(tl,1e-3);fx-=bend*clamp(t_/tl,-1.,2.)*2.;float tx=t_/tl;float td=(.47*sqrt(max(1.-tx,0.))*(1.-.25*tx)-abs(fx))*cw;float tm=ss(-.001,.0025,td)*step(-.02,t_);
-  float ts=abs(fract(fx*11.+n2(p*16.)*1.1)-.5);vec3 tc;{float rx=clamp(fx/max(.47*sqrt(max(1.-tx,0.)),.02),-1.,1.),rz=sqrt(1.-rx*rx),dl=sat(.18+.62*rz-.50*rx),en=.86+.14*n2(vec2(fx*9.,t_*30.));tc=mix(vec3(.30,.36,.62),vec3(1.,.90,.74),dl*dl)*(.10+.62*dl)*en;tc=mix(tc,vec3(.80,.40,.22)*(.2+.6*dl),ss(.34,.0,tx)*.75);tc+=vec3(.55,.75,1.)*ss(.55,1.,tx)*.30+vec3(1.,.97,.9)*pow(sat(1.-length(vec2(rx+.34,(tx-.42)*1.5))*2.1),3.)*.9+vec3(1.,.8,.6)*thr(ts,.06)*.05;}tc+=vec3(0.)+vec3(1.,.93,.82)*thr(td,.0020)*.35;tc*=.55+.6*ss(.6,.0,abs(x));tc=mix(tc,tc*vec3(1.,.45,.35),uK.w*.6);
-  if(low){c=mix(c,tc,tm);c=mix(c,gum,gm);}
-  // the snake
-  {float best=9.,sb=0.;for(int i=0;i<34;i++){float s=float(i)/33.;vec2 b=body(s);float dd=length(p-b)/girth(s);if(dd<best){best=dd;sb=s;}}
-    float ds=1./33.;for(int i=0;i<4;i++){ds*=.5;float a=length(p-body(sb-ds))/girth(sb-ds),b=length(p-body(sb+ds))/girth(sb+ds);if(a<best){best=a;sb-=ds;}else if(b<best){best=b;sb+=ds;}}
-    vec2 tn=normalize(body(sb+.01)-body(sb-.01)),q=p-body(sb);float sd=dot(q,vec2(-tn.y,tn.x))/girth(sb),ins=ss(1.02,.97,best);
-    float run=pow(sb,.42)*24.+uT*(.55+.5*uK.z)*(1.-.85*e4),li=ss(1.05,.1,abs(sd+.28))*.85*(.30+.7*ss(.0,.4,sb));vec3 sn=scales(vec2(asin(clamp(sd,-1.,1.))*3.2,run),li,.66+.12*sb)*1.15;
-    sn+=vec3(.55,.75,1.)*thr(abs(sd)-1.,.035)*.45;
-    float sT=.60,u=uK.x*sT;float near=thr(sb-u,.010+.012*u);sn+=vec3(1.,.96,.86)*near*1.9*step(uK.x,1.22)*(1.-e);
-    sn+=vec3(1.,.62,.34)*(thr(sb-sT+.016,.0022)+thr(sb-sT-.016,.0022))*.55*(1.-e);
-    // the wound so far
-    sn+=vec3(1.,.10,.12)*thr(sb-sT,.010+.030*uWho.z)*uWho.z*1.5;
-    float gone=e1*ss(0.,1.,n2(vec2(sb*30.,sd*4.))+e1*.6);ins*=1.-gone;c=mix(c*(1.-.55*ss(1.5,1.,best)*(1.-e1)),sn,ins);c+=vec3(1.,.76,.36)*e1*(1.-e1)*4.*ins;c*=1.;}
-  if(!low){c=mix(c,tc,tm);c=mix(c,gum,gm);}
+  vec2 p=uv-C+uM*.012;float an=atan(p.y,p.x);J_=uK.y*(1.-e1)-.32*e1;E1_=ss(.0,.7,e1);vec3 c=vec3(0.);
+  if(e2<.99&&e3<.99){vec3 o=vec3(uM*.10+.012*vec2(sin(uT*31.),sin(uT*37.))*uK.w,-.05),d=normalize(vec3(p,UP?.86:.98)),mo=normalize(vec3(-.05,.235,1.));float t=.12,h=1.;int m=0;for(int i=0;i<int(52.*uQ)+34;i++){h=map(o+d*t);if(h<.0016*t+.0008){m=M_;break;}t+=h*.82;if(t>9.)break;}
+    vec3 sky=outside(d,e1);if(m==0)c=sky;else{vec3 P=o+d*t;vec2 k=vec2(1.,-1.)*(.0018+.0012*t);vec3 N=vec3(0.);float ao=1.;for(int i=0;i<6;i++){vec3 s_=i==0?k.xyy:i==1?k.yyx:i==2?k.yxy:i==3?k.xxx:i==4?N*.16:N*.42;float v_=map(P+s_);if(i<4)N+=s_*v_;if(i==3)N=normalize(N);if(i==4)ao*=sat(.30+v_/.20);if(i==5)ao*=sat(.45+v_/.6);}
+      // two lights: the moon in the opening, and a very little warmth from further down
+      vec3 gate=vec3(-.1,.35,3.9)-P;float gd=length(gate);gate/=gd;float ml=sat(dot(N,gate)*.75+.25)*4.2/(1.+gd*gd*.62),fr=pow(1.-sat(-dot(N,d)),3.);vec3 mc=mix(vec3(.52,.68,1.),vec3(1.4,.80,.36),e1),H=normalize(gate-d);float warm=sat(dot(N,normalize(vec3(.35,.45,-1.))))*exp(-t*.34);
+      if(m==1){float th=ss(1.06-.5*J_,.45-.5*J_,abs(P.y)),wn=n3(P*vec3(26.,5.,26.));vec3 bo=mix(vec3(.74,.56,.40),vec3(.95,.92,.84),th);c=bo*(mc*ml*.50+vec3(1.,.78,.60)*(warm*1.15+.05))*ao*(.86+.2*wn)+mc*vec3(.9,.95,1.)*pow(sat(dot(N,H)),60.)*1.1*ao+mc*fr*.16*ao;
+        // the light outside comes a little way through them
+        c+=mix(vec3(.55,.30,.16),vec3(.50,.62,.90),th)*mc*.13*ss(2.2,2.9,P.z)*(.4+.6*th);}
+      else if(m==2){float v=fbm2(P.xz*3.+P.y*2.),ve=ss(.06,.0,abs(n3(P*3.3)-.5))*.5,wt=n3(P*17.);vec3 bo=mix(vec3(.30,.040,.045),vec3(.55,.13,.11),v)*(1.-.45*ve);vec3 nb=normalize(N+.22*(vec3(n3(P*21.),n3(P*21.+7.),n3(P*21.+13.))-.5));
+        c=bo*(mc*ml*.55+vec3(1.,.50,.36)*(warm*.50+.035))*ao+vec3(.50,.05,.03)*mc*.10*ss(1.8,3.4,P.z)*ao;c+=mc*pow(sat(dot(nb,H)),34.)*(.45+.9*wt)*.85*ao*min(ml,1.2)+vec3(1.,.72,.55)*pow(sat(dot(nb,normalize(vec3(.3,.5,-1.)-d))),50.)*.22*ao*exp(-t*.25)+mc*fr*.10*ao;}
+      else{float z=P.z;vec2 cc=lie(z),q=P.xy-cc;float th=atan(q.x,q.y),r=thick(z),al=z*19.+uT*(.55+.5*uK.z)*(1.-.85*e4)*2.2;vec2 sq=vec2(th*11.4592,al);vec3 kk=lap(sq);float ee=.09;vec2 gr=vec2(lap(sq+vec2(ee,0.)).x,lap(sq+vec2(0.,ee)).x)-kk.x;float de=ss(7.,2.2,t);vec3 T=normalize(vec3(cos(th),-sin(th),0.));N=normalize(N-(T*gr.x+vec3(0.,0.,1.)*gr.y)*1.05*de);
+        fr=pow(1.-sat(-dot(N,d)),3.);float dl=sat(dot(N,gate)*.8+.2)*4.2/(1.+gd*gd*.55),sp=pow(sat(dot(N,H)),44.);vec3 ir=.5+.5*cos(6.283*(vec3(.55,.45,.30)+dot(N,-d)*.75+.05*kk.z));
+        c=vec3(.010,.012,.016)*(1.+kk.z)+(vec3(.020,.023,.026)+ir*vec3(.034,.040,.030))*mix(mc,vec3(1.),.45)*dl*(1.-.8*kk.y)*(.55+.9*kk.z)+mix(mc,vec3(1.),.4)*sp*(1.5*(1.-kk.y))*min(dl,1.3)+vec3(1.,.62,.40)*(pow(sat(dot(N,normalize(vec3(.35,.7,-.8)-d))),30.)*.42+warm*.030)*exp(-t*.22)*(1.-kk.y)+mc*fr*.34;c*=mix(ao,1.,.35);
+        // the wave that runs along it, and the place where the teeth are
+        float zr=mix(6.3,3.0,uK.x),on=(1.-e)*step(uK.x,1.22),w=exp(-pow((z-zr)*7.,2.)),li=exp(-abs(z-zr)*2.4);c+=on*(vec3(1.,.90,.70)*w*(.30+1.5*kk.x)*1.25+vec3(1.,.70,.40)*li*.10*(1.-kk.y));
+        c+=vec3(1.,.16,.08)*exp(-pow((z-3.0)*22.,2.))*.42*(1.-e);c+=vec3(1.,.04,.05)*uWho.z*exp(-pow((z-3.0-.05*sin(th*9.))*(9.-4.*uWho.z),2.))*(.35+.9*kk.x);}
+      c=mix(c,sky,ss(6.,9.,t));}
+    // breath, lit from outside
+    {float b_=exp(-dot(p-vec2(0.,.07),p-vec2(0.,.07))*9.);c+=mix(vec3(.10,.14,.24),vec3(.34,.17,.06),e1)*b_*(.25+.55*fbm2(p*3.+vec2(uT*.05,-uT*.12)))*.55;}
+    c=mix(c,c*vec3(1.7,.45,.40)+vec3(.05,.0,.003),uK.w*.6);
+    if(e1>0.){float z_=ss(0.,.25,e1)*(1.-ss(.35,1.,e1));for(int i=0;i<2;i++){float f=float(i);vec2 g=p*(26.+16.*f)+vec2(uT*.3,-uT*1.1-e1*9.),id=floor(g);float h_=h2(id+f*9.);c+=vec3(1.,.72,.32)*step(.80,h_)*ss(.26,.0,length(fract(g)-.5))*exp(-dot(p,p)*7.)*(z_*2.2+.35*e1);}}}
   // swallowed on purpose: it closes into a ring; or not on purpose: it is all there is
   if(e2+e3>0.){float r=length(p),a=an/6.28318,Q=.30+.01*sin(uT*.7);if(e2>0.){c*=1.-.92*e2;for(int i=0;i<6;i++){float j=float(i),q=Q*1.75*pow(.66,j)*(1.+.02*sin(uT*.6+j)),wd=q*.155,dir=mod(j,2.)*2.-1.;vec2 pp=p+.012*j*vec2(sin(uT*.4+j),cos(uT*.33+j));float rj=length(pp),aj=atan(pp.y,pp.x)/6.28318,b=(rj-q)/(wd*(.55+.45*ss(0.,.5,abs(fract(aj+dir*uT*.03)-.5)*2.)));float m=ss(1.02,.94,abs(b));vec3 sn=scales(vec2(asin(clamp(b,-1.,1.))*2.6,aj*52.+dir*uT*.8),ss(1.,.05,abs(b+.25))*.75,.60+j*.13+uT*.02);sn+=mix(vec3(1.,.80,.45),hue(.1+j*.15),.4)*thr(abs(b)-1.,.05)*.9;c=mix(c,sn,m*e2);}c+=e2*vec3(1.,.72,.34)*(.004/(r*r+.012)+thr(abs(fract(r*9.-uT*.2)-.5),.03)*exp(-r*7.)*.6)*ss(Q,.0,r);}
-    if(e3>0.){float z=-log(r+.02)*3.2;vec3 sn=scales(vec2(a*22.+z*.6,z*2.4-uT*.8),.5*ss(.0,.5,r)+.1,.62+.1*sin(z))*ss(.03,.35,r);c=mix(c,sn,e3*ss(-.1,.4,e3*1.4-r*.5));}}
+    if(e3>0.){float z=-log(r+.02)*3.2;vec3 sn=scales(vec2(a*21.33333+z*.6,z*2.4-uT*.8),.5*ss(.0,.5,r)+.1,.62+.1*sin(z))*ss(.03,.35,r);c=mix(c,sn,e3*ss(-.1,.4,e3*1.4-r*.5));}}
   c*=1.-.35*e4;return vec4(c,60.);}`);
 
 /* ---- 1887. Sixteen who were certain, in a ring, and a beam to weigh with. uK: someone stands up, the tilt, how far the verdict has gone. uWho.x: the verdict. uMore: sixteen votes ---- */
