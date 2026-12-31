@@ -171,8 +171,15 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec2 V=UP?vec2(0.,.30):vec2(.30,.02);float m
   if(!floor_)c*=ss(.62,1.35,z);
   // handwriting: over the roofs at first, later over everything
   {float mk=mix(max(m*.85,ss(1.3,.7,z)*.42),1.,floor_?0.:ss(.80,1.35,hg));if(!UP)mk*=mix(.30,1.,ss(-.30,.0,uv.x));vec2 s=vec2(uv.x,uv.y);s+=m*.10*(vec2(n2(s*3.+uT*.1),n2(s*3.+4.-uT*.1))-.5);s.y+=uT*.012*(1.+3.*m);for(int i=0;i<2;i++){float k=float(i),sc=11.-4.5*k;float d=hand(s*vec2(sc*.9,sc)+k*31.,uT*.35);vec3 ink=mix(vec3(.72,.82,1.),hue(.1+k*.3+s.y*.3+uT*.02),.25+.6*m);c+=ink*(ss(.012,-.012,d)*1.15+.16*exp(-max(d,0.)*16.))*(.62-.20*k)*mk*(.4+.6*n2(s*4.+uT*.1));}}
-  // the candle
-  {vec2 f=q-vec2(.004*sin(uT*3.)*(1.-m),.012);float fl=uK.y*(.94+.06*sin(uT*9.)*sin(uT*4.3));float w=.013*fl*ss(-.030,.0,f.y)*ss(.075*fl,.0,f.y);c+=vec3(1.,.90,.66)*ss(w,w*.3,abs(f.x))*step(1e-4,w)*1.8;c+=amb*(.0042*fl/(dot(f,f)+.0030))+amb*thr(length(f)-.085-.01*sin(uT),.0014)*fl*.6+amb*thr(length(f)-.13,.0010)*fl*.35;}
+  // the notes themselves, blown down the street from where he sits: a few, then more than anyone could read
+  for(int i=0;i<16;i++){float k=float(i),s0=h1(k*7.7+1.),s1=h1(k*3.1+5.),l=fract(s0*3.+uT*(.022+.018*s1)),on=ss(s1*.80,s1*.80+.12,(m-.05)*1.55);if(on<=0.)continue;
+    float Z=mix(9.,.85,l*l*.4+l*.6),an=k*2.4+uT*(.25+.4*s0);vec2 o=vec2((s0-.5)*1.5*.36*1.7+.10*sin(uT*.6+k),-.16+.62*s1+.10*sin(uT*.8+k*2.))/Z*2.1;vec2 d=q-o;float tl=cos(an*.9+k);if(abs(tl)<.12)tl=.12;d=rot(an*.35+k)*d*Z/.30;d.x/=abs(tl);d.y+=.10*sin(d.x*2.6+an);
+    vec2 b=abs(d)-vec2(.36,.50);float ed=max(b.x,b.y),w=.004*Z+.012;if(ed>w)continue;float fade=ss(0.,.10,l)*ss(1.,.86,l)*on;if(!UP)fade*=mix(.25,1.,ss(-.34,-.02,uv.x));
+    float near=.0+1./(1.+dot(q,q)*9.),shd=.55+.45*sin(d.x*2.6+an+1.)*sign(tl);float tx=abs(d.x)<.30&&abs(d.y)<.43?hand(vec2(d.x*7.+k*5.,d.y*8.+k*3.),0.):1.;float gr=.85+.25*n2(d*22.+k*9.);
+    vec3 pa=mix(vec3(1.,.78,.48),vec3(.50,.58,.86),ss(.10,.70,length(q)))*(.18+.62*near)*shd*gr*cz*1.15+amb*thr(ed+.012,.006)*.5;pa=mix(pa,vec3(.10,.05,.05),ss(.02,-.02,tx)*.85);c=mix(c,pa,fade*ss(w,-w,ed));}
+  // the candle: wax that gets shorter for as long as he writes
+  float dn=(1.-uK.y)*.125;{vec2 b=q-vec2(0.,-.115);float top=.105-dn,hh=(top+.105)*.5;vec2 d=abs(b-vec2(0.,(top-.105)*.5))-vec2(.0165+.004*n2(vec2(b.y*60.,3.))*step(b.x,0.)+.010*ss(-.085,-.105,b.y),hh);float e_=max(d.x,d.y);if(e_<.002){float x=b.x/.019,tr=exp(-(top-b.y)*17.);vec3 wx=mix(vec3(.62,.44,.26),vec3(1.,.80,.50),sqrt(max(1.-x*x,0.)))*(.16+1.25*tr)*(.85+.3*n2(vec2(b.x*170.,b.y*30.)));c=mix(c,wx*cz,ss(.002,-.001,e_));}}
+  {vec2 f=q-vec2(.004*sin(uT*3.)*(1.-m),.012-dn);float fl=uK.y*(.94+.06*sin(uT*9.)*sin(uT*4.3));float w=.013*fl*ss(-.030,.0,f.y)*ss(.075*fl,.0,f.y);c+=vec3(1.,.90,.66)*ss(w,w*.3,abs(f.x))*step(1e-4,w)*1.8;c+=amb*(.0042*fl/(dot(f,f)+.0030))+amb*thr(length(f)-.085-.01*sin(uT),.0014)*fl*.6+amb*thr(length(f)-.13,.0010)*fl*.35;}
   // and at the end only what was written
   if(e>0.){vec2 s=q*rot(uT*.02);float a=atan(s.y,s.x)/6.28318,l=log(r+.01);float d=hand(vec2(-a*32.+l*2.,l*6.-uT*.16),uT*.5);vec3 k=mix(vec3(1.,.90,.74),hue(l*.3+uT*.03),.45);c=mix(c,c*.14+k*(ss(.012,-.012,d)+.15*exp(-max(d,0.)*16.))*(.25+.8*exp(-r*1.3)),e);c+=e*amb*.0045/(r*r+.006);}
   return vec4(c,60.);}`, { load: sheet('hand1889', true) });
