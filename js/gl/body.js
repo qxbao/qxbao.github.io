@@ -4,6 +4,8 @@ const got = {}, get = (id) => got[id] ||= fetch(new URL(`../../img/b/${id}.body`
 const breath = () => new Promise((r) => setTimeout(r));                                                        // long sums are cut up, so no frame waits for them
 
 /* A person: one row of corners per moment, their facing in the rows after, and triangles listed as often as they are large. */
+// on the grown ones: tip of the nose, nape, crown, breastbone, the back behind it, belly, the small of the back
+const MARKS = { walk: [4998, 4900, 5588, 3974, 3972, 2624, 2586], rope: [4998, 4900, 5588, 3946, 3938, 1976, 1967], push: [3554, 5004, 5095, 2510, 2692, 1925, 1970], sprint: [4880, 5054, 5587, 3885, 4002, 2275, 2297] };
 const flat = {}, unpack = (id) => flat[id] ||= unroll(id);
 async function unroll(id) {
   const b = await get(id);
@@ -16,11 +18,17 @@ async function unroll(id) {
     }
     if (f % 6 === 5) await breath();
   }
+  // where the hair grows, kept beside every corner; and in the rows of facings the middle of the chest and of the hips at that moment, one number each in the first six
+  const mark = MARKS[id]; if (mark) {
+    const at = (i) => [P[i * 4], P[i * 4 + 1], P[i * 4 + 2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => a.map((v) => v / Math.hypot(...a)), nose = at(mark[0]), nape = at(mark[1]), C = nose.map((v, i) => (v + nape[i]) / 2), F = unit(nose.map((v, i) => v - nape[i])), up = at(mark[2]).map((v, i) => v - C[i]), U = unit(up.map((v, i) => v - F[i] * dot(up, F))), step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    for (let i = 0; i < n; i++) { const d = at(i).map((v, q) => v - C[q]), f = dot(d, F), u = dot(d, U), s = Math.sqrt(Math.max(0, dot(d, d) - f * f - u * u)); if (Math.hypot(f, u, s) > .17 || u < -.085) continue; const w = step(0, .022, u - 1.1 * f - .018) * (s > .082 && u < .035 ? 0 : 1); for (let j = 0; j < k; j++) P[(j * n + i) * 4 + 3] = w; }
+    for (let j = 0; j < k; j++) for (let q = 0; q < 6; q++) { const c = q < 3 ? 3 : 5, o = (i) => P[(j * n + mark[i]) * 4 + q % 3]; P[((k + j) * n + q) * 4 + 3] = (o(c) + o(c + 1)) / 2; }
+  }
   const area = new Float32Array(m); let sum = 0;
   for (let j = 0; j < m; j++) { const c = [0, 1, 2].map((q) => tri[j + q * m] * 4), u = [0, 1, 2].map((q) => P[c[1] + q] - P[c[0] + q]), v = [0, 1, 2].map((q) => P[c[2] + q] - P[c[0] + q]); sum += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); area[j] = sum; }
   const T = new Float32Array(131072 * 4); for (let i = 0, j = 0; i < 131072; i++) { while (j < m - 1 && area[j] < (i + .5) / 131072 * sum) j++; T.set([tri[j], tri[j + m], tri[j + 2 * m], 0], i * 4); }
   const I = new Uint16Array(m * 3); for (let j = 0; j < m; j++) for (let q = 0; q < 3; q++) I[j * 3 + q] = tri[j + q * m];
-  return { n, k, P, T, I };
+  return { n, k, P, T, I, worn: !!mark };
 }
 export const corners = (id) => unpack(id);
 export async function person(gl, id) {

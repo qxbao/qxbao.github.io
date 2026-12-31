@@ -78,7 +78,7 @@ vec4 scene(vec3 ro,vec3 rd,vec2 uv){vec3 sun=normalize(vec3(.41,uPart[9].x-.03,1
       // a light goes through the bones when it stands, from the claws up
       b+=vec3(1.,.72,.38)*thr(abs(fract(k.q.y*.55-uT*.16)-.5),.018)*uK.z*.9;{vec4 w=uPart[k.part];if(dot(w.xyz,w.xyz)>1e-4)b+=vec3(1.,.55,.20)*(.10+ri*1.5)*(.55+.45*sin(uT*2.6+float(k.part)));}b=mix(b,b*vec3(.55,.75,1.25),night);}
     else if(k.who==1){float d=sat(dot(k.n,normalize(vec3(-.7,.6,-.6)))*.7+.3);b=mix(vec3(.10,.022,.034),vec3(.86,.66,.50),d*d)*(.12+.80*d*d)+vec3(1.,.34,.10)*(ri*.45+bk*bk*.8)*(1.-.8*night);b=mix(b,b*vec3(.45,.65,1.2),night);b=mix(air,b,exp(-k.t*.030));}
-    else{b=vec3(.010,.005,.010)+vec3(1.,.36,.12)*(pow(ri,1.2)*.95+.35*bk)*(.65+.5*h3(floor(k.q*90.)))+vec3(.9,.35,.15)*thr(abs(fract(k.q.y*5.-uT*.12)-.5),.05)*.16;b=mix(air,b,exp(-k.t*.016));}
+    else{b=vec3(.010,.005,.010)+vec3(1.,.36,.12)*(pow(ri,1.2)*.95+.35*bk)*(.65+.5*h3(floor(k.q*90.)));b=mix(air,b,exp(-k.t*.016));}
     c=mix(c,b,k.on);if(k.on>.5)t=min(t,k.t);}
   // coming down through the last of the soil
   c=mix(c,c*vec3(.55,.42,.40),uK.y*.35);return vec4(c,t);}

@@ -1,6 +1,6 @@
 // The skins of real things, drawn into two unseen sheets: which way the skin looks and how far off it is, and where on the thing one is.
 // A world reads them and decides for itself what light does there. So an edge is exactly where the thing ends, at any size.
-import { HEAD } from './common.js';
+import { HEAD, NOISE } from './common.js';
 import { bones, corners } from './body.js';
 const PUT = `uniform mat3 uCam,uTurn;uniform vec3 uRo,uAt;uniform float uF,uBig,uWho,uFlip;uniform vec2 uRes;uniform int uOnly;out vec3 vN,vL,vW;out float vA;flat out float vK;
 void lay(vec3 p,vec3 n,float k,float a){vec3 w=uTurn*p*uBig+uAt;w.y*=uFlip;vec3 e=(w-uRo)*uCam;vN=uTurn*n;vN.y*=uFlip;vL=p;vW=w-uRo;vA=a;vK=k+uWho*32.;gl_Position=vec4(e.xy*uF*2.*min(uRes.x,uRes.y)/uRes,1.0005*e.z-.1,e.z);if(((uOnly>>int(k+.5))&1)==0)gl_Position=vec4(9.,9.,9.,1.);}`;
@@ -37,9 +37,28 @@ void main(){int k=int(aP.w+.5);vec3 p=aP.xyz,n=aN.xyz;
   if(uAct.x>1.5){if(k==0&&p.y<-.42)k=p.x<-.2?4:3;vec4 w=uLoose[k];if(dot(w.xyz,w.xyz)>1e-4){p-=HM[k];p.xy=trn(p.xy,w.w);n.xy=trn(n.xy,w.w);p+=HM[k]+w.xyz;}hen(p,n,k);lie(p,n,k,uBe.x,uBe.y);}else if(uAct.x>.5)swim(p,n);else p.z+=k<16?uPull[k>>2][k&3]:0.;
   lay(p,n,aP.w,aN.w);if(uAct.x>.5)vL=aP.xyz;}`;
 // somebody, in the middle of a step
-const FOLK = `${HEAD}uniform highp sampler2D uFolk;uniform float uStep,uKeys,uLean;uniform vec3 uBuild;${PUT}
-void main(){int n=int(uKeys),i=gl_VertexID;float f=fract(uStep)*uKeys;int a=int(f)%n,b=(a+1)%n;f=fract(f);vec3 p=mix(texelFetch(uFolk,ivec2(i,a),0).xyz,texelFetch(uFolk,ivec2(i,b),0).xyz,f),q=normalize(mix(texelFetch(uFolk,ivec2(i,a+n),0).xyz,texelFetch(uFolk,ivec2(i,b+n),0).xyz,f)+1e-7);
-  float h=-uBuild.y*smoothstep(1.38,1.50,p.y),l=-uBuild.z*smoothstep(.90,1.12,p.y);vec2 c=vec2(-.02,1.42);mat2 m=mat2(cos(h),sin(h),-sin(h),cos(h));p.xy=c+m*(p.xy-c);q.xy=m*q.xy;c=vec2(0.,.95);m=mat2(cos(l),sin(l),-sin(l),cos(l));if(p.y>.9){p.xy=c+m*(p.xy-c);q.xy=m*q.xy;}p.xz*=uBuild.x;{float a=cos(uLean),b=sin(uLean);mat2 r=mat2(a,b,-b,a);p.yz=r*p.yz;q.yz=r*q.yz;}lay(p,q,0.,1.);vL=texelFetch(uFolk,ivec2(i,0),0).xyz;}`;
+const POSE = `${HEAD}uniform highp sampler2D uFolk;uniform float uStep,uKeys,uLean,uKin;uniform vec3 uBuild;${PUT}
+float r_(float k){return fract(sin(uKin*k+k*.7)*43758.5453);}
+int n_,a_,b_;float f_;void when(){n_=int(uKeys);f_=fract(uStep)*uKeys;a_=int(f_)%n_;b_=(a_+1)%n_;f_=fract(f_);}
+// bent at the neck, bent at the hips, of this build, leaning; no two are of one build
+void hold(inout vec3 p,inout vec3 q){float h=-uBuild.y*smoothstep(1.38,1.50,p.y),l=-uBuild.z*smoothstep(.90,1.12,p.y);vec2 c=vec2(-.02,1.42);mat2 m=mat2(cos(h),sin(h),-sin(h),cos(h));p.xy=c+m*(p.xy-c);q.xy=m*q.xy;c=vec2(0.,.95);m=mat2(cos(l),sin(l),-sin(l),cos(l));if(p.y>.9){p.xy=c+m*(p.xy-c);q.xy=m*q.xy;}
+  p.xz*=uBuild.x;if(uKin>.5)p*=vec3(.90+.22*r_(4.3),.92+.12*r_(7.1),.90+.22*r_(4.3));{float a=cos(uLean),b=sin(uLean);mat2 r=mat2(a,b,-b,a);p.yz=r*p.yz;q.yz=r*q.yz;}}`;
+const FOLK = `${POSE}
+void main(){when();int i=gl_VertexID;vec4 z=texelFetch(uFolk,ivec2(i,a_),0);vec3 p=mix(z.xyz,texelFetch(uFolk,ivec2(i,b_),0).xyz,f_),q=normalize(mix(texelFetch(uFolk,ivec2(i,a_+n_),0).xyz,texelFetch(uFolk,ivec2(i,b_+n_),0).xyz,f_)+1e-7);
+  // hair: the scalp grows outwards and back, in tufts (what the facings of a body point at is its inside)
+  if(z.w>.01){float s=r_(9.7),L=z.w*(s<.14?.003:.012+.034*s*s),j=float(i);p-=q*L*(.75+.5*sin(j*1.7)*sin(j*.37))+vec3(-.45,-.20,0.)*L;}
+  hold(p,q);lay(p,q,0.,1.);vL=texelFetch(uFolk,ivec2(i,0),0).xyz;vC=vec2(0.,-1.);}`.replace('out float vA;', 'out float vA;out vec2 vC;');
+// the mantle they wear, from the shoulders to the knees: a sheet hung on the middle of the chest and of the hips, which falls in folds and lags behind the step (the grains of js/gl/places.js wear the same one)
+export const ROUND = 72, DOWN = 16;
+const MANTLE = `${POSE}
+vec3 T_,H_;vec3 mid(int o){vec3 v;for(int i=0;i<3;i++)v[i]=mix(texelFetch(uFolk,ivec2(o+i,a_+n_),0).w,texelFetch(uFolk,ivec2(o+i,b_+n_),0).w,f_);return v;}
+float fold(float a,float t){float w=6.28318*uStep;return sin(a*7.+t*2.2+uKin*3.+.7*sin(w+t*4.))+.5*sin(a*13.-t*3.1-w+uKin);}
+vec3 at(float a,float t){float fo=fold(a,t),ba=.5-.5*cos(a),lag=t*t*(.13+.12*r_(5.1));vec2 r=mix(vec2(.085,.13),mix(vec2(.155,.225),vec2(.24,.27),t),smoothstep(0.,.10,t))*(1.+(.02+.13*t)*fo*.6);vec3 up=T_-H_,c=T_+up*.22*(1.-smoothstep(0.,.12,t))+(t<.42?-up*t/.42:-up-vec3(0.,(t-.42)*.92,0.));return c+vec3(cos(a)*r.x-lag*(.5+ba)+.03*t*sin(6.28318*uStep*2.-t*5.+uKin),0.,sin(a)*r.y);}
+void main(){when();T_=mid(0);H_=mid(3);int i=gl_VertexID,c=i/6,k=i%6;ivec2 g=ivec2(c%${ROUND},c/${ROUND})+ivec2(k==1||k==2||k==4?1:0,k==2||k==4||k==5?1:0);float a=float(g.x)*${(6.283185307 / ROUND).toFixed(8)},t=float(g.y)/${DOWN}.;t*=.55+.45*t;
+  vec3 p=at(a,t),q=normalize(cross(at(a,t+.02)-p,at(a+.03,t)-p));if(dot(q.xz,vec2(cos(a),sin(a)))<0.)q=-q;hold(p,q);lay(p,q,0.,.55+.40*smoothstep(-1.2,1.2,fold(a,t)));vL=vec3(p.x,p.y,p.z);vC=vec2(a,t);}`.replace('out float vA;', 'out float vA;out vec2 vC;');
+// both are made of dust, and dust doesn't hold everywhere: the hem frays, a grain at a time
+const WORN = `${HEAD}${NOISE}in vec3 vN,vL,vW;in vec2 vC;in float vA;flat in float vK;uniform vec2 uDry;uniform float uKin;layout(location=0) out vec4 a;layout(location=1) out vec4 b;
+void main(){if(uDry.x*(vW.y+uDry.y)<0.)discard;if(vC.y>=0.){vec2 g=vec2(vC.x*38.2,vC.y*190.);float w=smoothstep(.58,1.,vC.y+.42*(n3(vec3(cos(vC.x)*2.6,vC.y*5.,sin(vC.x)*2.6)+uKin*3.)-.5));if(h2(floor(g)+uKin)<w*1.05)discard;}vec3 n=normalize(vN);if(dot(n,vW)>0.)n=-n;a=vec4(n,length(vW));b=vec4(vL,vK+clamp(vA,0.,1.)*.9);}`;
 const SKIN = `${HEAD}in vec3 vN,vL,vW;in float vA;flat in float vK;uniform vec2 uDry;uniform float uFlip;layout(location=0) out vec4 a;layout(location=1) out vec4 b;
 void main(){if(uDry.x*(vW.y+uDry.y)<0.)discard;vec3 n=normalize(vN);if(dot(n,vW)>0.&&gl_FrontFacing==(uFlip<0.))n=-n;a=vec4(n,length(vW));b=vec4(vL,vK+clamp(vA,0.,1.)*.9);}`;
 
@@ -52,11 +71,11 @@ const turned = ([y = 0, x = 0, z = 0] = []) => {
 const spans = new Set(['bridge', 'truss']), middles = (P) => { const lo = [], hi = [], out = new Float32Array(224); for (let i = 0; i < P.length; i += 4) { const k = P[i + 3], a = lo[k] ||= [9, 9, 9], b = hi[k] ||= [-9, -9, -9]; for (let q = 0; q < 3; q++) { a[q] = Math.min(a[q], P[i + q]); b[q] = Math.max(b[q], P[i + q]); } } lo.forEach((a, k) => out.set([0, 1, 2].map((q) => (a[q] + hi[k][q]) / 2).concat(hi[k][0] - a[0]), k * 4)); return out; }, NOMID = new Float32Array(224);
 const loose = new Set(['hen', 'hens']), STILL = new Float32Array(16), HOME = new Float32Array(28), NONE = [0, 0, 0, 0];
 export function createSolids(gl, make) {
-  const have = new Map(); let thing, folk, T = null;
+  const have = new Map(); let thing, folk, mantle, bare, T = null;
   const buf = (kind, x) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, x, gl.STATIC_DRAW); return b; };
   async function open(id) {
     const e = { ok: false }, v = id[0] === '@' ? await corners(id.slice(1)) : await bones(id); e.vao = gl.createVertexArray(); gl.bindVertexArray(e.vao);
-    if (id[0] === '@') { folk ||= make(FOLK, SKIN); const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, v.n, v.k * 2, 0, gl.RGBA, gl.FLOAT, v.P); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); buf(gl.ELEMENT_ARRAY_BUFFER, v.I); e.n = v.I.length; e.at = t; e.k = v.k; }
+    if (id[0] === '@') { folk ||= make(FOLK, WORN); mantle ||= make(MANTLE, WORN); bare ||= gl.createVertexArray(); const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, v.n, v.k * 2, 0, gl.RGBA, gl.FLOAT, v.P); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST); buf(gl.ELEMENT_ARRAY_BUFFER, v.I); e.n = v.I.length; e.at = t; e.k = v.k; e.worn = v.worn; }
     else { thing ||= make(THING, SKIN); buf(gl.ARRAY_BUFFER, v.P); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); buf(gl.ARRAY_BUFFER, v.N); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.BYTE, true, 0, 0); // a thing that comes apart has nothing between its pieces
       const I = loose.has(id) ? v.T.filter((_, i) => { const j = i - i % 3, k = v.P[v.T[j] * 4 + 3]; return v.P[v.T[j + 1] * 4 + 3] === k && v.P[v.T[j + 2] * 4 + 3] === k; }) : v.T; buf(gl.ELEMENT_ARRAY_BUFFER, I); e.n = I.length; if (spans.has(id)) e.mid = middles(v.P); }
     gl.bindVertexArray(null); e.ok = true; return e;
@@ -75,7 +94,9 @@ export function createSolids(gl, make) {
       const t = sheets(W, H), zero = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.clearBufferfv(gl.COLOR, 0, zero); gl.clearBufferfv(gl.COLOR, 1, zero); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
       for (const o of list) {
         const e = have.get(o.of)?.x, p = o.of[0] === '@' ? folk : thing; if (!e || !p.ready()) continue;
-        if (p.use({ uCam: L.m, uRo: L.ro, uF: L.f, uRes: [W, H], uTurn: turned(o.turn), uAt: o.at, uBig: o.big ?? 1, uWho: o.who || 0, uDry: [o.dry || 0, L.ro[1]], uOnly: o.only ?? -1, 'uPull[0]': o.pull || STILL, uAct: o.act || NONE, uBe: o.be || NONE, 'uLoose[0]': o.loose || HOME, 'uMid[0]': e.mid || NOMID, uFlip: o.flip || 1, uLean: o.lean || 0, uFolk: e.at, uKeys: e.k, uStep: o.step || 0, uBuild: [o.wide ?? 1, o.nod || 0, o.bow || 0] })) { gl.bindVertexArray(e.vao); gl.drawElements(gl.TRIANGLES, e.n, gl.UNSIGNED_SHORT, 0); }
+        const say = { uCam: L.m, uRo: L.ro, uF: L.f, uRes: [W, H], uTurn: turned(o.turn), uAt: o.at, uBig: o.big ?? 1, uWho: o.who || 0, uDry: [o.dry || 0, L.ro[1]], uOnly: o.only ?? -1, 'uPull[0]': o.pull || STILL, uAct: o.act || NONE, uBe: o.be || NONE, 'uLoose[0]': o.loose || HOME, 'uMid[0]': e.mid || NOMID, uFlip: o.flip || 1, uLean: o.lean || 0, uFolk: e.at, uKeys: e.k, uStep: o.step || 0, uBuild: [o.wide ?? 1, o.nod || 0, o.bow || 0], uKin: o.kin ?? (o.who || 0) % 128 };
+        if (p.use(say)) { gl.bindVertexArray(e.vao); gl.drawElements(gl.TRIANGLES, e.n, gl.UNSIGNED_SHORT, 0); }
+        if (e.worn && !o.plain && mantle.ready() && mantle.use(say)) { gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, ROUND * DOWN * 6); }
       }
       gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); return { uSkinA: t.a, uSkinB: t.b };
     },

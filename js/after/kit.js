@@ -1,5 +1,6 @@
 // What the worlds of the third page share: clouds of grains taken from real things, people walking, a sky, and the way a scene keeps its state.
 import { bones } from '../gl/body.js';
+import { WEAR } from '../gl/mantle.js';
 const sheet = (gl, n, m, f, t, d, soft) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, f, n, m, 0, gl.RGBA, t, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, soft ? gl.LINEAR : gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return x; };
 // several things in one sheet, one under the other, each with as many grains as the others: pick(which, of how many, ...)
 export const clouds = (...ids) => async (gl) => {
@@ -23,11 +24,12 @@ float sat_(float x){return clamp(x,0.,1.);}
 vec2 trn(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
 vec3 ball(vec3 h){float a=h.x*6.28318,z=h.y*2.-1.;return vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z);}
 vec4 more4(vec2 id,float k){return vec4(h33(vec3(id*1733.,k)),h2(id*1291.+k*7.));}
+${WEAR}
 // a grain on one of the things in the cloud: where, which way it looks, which piece
 vec4 pick(int s,int of,vec2 u,out vec3 n){ivec2 z=textureSize(uPts,0);int H=z.y/of;ivec2 i=ivec2(u*vec2(z.x,H)*.9999)+ivec2(0,s*H);vec4 a=texelFetch(uPts,i,0);n=normalize(texelFetch(uNor,i,0).xyz+1e-5);return a;}
 vec3 co(sampler2D F,ivec3 v,vec3 b,int y){return texelFetch(F,ivec2(v.x,y),0).xyz*b.x+texelFetch(F,ivec2(v.y,y),0).xyz*b.y+texelFetch(F,ivec2(v.z,y),0).xyz*b.z;}
 // somebody at a moment of their step, facing +x, feet at nought, about 1.8 tall; no two are built alike
-vec3 body(sampler2D F,sampler2D T,float k,vec4 h,float ph,float who,out vec3 nn){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(T,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(co(F,v,b,f0+n),co(F,v,b,f1+n),f)+1e-7);vec3 p=mix(co(F,v,b,f0),co(F,v,b,f1),f);
+vec3 body(sampler2D F,sampler2D T,float k,vec4 h,float ph,float who,out vec3 nn){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(T,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(co(F,v,b,f0+n),co(F,v,b,f1+n),f)+1e-7);vec3 p=mix(co(F,v,b,f0),co(F,v,b,f1),f);tuft(F,v,b,h,who,p,nn);wear(F,f0+n,f1+n,f,h,co(F,v,b,0),who,p,nn);
   float a=h1(who*7.1+2.),c=h1(who*4.3+8.),kid=step(.86,h1(who*9.7+1.));p*=vec3(.90+.32*a,.86+.24*c,.88+.40*a)*mix(1.,.62,kid);p.x+=(.16*c-.05)*max(p.y-.9,0.)*.8;return p;}
 // bent over from the hips
 void bow(inout vec3 p,inout vec3 n,float a){if(p.y<.95)return;float b=-a*smoothstep(.90,1.12,p.y);vec2 c=vec2(0.,.95);p.xy=c+trn(p.xy-c,b);n.xy=trn(n.xy,b);}

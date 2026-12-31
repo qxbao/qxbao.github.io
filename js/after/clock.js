@@ -1,5 +1,6 @@
 // Inside the watch: a hall behind a dial of glass, with the moon on the other side of it. The wheels stand between the moon and whoever is in here, so when they turn the light turns.
 // uPart[0]: afraid, led, in debt, how far everything has stopped. uPart[1]: how far the wheels have turned, how alive it is, where the visitor is on the way in, the hand of the clock
+import { WEAR } from '../gl/mantle.js';
 export const GATE = -9, GLASS = 13;
 export const WHEELS = `
 const int NG=8;
@@ -21,7 +22,8 @@ export const WORKS = `
 vec4 pick(int s,vec2 u,out vec3 n){ivec2 z=textureSize(uPts,0);int H=z.y/4;ivec2 i=ivec2(u*vec2(z.x,H)*.9999)+ivec2(0,s*H);vec4 a=texelFetch(uPts,i,0);n=normalize(texelFetch(uNor,i,0).xyz+1e-5);a.w-=20.*float(s);return a;}
 vec3 cr(sampler2D F,ivec3 v,vec3 b,int y){return texelFetch(F,ivec2(v.x,y),0).xyz*b.x+texelFetch(F,ivec2(v.y,y),0).xyz*b.y+texelFetch(F,ivec2(v.z,y),0).xyz*b.z;}
 uniform sampler2D uFolk1,uTri1;
-vec3 one(sampler2D F,sampler2D T,float k,vec4 h,float ph,out vec3 nn){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(T,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(cr(F,v,b,f0+n),cr(F,v,b,f1+n),f)+1e-7);return mix(cr(F,v,b,f0),cr(F,v,b,f1),f);}
+${WEAR}
+vec3 one(sampler2D F,sampler2D T,float k,vec4 h,float ph,float who,out vec3 nn){int i=(int(fract(fract(h.w*571.3)+fract(h.z*317.7)+h.x)*131072.)+int(fract(h.y*913.)*32.))&131071;ivec3 v=ivec3(texelFetch(T,ivec2(i&511,i>>9),0).xyz);vec2 q=h.xy;if(q.x+q.y>1.)q=1.-q;vec3 b=vec3(1.-q.x-q.y,q);float f=min(fract(ph),.9999)*k;int f0=int(f),f1=int(mod(f+1.,k)),n=int(k);f=fract(f);nn=normalize(mix(cr(F,v,b,f0+n),cr(F,v,b,f1+n),f)+1e-7);vec3 p=mix(cr(F,v,b,f0),cr(F,v,b,f1),f);tuft(F,v,b,h,who,p,nn);wear(F,f0+n,f1+n,f,h,cr(F,v,b,0),who,p,nn);return p;}
 float throb(float t){t=fract(t);return exp(-pow((t-.10)/.07,2.))+.55*exp(-pow((t-.32)/.08,2.));}
 vec3 works(vec4 h,vec2 gid,out float lum){
   vec4 R=uPart[0],M=uPart[1];float in_=M.z,far=max(R.y,R.z);vec4 g=vec4(h33(vec3(gid*1733.,5.)),h2(gid*1291.+7.));vec3 n,p;float inside=smoothstep(.55,.95,in_),live=M.y*(1.-R.w);vec3 L=normalize(vec3(.1,.5,1.));
@@ -41,13 +43,13 @@ vec3 works(vec4 h,vec2 gid,out float lum){
     lum=he?90.+(.10+.75*sat_(dot(n,normalize(vec3(-.5,.6,-.7))))+1.3*ri)*(.55+.8*b)*(1.-.75*R.w):50.+.05+.42*ri+gl*(1.5+1.7*b)*(1.-R.w);lum=on<.02||beh>g.w?0.:floor(lum*.1)*10.+fract(lum*.1)*10.*on;return p;}
   if(R.y>.01&&h.w<.92){ // they go where the hand goes
     float j=fract(h.w*97.7),N=84.,i=floor(j*N),on=smoothstep(h1(i)*.6,h1(i)*.6+.35,R.y),u=h1(i*1.7+.3),rr=3.2+7.4*sqrt(h1(i*2.9+4.)),a=-M.w+1.5708+.10+u*2.3,ph=uT*.42+h1(i*5.1);if(live<.05)ph=h1(i*5.1);
-    vec3 q=one(uFolk0,uTri0,uKeys.x,vec4(h33(vec3(gid*977.,3.)),h2(gid*1511.+2.)),ph,n);vec2 hd=vec2(sin(a),-cos(a));float sc=.92,s1=h1(i*7.1+2.),s2=h1(i*4.3+8.);sc*=mix(1.,.62,step(.85,h1(i*9.7)));q*=vec3(.88+.36*s1,.86+.26*s2,.88+.42*s1);q.x+=(.18*s2-.05)*max(q.y-.8,0.);q*=sc*on;p=vec3(rr*cos(a),-2.8,3.+rr*sin(a))+vec3(hd.x*q.x-hd.y*q.z,q.y,hd.y*q.x+hd.x*q.z);n=vec3(hd.x*n.x-hd.y*n.z,n.y,hd.y*n.x+hd.x*n.z);
+    vec3 q=one(uFolk0,uTri0,uKeys.x,vec4(h33(vec3(gid*977.,3.)),h2(gid*1511.+2.)),ph,i+1.,n);vec2 hd=vec2(sin(a),-cos(a));float sc=.92,s1=h1(i*7.1+2.),s2=h1(i*4.3+8.);sc*=mix(1.,.62,step(.85,h1(i*9.7)));q*=vec3(.88+.36*s1,.86+.26*s2,.88+.42*s1);q.x+=(.18*s2-.05)*max(q.y-.8,0.);q*=sc*on;p=vec3(rr*cos(a),-2.8,3.+rr*sin(a))+vec3(hd.x*q.x-hd.y*q.z,q.y,hd.y*q.x+hd.x*q.z);n=vec3(hd.x*n.x-hd.y*n.z,n.y,hd.y*n.x+hd.x*n.z);
     // and what stands in the light of the hand throws a shadow away from it
     if(g.w<.24){float y=p.y+2.8;p.x+=cos(a+1.45)*y*1.5;p.z+=sin(a+1.45)*y*1.5;p.y=-2.79;lum=on<.05?0.:60.+.06;return p;}
     vec3 v=normalize(uRo-p),hl=normalize(vec3(rr*cos(a-.6),-1.5,3.+rr*sin(a-.6))-p);float ri=pow(1.-abs(dot(n,v)),1.6);float e=sat_(dot(n,hl))*exp(-u*2.2)*live;lum=g.z<.22+.5*e?10.+.3+1.5*e+.5*ri:60.+.25+.5*sat_(n.y);if(on<.05)lum=0.;return p;}
   if(R.z>.01&&h.w<.92){ // they run, and the floor runs the other way
     float j=fract(h.w*97.7),N=30.,i=floor(j*N),s=h1(i*3.7+.2),on=smoothstep(h1(i)*.6,h1(i)*.6+.35,R.z),t=fract(uT*(.035+.02*s)+s*7.),lost=step(.72,s),a=lost>.5?mix(.75,-2.35,t*t):(h1(i*1.3)-.5)*1.25+.10*sin(uT*.35+i),Rw=7.35;if(live<.05)a=lost>.5?-.5:a;
-    vec3 q=one(uFolk1,uTri1,uKeys.y,vec4(h33(vec3(gid*977.,3.)),h2(gid*1511.+2.)),uPart[1].w*7.8/2.4+h1(i*5.),n);float fall=lost*smoothstep(-1.1,-1.9,a);q.xy=trn(q.xy-vec2(0.,.8),fall*3.)+vec2(0.,.8);q*=vec3(.90+.26*h1(i*7.1),.88+.24*h1(i*4.3),.88+.36*h1(i*7.1))*mix(1.55,1.05,step(.86,h1(i*9.7)))*on;vec2 up=vec2(-sin(a),cos(a)),fw=vec2(cos(a),sin(a));
+    vec3 q=one(uFolk1,uTri1,uKeys.y,vec4(h33(vec3(gid*977.,3.)),h2(gid*1511.+2.)),uPart[1].w*7.8/2.4+h1(i*5.),i+1.,n);float fall=lost*smoothstep(-1.1,-1.9,a);q.xy=trn(q.xy-vec2(0.,.8),fall*3.)+vec2(0.,.8);q*=vec3(.90+.26*h1(i*7.1),.88+.24*h1(i*4.3),.88+.36*h1(i*7.1))*mix(1.55,1.05,step(.86,h1(i*9.7)))*on;vec2 up=vec2(-sin(a),cos(a)),fw=vec2(cos(a),sin(a));
     p=vec3(vec2(0.,4.3)-up*Rw+fw*q.x+up*(q.y+fall*2.2),-.6+3.9*h1(i*2.3+1.)+q.z);n=vec3(fw*n.x+up*n.y,n.z);vec3 v=normalize(uRo-p);float ri=pow(1.-abs(dot(n,v)),1.6)*sat_(.5+dot(n,normalize(vec3(.2,.6,.8))));lum=g.z<ri*1.1?70.+.7+1.4*ri:60.+.25;if(on<.05||(lost>.5&&t>.97))lum=0.;return p;}
   // what hangs in the moonlight
   p=vec3(h.x*2.-1.,h.y*2.-1.,h.z)*vec3(9.,6.,16.)+vec3(0.,1.,-5.);p.y=mod(p.y+5.-uT*(.05+.12*g.x+.5*R.w*g.y),12.)-5.;p.x+=.3*sin(uT*.15+g.y*40.);lum=80.+(.10+.55*step(.93,g.z))*inside*(1.-.5*R.x);return p;}
