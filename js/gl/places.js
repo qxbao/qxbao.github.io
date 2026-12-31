@@ -62,10 +62,15 @@ vec3 seat(vec4 h,vec2 id,out float lum){float a=h.x*6.28318;lum=1.;
     float r=.82*br+.07*f;lum=(.12+1.6*pow(f,6.)+.5*step(.90,edge))*(.35+1.8*pow(.5+.5*sin(zz*.7-uT*1.4),6.));lum=10.+min(lum*2.6,9.5);return c+(n*cos(a_)+b*sin(a_))*r;}
   if(uShape==7){ // the idol while it stands; then what was holding it up
     float up=1.-smoothstep(.46,.56,uP);vec4 b=texelFetch(uBust,ivec2(id*1024.),0);vec3 p=vec3(b.x*(1.+b.z*.17),b.y,b.z*(1.+b.x*.17))*vec3(2.4,3.2,2.4)+vec3(0,3.5,0);lum=b.w;
-    vec3 hp=vec3(uK.z,uK.w,-1.);vec3 dv=p-hp;float R=length(dv);vec3 ch=floor(p*1.35+.3*sin(p.zxy*2.));float cr=h3(ch+7.);float br=smoothstep(cr*.62,cr*.62+.38,uK.x*1.05-.10-R*.05);
+    vec3 hp=vec3(uK.z,uK.w,-1.);vec3 dv=p-hp;float R=length(dv);vec3 sp=vec3(p.xy*mat2(.92,.39,-.39,.92)*1.25+.30*sin(p.yx*2.3+1.)+.13*sin(p.yx*5.7)+.05*sin(p.xy*14.),.5+.2*p.z); // cut as one sees it from the front
+    vec3 ch=floor(sp),fe=abs(fract(sp)-.5);float cr=h3(ch+7.),ed=max(fe.x,fe.y);float br=smoothstep(cr*.26+.60,cr*.26+.78,uK.x*1.04-R*.012);
+    float ck=smoothstep(.0,.5,uK.x*1.6-R*.13)*smoothstep(.470,.492,ed)*(1.-br);
     p+=normalize(dv+.01)*uK.y*.35*sin(R*7.-uT*22.)*exp(-R*.7);
-    vec3 fly=normalize(ch*.74-vec3(0,2.4,0)+.01);float a_=br*(cr*4.-2.);vec3 cc=(ch+.5)/1.35;vec3 q=p-cc;q.xz=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*q.xz;p=cc+q+fly*br*br*(1.4+cr*4.5)+vec3(0,-br*br*cr*1.6,0);lum+=br*.8*step(.86,h.x);lum+=10.*step(.02,br)*step(.75,h.y);
-    vec3 m=near(h,vec3(6.,8.,6.),vec3(0,uT*.25*(h.w+.2),0));if(up<h.w){p=m;lum=.5*step(.93,h.y)+20.;}return p;}
+    vec3 fly=normalize(ch*.74-vec3(0,2.4,0)+.01);fly.z+=(cr-.5)*1.6;float a_=br*(cr*4.-2.);vec3 cc=p-(fract(sp)-.5)*.7;vec3 q=p-cc;q.xz=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*q.xz;p=cc+q+fly*br*br*(1.4+cr*4.5)+vec3(0,-br*br*cr*1.6,0);lum+=br*.8*step(.86,h.x);if(ck>.25)lum=10.+.5+1.2*ck;else lum=min(lum,9.)+10.*step(.02,br)*step(.86,h.y)*step(.40,ed);
+    vec3 m=near(h,vec3(6.,8.,6.),vec3(0,uT*.25*(h.w+.2),0));
+    // what broke off goes down with whoever is looking: the same pieces, sinking past the threads and turning
+    if(up<h.w&&h.w<.62){float an=cr*40.+uT*(.10+.16*cr),rr=2.6+5.2*h3(ch+19.),yy=-mod(h3(ch+31.)*17.+uT*(.12+.20*cr),17.)+.6;vec3 o=vec3(fract(sp.xy)-.5,(fract(h.w*57.)-.5)*.35)*(.45+.75*h3(ch+3.));{float w3=atan(o.y,o.x);o.xy*=.62+.38*sin(w3*3.+cr*20.)*sin(w3*2.+cr*37.);o.y*=.55+.5*h3(ch+41.);}float ca=cos(an),sa=sin(an);o.xz=mat2(ca,sa,-sa,ca)*o.xz;o.xy=mat2(ca,-sa,sa,ca)*o.xy;float w=cr*6.283+uT*.05;p=vec3(cos(w)*rr,yy,sin(w)*rr)+o;lum=ed>.455?10.+.7*b.w:b.w*b.w*1.7;return p;}
+    if(up<h.w){p=m;lum=.5*step(.93,h.y)+20.;}return p;}
   if(uShape==8){ // breath in a cold street; later, the guesses
     float gr=smoothstep(.44,.60,uP);vec3 n=vec3(uK.x,uK.y,uK.z);float l=fract(h.w*7.3+uT*(.05+.05*h.y));float ex=pow(.5+.5*sin(uT*1.1-l*5.),3.);
     if(h.w<.55){vec3 q=n+vec3(-l*4.2*(.6+h.x*.5),-l*2.6-.3*l*l*4.,(h.z-.5)*l*3.)+l*vec3(sin(l*8.+h.y*20.),cos(l*7.+h.x*20.),sin(l*6.+h.z*20.))*.8;lum=(1.-l)*l*4.*ex*(1.-gr)*.8;if(gr<h.x)return q;}
